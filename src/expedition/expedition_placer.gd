@@ -138,6 +138,7 @@ func _heart() -> void:
 			p.extra = 1 + _tier
 			if not p.has("den"):
 				_give_owner(p, true)
+			p.den_day = {"swamp": "fenmaw", "frozen": "hoarback", "wasteland": "ashback", "temperate": "wolf", "coast": "crab"}.get(_place.kind, "bear")
 			return
 
 

@@ -5,7 +5,7 @@ extends RefCounted
 
 const DIR := "user://saves"
 const SLOTS := 8
-const VERSION := 1
+const VERSION := 2
 
 
 static func path(slot: int) -> String:

@@ -32,6 +32,8 @@ var creatures: Array[Creature] = []
 var active := true
 var guarded := 0.0                  ## Predators keep this much further away from the village (road watch).
 
+var boldness := 1.0                 ## Above 1 there are more dangerous animals and fewer empty places (deep expeditions).
+
 var _herds: Dictionary[String, Herd] = {}
 var _losses := {}                   ## herd key -> [dead, day]
 var _timer := 0.0
@@ -90,15 +92,17 @@ func refresh() -> void:
 
 func _dens() -> void:
 	for p in data.pois:
-		if not DENS.has(p.type) or _herds.has("den:" + p.id) or creatures.size() >= LIMIT:
+		if (not DENS.has(p.type) and not p.has("den")) or (p.has("item")) or _herds.has("den:" + p.id) or creatures.size() >= LIMIT:
 			continue
 		var away := Vector2(p.x - focus.x, p.z - focus.z).length()
 		if away > RANGE - 45.0 or away < 45.0:
 			continue
-		var owners: Dictionary = DENS[p.type]
-		var def := Species.of(owners.get(data.biome_at(p.x, p.z), owners[-1]))
+		var owners: Dictionary = DENS.get(p.type, {})
+		var def := Species.of(StringName(p.den) if p.has("den") else owners.get(data.biome_at(p.x, p.z), owners[-1]))
+		if def.hours == SpeciesDef.Hours.NIGHT and not night and p.has("den_day"):
+			def = Species.of(StringName(p.den_day))
 		var key: String = "den:" + p.id
-		var count := maxi(def.group.x, 1) + (1 if p.type == "lost_village" else 0)
+		var count := maxi(def.group.x, 1) + (1 if p.type == "lost_village" else 0) + int(p.get("den_count", 1)) - 1
 		if _losses.has(key):
 			if env.day - int(_losses[key][1]) >= RECOVERY_DAYS * 2:
 				_losses.erase(key)
@@ -199,10 +203,12 @@ func _choose(rng: RandomNumberGenerator, x: float, z: float, h: float, slot: int
 		var w := 0.0
 		for b: int in def.biomes:
 			w += def.biomes[b] * (data.biome_weight(x, z, b) if b < WorldData.LAND_BIOMES else (1.0 if biome == b else 0.0))
+		if def.damage > 0.0:
+			w *= boldness
 		if w > 0.05:
 			total += w
 			fits.append([def, w])
-	var empty := 1.1   # Weight of finding nothing.
+	var empty := 1.1 / boldness   # Weight of finding nothing.
 	roll *= total + empty
 	for f in fits:
 		roll -= f[1]

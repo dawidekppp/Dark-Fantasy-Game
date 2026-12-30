@@ -36,6 +36,10 @@ const RING := {temple = [11.0, 20.0], ruin_house = [5.5, 11.0], watchtower = [4.
 	castle = [9.0, 19.0], lost_village = [5.0, 23.0], lighthouse = [6.2, 11.0], mine = [21.0, 29.0], lab_ruin = [7.5, 12.0], great_tree = [8.0, 13.0], nest = [1.5, 8.0], crystals = [4.0, 13.0], aqueduct = [4.0, 18.0]}
 const ANYWHERE := [2, 1, {old_coin = 3, bone = 2, rope = 1.5, candle = 1.5, recipe_page = 1.2, formula_page = 1.2}, {idol = 2, silver_ring = 2, strongbox = 1}]
 
+const ORE_HOLD := 1.3
+
+var luck := 0.0                     ## Added to the chance of a rare find (deep expeditions).
+var treasures: Dictionary = {}      ## Rare finds of the region, mixed with those of the place.
 var game: Gameplay
 var data: WorldData
 var taken: Dictionary[String, bool] = {}
@@ -55,7 +59,7 @@ func _process(delta: float) -> void:
 	_timer = 0.6
 	var f := game.world.player.global_position
 	for p in data.pois:
-		if p.type == "settlement":
+		if p.type in ["settlement", "arrival"]:
 			continue
 		var d := Vector2(p.x - f.x, p.z - f.z).length()
 		if d < RANGE and not _live.has(p.id):
@@ -78,8 +82,10 @@ static func _pick(d: Dictionary, rng: RandomNumberGenerator) -> StringName:
 	return StringName(d.keys()[0])
 
 
-static func _roll(t: Array, rng: RandomNumberGenerator, rare: float) -> ItemStack:
-	var id := _pick(t[3] if rng.randf() < rare else t[2], rng)
+func _roll(t: Array, rng: RandomNumberGenerator, rare: float) -> ItemStack:
+	var good := rng.randf() < rare + luck
+	var local := rng.randf() < 0.4 and not treasures.is_empty()
+	var id := _pick((treasures if local else t[3]) if good else t[2], rng)
 	var n := rng.randi_range(2, 7) if id == &"old_coin" else (rng.randi_range(1, 3) if Items.of(id).value < 12.0 else 1)
 	return ItemStack.make(id, n, clampf(rng.randfn(0.5, 0.2), 0.05, 1.0))
 
@@ -88,7 +94,13 @@ func _build(p: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([data.world_seed, p.id, "loot"])
+	if p.type == "lode":
+		_deposit(root, p, rng)
+		return root
 	var t: Array = PLACES.get(p.type, ANYWHERE)
+	if p.has("extra"):   # The great place of an expedition holds more chests.
+		t = t.duplicate()
+		t[1] += int(p.extra)
 	for i in int(t[0]) + int(t[1]):
 		var a := rng.randf() * TAU
 		var ring: Array = RING.get(p.type, [2.6, 8.5])
@@ -100,7 +112,7 @@ func _build(p: Dictionary) -> Node3D:
 		if crate:
 			var goods: Array[ItemStack] = []
 			for k in rng.randi_range(2, 4):
-				goods.append(_roll(t, rng, 0.28))
+				goods.append(_roll(t, rng, 0.55 if p.get("heart", false) else 0.28))
 			if data.water_level_at(pos.x, pos.z, pos.y) < pos.y + 0.3:
 				_crate(root, key, pos, a, goods)
 		else:
@@ -108,6 +120,26 @@ func _build(p: Dictionary) -> Node3D:
 			if not taken.has(key) and data.water_level_at(pos.x, pos.z, pos.y) < pos.y + 0.3:
 				_lay(root, key, s, pos, rng.randf() * TAU)
 	return root
+
+
+## A rich spot: many pieces of one thing close together.
+func _deposit(root: Node3D, p: Dictionary, rng: RandomNumberGenerator) -> void:
+	var id := StringName(p.item)
+	var ore := id in Forage.ORES
+	for i in int(p.amount):
+		var a := i * TAU / int(p.amount) + rng.randf_range(-0.3, 0.3)
+		var r := rng.randf_range(1.5, 5.5)
+		var pos := Vector3(p.x + cos(a) * r, 0, p.z + sin(a) * r)
+		pos.y = data.height_at(pos.x, pos.z)
+		var s := ItemStack.make(id, rng.randi_range(p.pieces[0], p.pieces[1]), clampf(rng.randfn(0.58 + luck, 0.14), 0.15, 1.0))
+		var key := "%s:%d" % [p.id, i]
+		if taken.has(key) or data.water_level_at(pos.x, pos.z, pos.y) > pos.y + 0.3:
+			continue
+		var found := _lay(root, key, s, pos - Vector3(0, 0.05 if ore else 0.0, 0), rng.randf() * TAU)
+		if ore:
+			found.hold = ORE_HOLD
+			found.scale = Vector3.ONE * 1.6
+		found.taken.connect(func() -> void: game.count("gathered"))
 
 
 func _lay(root: Node3D, key: String, s: ItemStack, pos: Vector3, yaw: float) -> Pickup:
@@ -148,6 +180,7 @@ func _crate(root: Node3D, key: String, pos: Vector3, yaw: float, goods: Array[It
 	h.hold = 0.8
 	h.action = func() -> void:
 		taken[key] = true
+		game.count("chests")
 		h.queue_free()
 		create_tween().tween_property(lid, "rotation:x", -1.9, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		fill.call()

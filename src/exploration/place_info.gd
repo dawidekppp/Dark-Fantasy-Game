@@ -4,6 +4,8 @@ extends RefCounted
 
 const KINDS := {
 	settlement = ["Village", "home", 0, "Home. Your shop stands on the square."],
+	arrival = ["Camp", "home", 0, "The wagon waits here to take you home."],
+	lode = ["Rich spot", "crystal", 0, "More of it in one place than you will find in a day of walking."],
 	hamlet = ["Fishing hamlet", "house", 0, "A few families who live off the sea. They buy what they cannot make."],
 	merchant_camp = ["Merchant camp", "tent", 0, "Traders rest here between journeys. They pay well for rare things."],
 	temple = ["Ancient temple", "temple", 2, "Columns around a black pool. Offerings were left here for centuries."],

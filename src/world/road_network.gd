@@ -61,6 +61,12 @@ func build() -> void:
 	_find_bridges()
 
 
+## For generators that draw their own roads: ground, plants and bridges follow the lines in WorldData.roads.
+func finish() -> void:
+	_rasterise()
+	_find_bridges()
+
+
 func _cell(p: Vector2) -> Vector2i:
 	return Vector2i(((p + Vector2.ONE * WorldData.HALF) / STEP).floor()).clampi(0, N - 1)
 

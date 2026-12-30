@@ -1,7 +1,8 @@
 class_name Gameplay
 extends Node3D
 ## Everything the player does besides moving: goods, pack, shop, kitchen, foraging. One child of World.
-## World calls setup(), to_dict() and from_dict(); other systems use drop_item(), collect() and sound().
+## The same node serves the home and an expedition. Shop, production and buildings only exist in the scene at home;
+## away their data rests in Session.save_data.home. World calls setup() and the three pairs of save functions; other systems use drop_item(), collect() and sound().
 
 signal pack_changed
 
@@ -27,8 +28,9 @@ var chart := Chart.new()
 var boats := Boats.new()
 var outposts := Outposts.new()
 var contracts := Contracts.new()
-var projects := Projects.new()
+var property := Property.new()
 var goals := Goals.new()
+var journeys := ExpeditionBook.new()
 var tally: Dictionary[String, int] = {}        ## Counters for goals: gathered, kills, traded, ...
 var beasts: Dictionary[String, int] = {}       ## Species -> brought down by the player.
 var seen_beasts: Dictionary[String, bool] = {}
@@ -53,13 +55,17 @@ func setup(w: World) -> void:
 	for r in Recipes.all().values():
 		if r.known:
 			known[r.id] = true
-	for n: Node in [shop, forage, loot, fishing, production, sites, tonics, chart, boats, outposts, projects, contracts, goals, interactor, ui]:
+	var home: Array[Node] = [shop, property, production, sites]
+	var both: Array[Node] = [forage, loot, fishing, tonics, chart, boats, outposts, contracts, goals, interactor, ui]
+	for n in (home + both) if w.at_home else both:
 		add_child(n)
 	ui.setup(self)
 	alchemy.setup(self)
-	shop.setup(self)
-	production.setup(self)
-	sites.setup(self)
+	if w.at_home:
+		shop.setup(self)
+		property.setup(self)
+		production.setup(self)
+		sites.setup(self)
 	tonics.setup(self)
 	forage.setup(self)
 	loot.setup(self)
@@ -67,7 +73,6 @@ func setup(w: World) -> void:
 	chart.setup(self)
 	boats.setup(self)
 	outposts.setup(self)
-	projects.setup(self)
 	contracts.setup(self)
 	goals.setup(self)
 	world.creatures.creature_died.connect(_on_beast_died)
@@ -77,7 +82,12 @@ func setup(w: World) -> void:
 	pack.changed.connect(_update_load)
 	book.changed.connect(_apply_upgrades)
 	book.ranked_up.connect(func(r: int) -> void: world.hud.announce(ShopBook.RANKS[r], "Your shop's name travels further"))
-	_wells()
+
+
+func _exit_tree() -> void:
+	for n: Node in [shop, property, production, sites]:   # Never entered the tree on an expedition.
+		if n.get_parent() == null:
+			n.free()
 
 
 ## A new game starts with a little of everything, so the first evening already has something to do.
@@ -113,11 +123,12 @@ func _process(delta: float) -> void:
 	if _age > 0.25:
 		_tick_goods(_age)
 		_age = 0.0
-	shop.advance(delta, dh)
-	production.advance(dh)
-	if world.env.day != _last_day:
-		_last_day = world.env.day
-		_morning()
+	if world.at_home:
+		shop.advance(delta, dh)
+		production.advance(dh)
+	while _last_day < world.env.day:   # Several at once after a long expedition.
+		_last_day += 1
+		_morning(_last_day)
 	if is_night() != _night:
 		_night = not _night
 		get_tree().set_group("night_plants", "visible", _night)
@@ -141,7 +152,8 @@ func _pack_level() -> String:
 
 func _tick_goods(hours: float) -> void:
 	pack.age(hours)
-	shop.age(hours)
+	if world.at_home:
+		shop.age(hours)
 	for p in production.works.values():
 		if p.id != "kitchen":
 			p.input.age(hours)
@@ -154,24 +166,27 @@ func _tick_goods(hours: float) -> void:
 			d.stack.age(hours)
 
 
-func _morning() -> void:
-	book.new_day(world.env.day, rng)
-	production.morning(world.env.day)
-	shop.deliver()
-	projects.morning(world.env.day)
-	outposts.morning(world.env.day)
-	contracts.morning(world.env.day)
+func _morning(day: int) -> void:
+	book.new_day(day, rng)
+	contracts.morning(day)
+	outposts.morning(day)
+	if world.at_home:
+		production.morning(day)
+		shop.deliver()
+		property.morning(day)
 	ui.refresh()
 
 
 func _apply_upgrades() -> void:
 	pack.max_bulk = PACK_SIZE[_pack_level()]
-	shop.apply_upgrades()
+	if world.at_home:
+		shop.apply_upgrades()
 	if book.has(&"handcart") and cart == null:
 		cart = Handcart.new()
 		add_child(cart)
 		cart.setup(self)
-		cart.place(shop.to_global(Vector3(7.6, 0, 4.5)), shop.global_rotation.y)
+		var by := shop.to_global(Vector3(7.6, 0, 4.5)) if world.at_home else world.away.spawn_point() + Vector3(2.2, 0, 0)
+		cart.place(by, world.data.settlement_rot)
 	_update_load()
 
 
@@ -361,16 +376,6 @@ func note_cooked(id: StringName, n: int, quality: float) -> void:
 	best[id] = maxf(best.get(id, 0.0), quality)
 
 
-func _wells() -> void:
-	var at := Vector3(world.data.settlement.x, world.data.height_at(world.data.settlement.x, world.data.settlement.z), world.data.settlement.z)
-	var h := Hotspot.make(self, Vector3(2.4, 1.8, 2.4), Vector3(0, 0.9, 0), func() -> String: return "Draw water", func() -> void:
-		var s := ItemStack.make(&"water", 3, 0.6)
-		sound(&"splash", at)
-		collect(s))
-	h.position = at
-	h.hold = 0.9
-
-
 # ---------------------------------------------------------------- sound
 
 func sound(id: StringName, at := Vector3.INF, db := 0.0) -> void:
@@ -403,35 +408,20 @@ func sound(id: StringName, at := Vector3.INF, db := 0.0) -> void:
 
 # ---------------------------------------------------------------- saving
 
-func to_dict() -> Dictionary:
-	var d := {pack = pack.to_dict(), book = book.to_dict(), shop = shop.to_dict(), known = known.keys(), cooked = cooked.duplicate(), best = best.duplicate(), forage = forage.taken.duplicate(), loot = loot.taken.keys()}
+## What goes with the player, at home and away.
+func carried_to_dict() -> Dictionary:
+	var d := {pack = pack.to_dict(), book = book.to_dict(), known = known.keys(), cooked = cooked.duplicate(), best = best.duplicate(), alchemy = alchemy.to_dict(), tonics = tonics.to_dict(),
+		contracts = contracts.to_dict(), goals = goals.to_dict(), tally = tally.duplicate(), beasts = beasts.duplicate(), seen_beasts = seen_beasts.keys(), hours = _hours, journeys = journeys.to_dict()}
 	if hands:
 		d.hands = hands.to_dict()
 	if cart:
-		d.cart = cart.to_dict()
-	d.production = production.to_dict()
-	d.alchemy = alchemy.to_dict()
-	d.tonics = tonics.to_dict()
-	d.chart = chart.to_dict()
-	d.boats = boats.to_dict()
-	d.outposts = outposts.to_dict()
-	d.projects = projects.to_dict()
-	d.contracts = contracts.to_dict()
-	d.goals = goals.to_dict()
-	d.tally = tally.duplicate()
-	d.beasts = beasts.duplicate()
-	d.seen_beasts = seen_beasts.keys()
-	d.drops = []
-	for p in _drops:
-		if is_instance_valid(p) and p.stack.count > 0:
-			d.drops.append({x = p.position.x, y = p.position.y, z = p.position.z, s = p.stack.to_dict()})
+		d.cart = cart.cargo.to_dict()
 	return d
 
 
-func from_dict(d: Dictionary) -> void:
+func carried_from_dict(d: Dictionary) -> void:
 	book.from_dict(d.get("book", {}))
 	pack.from_dict(d.get("pack", {}))
-	shop.from_dict(d.get("shop", {}))
 	for k: String in d.get("known", []):
 		if Recipes.of(StringName(k)):
 			known[StringName(k)] = true
@@ -439,34 +429,63 @@ func from_dict(d: Dictionary) -> void:
 		cooked[StringName(k)] = int(d.cooked[k])
 	for k: String in d.get("best", {}):
 		best[StringName(k)] = d.best[k]
-	for k: String in d.get("forage", {}):
-		forage.taken[k] = int(d.forage[k])
-	for k: String in d.get("loot", []):
-		loot.taken[k] = true
-	production.from_dict(d.get("production", {}))   # Saves before 0.3.0 have none of these three.
 	alchemy.from_dict(d.get("alchemy", {}))
 	tonics.from_dict(d.get("tonics", {}))
-	chart.from_dict(d.get("chart", {}))              # Saves before 0.4.0 have none of these.
-	boats.from_dict(d.get("boats", {}))
-	outposts.from_dict(d.get("outposts", {}))
-	projects.from_dict(d.get("projects", {}))
 	contracts.from_dict(d.get("contracts", {}))
 	goals.from_dict(d.get("goals", {}))
+	journeys.from_dict(d.get("journeys", {}))
 	for k: String in d.get("tally", {}):
 		tally[k] = int(d.tally[k])
 	for k: String in d.get("beasts", {}):
 		beasts[k] = int(d.beasts[k])
 	for k: String in d.get("seen_beasts", []):
 		seen_beasts[k] = true
-	if contracts.offers.is_empty() and contracts.taken.is_empty():
-		contracts.morning(world.env.day)
 	_apply_upgrades()
 	if d.has("hands"):
 		var s := ItemStack.from_dict(d.hands)
 		if s:
 			set_hands(s)
 	if d.has("cart") and cart:
-		cart.cargo.from_dict(d.cart.cargo)
+		cart.cargo.from_dict(d.cart)
+
+
+## The property: stands still while the player is away and catches up on the hours when they return.
+func home_to_dict() -> Dictionary:
+	return {shop = shop.to_dict(), property = property.to_dict(), production = production.to_dict(), hours = _hours, day = _last_day}
+
+
+func home_from_dict(d: Dictionary) -> void:
+	property.from_dict(d.get("property", {}))   # First, because it decides which workplaces exist.
+	production.from_dict(d.get("production", {}))
+	shop.from_dict(d.get("shop", {}))
+	_apply_upgrades()
+	if contracts.offers.is_empty() and contracts.taken.is_empty():
+		contracts.morning(world.env.day)
+	if d.has("hours"):
+		_hours = d.hours
+		_last_day = int(d.day)
+
+
+## The ground the player is on: what was taken, dropped and seen there.
+func land_to_dict() -> Dictionary:
+	var d := {forage = forage.taken.duplicate(), loot = loot.taken.keys(), chart = chart.to_dict(), boats = boats.to_dict(), outposts = outposts.to_dict(), drops = []}
+	if cart:
+		d.cart = {x = cart.position.x, z = cart.position.z, yaw = cart.rotation.y}
+	for p in _drops:
+		if is_instance_valid(p) and p.stack.count > 0:
+			d.drops.append({x = p.position.x, y = p.position.y, z = p.position.z, s = p.stack.to_dict()})
+	return d
+
+
+func land_from_dict(d: Dictionary) -> void:
+	for k: String in d.get("forage", {}):
+		forage.taken[k] = int(d.forage[k])
+	for k: String in d.get("loot", []):
+		loot.taken[k] = true
+	chart.from_dict(d.get("chart", {}))
+	boats.from_dict(d.get("boats", {}))
+	outposts.from_dict(d.get("outposts", {}))
+	if d.has("cart") and cart and not Session.arriving:
 		cart.place(Vector3(d.cart.x, 0, d.cart.z), d.cart.yaw)
 	for e: Dictionary in d.get("drops", []):
 		var s := ItemStack.from_dict(e.s)

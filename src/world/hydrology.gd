@@ -16,6 +16,7 @@ const NB := [1, -1, G, -G, G + 1, G - 1, -G + 1, -G - 1]
 
 var river_cells := RIVER_CELLS     ## Lower for the small maps of expeditions.
 var lake_spacing := 750.0
+var lake_target := LAKE_TARGET
 
 var _w: WorldData
 var _filled := PackedFloat32Array()
@@ -84,7 +85,7 @@ func _choose_basins() -> void:
 	basins.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.score > b.score)
 	var kept: Array[Dictionary] = []
 	for b in basins:
-		if kept.size() >= LAKE_TARGET:
+		if kept.size() >= lake_target:
 			break
 		if b.cells.size() < 22 or b.cells.size() > LAKE_MAX_CELLS or b.deepest < 3.0 or _w.rim_at(b.cx, b.cz) > -90.0:
 			continue

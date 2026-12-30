@@ -30,6 +30,8 @@ func generate(place: Dictionary, report := Callable()) -> WorldData:
 	_w = WorldData.new()
 	_w.world_seed = int(place.seed)
 	_w.settlement = Vector3(1e7, 0, 1e7)   # No camp yet, so nothing is levelled.
+	_w.settlement_flat = 11.0
+	_w.settlement_blend = 24.0
 	_w.setup_noise()
 	_setup()
 	_say(report, 0.03, "Leaving the road behind")
@@ -46,6 +48,7 @@ func generate(place: Dictionary, report := Callable()) -> WorldData:
 	var hydro := Hydrology.new(_w)
 	hydro.river_cells = 700
 	hydro.lake_spacing = 300.0
+	hydro.lake_target = int(_def.lakes[1]) + 1
 	hydro.erode()
 	_say(report, 0.55, "Finding the fords")
 	hydro.build_water()

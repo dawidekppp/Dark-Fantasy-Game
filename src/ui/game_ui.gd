@@ -232,6 +232,13 @@ func open_lab() -> void:
 	_take_mouse(true)
 
 
+## The expedition screen, reached at the WYRUSZ signpost.
+func open_expeditions(kind := "temperate") -> void:
+	var p := ExpeditionPanel.new()
+	p.kind = kind
+	_open(p, "Expeditions")
+
+
 func open_orders() -> void:
 	open_board("Orders")
 
@@ -239,7 +246,7 @@ func open_orders() -> void:
 func open_board(page := "Contracts") -> void:
 	var p := BoardPanel.new()
 	p.page = page
-	_open(p, "Village board")
+	_open(p, "Notice board")
 
 
 func open_trade(o: Outpost, trader: Villager) -> void:

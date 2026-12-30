@@ -16,6 +16,9 @@ var _mask: ImageTexture
 var _dirty := false
 var _info := UiKit.label("", 21, UiKit.BONE)
 var _legend := MapLegend.new()
+var _title := UiKit.label("The known land", 28, UiKit.GOLD, true)
+var _home_button: Button
+var _reach := WorldData.HALF        ## Part of the sheet that counts as the land, from its middle.
 
 
 func _init() -> void:
@@ -56,7 +59,7 @@ func setup(data: WorldData, image: Image, chart: Chart, poi: PoiStreamer) -> voi
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	top.add_child(v)
-	v.add_child(UiKit.label("The known land", 28, UiKit.GOLD, true))
+	v.add_child(_title)
 	_info.custom_minimum_size = Vector2(330, 128)
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_info)
@@ -64,7 +67,8 @@ func setup(data: WorldData, image: Image, chart: Chart, poi: PoiStreamer) -> voi
 	row.add_theme_constant_override("separation", 6)
 	v.add_child(row)
 	row.add_child(GamePanel.small_button("To me", _canvas.center_on_player))
-	row.add_child(GamePanel.small_button("Village", func() -> void: _canvas.center_on(Vector2(data.settlement.x, data.settlement.z))))
+	_home_button = GamePanel.small_button("Home", func() -> void: _canvas.center_on(Vector2(data.settlement.x, data.settlement.z)))
+	row.add_child(_home_button)
 	row.add_child(GamePanel.small_button("Legend", func() -> void: _legend.visible = not _legend.visible))
 	row.add_child(GamePanel.small_button("Close  M", func() -> void: closed.emit()))
 	_legend.visible = false
@@ -75,6 +79,14 @@ func setup(data: WorldData, image: Image, chart: Chart, poi: PoiStreamer) -> voi
 	hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	UiKit.shadowed(hint)
 	root.add_child(hint)
+
+
+## An expedition uses only the middle of the sheet: open closer, and count only that part as the land.
+func show_region(reach: float, title: String) -> void:
+	_reach = reach
+	_title.text = title
+	_home_button.text = "Camp"
+	_canvas._zoom = clampf(WorldData.HALF / reach, 1.0, 6.0)
 
 
 ## Marks ground around the player as seen; high ground reveals more.
@@ -103,7 +115,7 @@ func explored_fraction() -> float:
 	var n := 0
 	for b in explored:
 		n += 1 if b > 100 else 0
-	return float(n) / explored.size()
+	return minf(float(n) / (explored.size() * pow(_reach / WorldData.HALF, 2.0)), 1.0)
 
 
 func open(player: Vector3, yaw: float) -> void:
@@ -271,7 +283,7 @@ class MapCanvas extends Control:
 			if not chart.knows(p.id):
 				continue
 			var s := _to_screen(Vector2(p.x, p.z))
-			var home: bool = p.type == "settlement"
+			var home: bool = p.type in ["settlement", "arrival"]
 			var been := chart.is_found(p.id)
 			var ink := HOME if home else (INK if been else Color(0.30, 0.24, 0.17, 0.85))
 			var r := (13.0 if home else 10.0) * (1.25 if _over == p.id else 1.0)

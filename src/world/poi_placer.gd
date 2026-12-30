@@ -38,7 +38,7 @@ const TYPES := {
 	landing = [4, 900.0, 0.90, [B.GRASSLAND, B.TEMPERATE, B.DARK, B.ANCIENT, B.MOUNTAIN, B.WASTELAND], ["Old Landing", "Eelman's Landing", "Reed Landing", "Ferry Stone", "Still Landing", "The Mooring"]],
 }
 ## Radius around a place that stays free of trees.
-const CLEARING := {settlement = 92.0, hamlet = 46.0, temple = 30.0, giant_bones = 24.0, farmstead = 40.0, merchant_camp = 24.0, ruin_tower = 15.0, stone_circle = 16.0, ruin_arch = 13.0, shipwreck = 16.0,
+const CLEARING := {arrival = 17.0, settlement = 92.0, hamlet = 46.0, temple = 30.0, giant_bones = 24.0, farmstead = 40.0, merchant_camp = 24.0, ruin_tower = 15.0, stone_circle = 16.0, ruin_arch = 13.0, shipwreck = 16.0,
 	graveyard = 20.0, battlefield = 26.0, cave_rock = 17.0, cave_ice = 17.0, cave_sea = 17.0, watchtower = 13.0, swamp_hut = 11.0, ruin_house = 12.0,
 	castle = 38.0, lost_village = 44.0, lighthouse = 15.0, mine = 20.0, lab_ruin = 15.0, great_tree = 17.0, nest = 14.0, crystals = 15.0, aqueduct = 24.0, landing = 7.0}
 
