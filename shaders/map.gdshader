@@ -11,5 +11,5 @@ void fragment() {
 	float g = dot(land, vec3(0.3, 0.59, 0.11));
 	land = mix(vec3(g), land, 0.78) * (0.65 + paper * 0.72);
 	float rim = smoothstep(0.0, 0.35, seen) * smoothstep(1.0, 0.45, seen);
-	COLOR = vec4(mix(paper * 0.34, land, seen) * (1.0 - rim * 0.35), 1.0);
+	COLOR = vec4(mix(paper * 0.46, land, seen) * (1.0 - rim * 0.35), 1.0);
 }

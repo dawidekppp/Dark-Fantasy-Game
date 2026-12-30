@@ -70,7 +70,7 @@ void fragment() {
 		foam = shore * smoothstep(0.40, 0.62, fn) * (1.0 - swamp);
 		foam = max(foam, smoothstep(0.55, 1.5, crest) * smoothstep(0.5, 0.75, fn) * storminess);
 	} else if (is_river) {
-		float rapid = smoothstep(0.02, 0.22, slope);
+		float rapid = smoothstep(0.04, 0.45, slope);
 		float s = texture(noise_tex, vec2(flow_uv.x * 1.3, flow_uv.y * 0.7 - wind_time * 0.22 * (0.4 + rapid))).r;
 		foam = max(rapid * smoothstep(0.42, 0.72, s), smoothstep(0.35, 0.0, depth) * smoothstep(0.5, 0.7, s) * 0.5);
 	} else {
@@ -79,7 +79,7 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
 	float edge = smoothstep(0.0, 0.18, depth);
-	ALBEDO = mix(deep * 2.2, vec3(0.62, 0.66, 0.66), foam);
+	ALBEDO = mix(deep * 2.2, vec3(0.62, 0.66, 0.66) * (is_river ? 0.6 : 1.0), foam);
 	EMISSION = behind * T * (1.0 - foam) * (1.0 - fres * 0.9);
 	ROUGHNESS = mix(1.0, mix(0.07 + dist * 0.00012, 0.7, foam), edge);
 	SPECULAR = 0.5 * edge;

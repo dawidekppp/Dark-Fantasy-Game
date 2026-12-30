@@ -69,9 +69,9 @@ void fragment() {
 	float mud = max(bank * 0.75, town * 0.85);
 	for (int i = 0; i < 8; i++) { w[i] *= 1.0 - mud; }
 	float river_mud = bank * 0.75 * (1.0 - town);
-	w[2] += river_mud * 0.65 + (mud - river_mud) * 0.42;
-	w[6] += river_mud * 0.35;
-	w[5] += (mud - river_mud) * 0.58;   // packed earth
+	w[2] += river_mud * 0.9 + (mud - river_mud) * 0.72;
+	w[6] += river_mud * 0.1;
+	w[5] += (mud - river_mud) * 0.28;   // packed earth
 	// Rock on steep ground.
 	float rock = smoothstep(0.17, 0.34, slope + (n2.b - 0.5) * 0.14);
 	for (int i = 0; i < 8; i++) { w[i] *= 1.0 - rock; }

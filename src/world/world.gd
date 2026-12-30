@@ -46,6 +46,8 @@ func _ready() -> void:
 
 
 func _build(map_image: Image) -> void:
+	JobQueue.hurry = true
+	get_viewport().disable_3d = true   # Nothing is visible behind the loading screen yet.
 	print_verbose("[world] generated at %d ms" % Time.get_ticks_msec())
 	_loading.report(0.6, "Growing the forests")
 	await get_tree().process_frame
@@ -85,6 +87,10 @@ func _build(map_image: Image) -> void:
 	_focus_all()
 	print_verbose("[world] systems built at %d ms" % Time.get_ticks_msec())
 	await wait_until_settled(func(f: float) -> void: _loading.report(0.62 + f * 0.38, "Waking the wilderness"))
+	JobQueue.hurry = false
+	get_viewport().disable_3d = false
+	for i in 8:   # Let the first frames compile their shaders behind the loading screen.
+		await get_tree().process_frame
 	player.set_physics_process(true)
 	player.controls_enabled = true
 	_loading.dismiss()
@@ -261,7 +267,9 @@ func _on_died(reason: String) -> void:
 	rig.snap()
 	env.hour = fmod(env.hour + 7.0, 24.0)
 	_focus_all()
+	JobQueue.hurry = true
 	await wait_until_settled()
+	JobQueue.hurry = false
 	player.set_physics_process(true)
 	await hud.fade(0.0, 1.2, "")
 	player.controls_enabled = true
@@ -320,5 +328,7 @@ func _notification(what: int) -> void:
 
 
 func _exit_tree() -> void:
+	JobQueue.hurry = false
+	get_viewport().disable_3d = false
 	if _thread.is_started():
 		_thread.wait_to_finish()

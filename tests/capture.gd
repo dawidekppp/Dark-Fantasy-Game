@@ -30,6 +30,8 @@ func _ready() -> void:
 	add_child(world)
 	while not world.ready_to_play:
 		await get_tree().process_frame
+	get_viewport().disable_3d = true
+	JobQueue.hurry = true
 	print("world ready after %d ms" % Time.get_ticks_msec())
 	for s in shots:
 		await _shoot(s, out)

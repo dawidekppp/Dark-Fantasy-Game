@@ -63,6 +63,9 @@ func _ready() -> void:
 	_model = (load("res://assets/models/player.glb") as PackedScene).instantiate()
 	MaterialLibrary.apply(_model)
 	add_child(_model)
+	for mi: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
+		mi.layers = 2
+	_lantern.shadow_caster_mask = 0xFFFFFFFF & ~2   # The lantern does not throw the player's own shadow.
 	_animator = CharacterAnimator.new(_model)
 	_lantern.position = Vector3(-0.25, 0.9, 0.25)
 	_lantern.light_color = Color(1.0, 0.66, 0.34)

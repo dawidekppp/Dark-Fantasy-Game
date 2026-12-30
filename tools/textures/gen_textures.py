@@ -142,7 +142,7 @@ def sand():
     st = Stamper(a, h)
     for i in range(420):
         x, y = r.random(2) * N; s = r.uniform(5, 18)
-        st.put(x, y, r.random() * 6.283, s, s * r.uniform(.6, 1), h[int(y), int(x)] + .01, rgb(('6b655c', '8d8272', 'b8ab98', '4b4741')[r.integers(4)]), 'peb')
+        st.put(x, y, r.random() * 6.283, s, s * r.uniform(.6, 1), h[int(y), int(x)] + .01, rgb(('6b655c', '7d7364', '948873', '4b4741')[r.integers(4)]), 'peb')
     return a, h, .9 - .1 * n1, 4
 
 def cracked():
@@ -250,7 +250,7 @@ def branch_card(kind, out):
         px, py = x, y; steps = max(3, int(L / 22))
         for i in range(steps):
             ang += r.uniform(-.13, .13); qx, qy = px + np.cos(ang) * L / steps, py + np.sin(ang) * L / steps
-            d.line([(px, py), (qx, qy)], fill=shade(bk, r.uniform(.7, 1.2)), width=max(2, int(w * (1 - .7 * i / steps))))
+            d.line([(px, py), (qx, qy)], fill=shade(bk, r.uniform(.7, 1.2)), width=max(5 if kind == 'dead' else 2, int(w * (1 - .7 * i / steps))))
             if kind == 'needle' and (depth > 0 or i > 1):
                 for _ in range(16):
                     t = r.random(); s = r.choice([-1, 1]); an = ang + s * r.uniform(.5, 1.15); l = r.uniform(26, 46)
@@ -261,7 +261,7 @@ def branch_card(kind, out):
                     s = r.choice([-1, 1]); leafpoly(d, qx, qy, ang + s * r.uniform(.3, 1.4), r.uniform(52, 92), r.uniform(28, 44), base[r.integers(len(base))], r)
             if depth < (2 if kind != 'needle' else 1) and i > 0:
                 for s in (-1, 1):
-                    if r.random() < (.95 if kind == 'needle' else .7): twig(qx, qy, ang + s * r.uniform(.55, .95), L * r.uniform(.32, .52) * (1.25 - i / steps), w * .55, depth + 1)
+                    if r.random() < {'needle': .95, 'dead': .34}.get(kind, .7): twig(qx, qy, ang + s * r.uniform(.55, .95), L * r.uniform(.32, .52) * (1.25 - i / steps), w * .55, depth + 1)
             px, py = qx, qy
     twig(S / 2, S - 6, -np.pi / 2, S * .82, 15, 0)
     finish(im, f'{out}/card_{kind}.png', (512, 512))
