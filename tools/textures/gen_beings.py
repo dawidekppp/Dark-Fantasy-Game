@@ -21,8 +21,8 @@ grain = eq(nz(1.6)) * .4 + .6 * warp(cells(1500, 5), 10, 6)
 Image.fromarray((np.dstack([fur, hide, weave, grain]).clip(0, 1) * 255).astype(np.uint8), 'RGBA').save(OUT + '/being_detail.png')
 W, H = 1024, 256; a = np.zeros((H, W)); g = np.zeros((H, W)); gy, gx = np.mgrid[0:H, 0:W]
 for c in range(4):
-    for i in range(120):
-        x0 = c * 256 + 128 + R.normal(0, 34); L = R.uniform(.5, .98) * (1 - .45 * abs(x0 - c * 256 - 128) / 110); bend = R.normal(0, 26) + (x0 - c * 256 - 128) * .25; w0 = R.uniform(3.2, 6.5); sh = R.uniform(.45, 1)
+    for i in range(95):
+        x0 = c * 256 + 128 + R.normal(0, 34); L = R.uniform(.35, 1.0) ** .8 * (1 - .45 * abs(x0 - c * 256 - 128) / 110); bend = R.normal(0, 26) + (x0 - c * 256 - 128) * .25; w0 = R.uniform(2.6, 5.2); sh = R.uniform(.45, 1)
         t = np.arange(0, 1, .004); X = x0 + bend * t ** 1.8; Y = H - 1 - t * L * (H - 4); w = w0 * (1 - t) ** .75 + .5
         for x, y, r in zip(X, Y, w):
             x0i, x1i, yi = int(x - r), int(x + r) + 1, int(y)

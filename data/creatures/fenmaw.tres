@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="SpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/creatures/species_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"fenmaw"
+title = "Fenmaw"
+models = Array[StringName]([&"fenmaw"])
+temper = 3
+biomes = Dictionary[int, float]({4: 2.60})
+group = Vector2i(1, 2)
+sight = 18.0
+alarm = 7.5
+prey = Array[StringName]([&"deer", &"boar", &"rabbit"])
+radius = 0.55
+height = 0.65
+health = 95.0
+turn_rate = 2.6
+swims = true
+damage = 26.0
+reach = 1.7
+strike_time = 0.48
+cooldown = 2.2
+flee_below = 0.2
+chase_time = 7.0
+near_water = true
+drops = Dictionary[StringName, Vector3]({
+&"slime_gland": Vector3(1, 2, 0.9),
+&"venom_gland": Vector3(1, 1, 0.35),
+&"hide": Vector3(1, 1, 0.7),
+&"monster_eye": Vector3(1, 2, 0.3)
+})
+voice = &"fenmaw"

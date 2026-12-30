@@ -62,6 +62,9 @@ func _make(look: String, clip: String, t: float, prop: String) -> Node3D:
 	if look.begins_with("creature:"):
 		root = (load("res://assets/models/creatures/%s.glb" % look.get_slice(":", 1)) as PackedScene).instantiate()
 		MaterialLibrary.apply(root)
+		for n: Array in [["Wings", clip in ["fly", "glide"]], ["Folded", not clip in ["fly", "glide"]]]:
+			if root.find_child(n[0], true, false):
+				(root.find_child(n[0], true, false) as Node3D).visible = n[1]
 	else:
 		var props: Array[String] = []
 		if prop != "":
