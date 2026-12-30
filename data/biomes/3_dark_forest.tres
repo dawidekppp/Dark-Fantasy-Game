@@ -7,35 +7,51 @@ script = ExtResource("1")
 id = 3
 title = "Gallowmere Wood"
 description = "Black boughs and bad light. People who take the short way through are not mentioned again."
-ground_primary = 1
+ground_primary = 10
 ground_secondary = 2
-secondary_amount = 0.45
+ground_accent = 1
+secondary_amount = 0.4
 ground_tint = Color(0.725, 0.706, 0.682, 1)
 tree_density = 0.72
-tree_clumping = 0.35
+tree_clumping = 0.4
 trees = Dictionary[StringName, float]({
-&"dark_a": 6.0,
-&"dead_a": 3.0,
-&"dead_b": 2.0,
-&"pine_c": 3.0,
-&"pine_a": 2.0
+&"dark_a": 4.0,
+&"thorn_a": 3.2,
+&"pine_c": 2.6,
+&"dead_a": 1.6,
+&"dead_b": 1.2
 })
-tree_scale = Vector2(0.85, 1.35)
+edge_trees = Dictionary[StringName, float]({
+&"thorn_a": 1.0,
+&"dead_b": 2.0
+})
 undergrowth = Dictionary[StringName, float]({
-&"bush_dead": 10.0,
-&"bush_b": 5.0,
-&"rock_b": 3.0,
-&"rock_a": 2.0,
-&"log_a": 3.5,
-&"stump_a": 3.0,
-&"mushroom_a": 7.0,
-&"crag_a": 0.2
+&"tracks_paw": 0.5,
+&"tracks_claw": 0.35,
+&"bush_thorn": 9.0,
+&"bush_dead": 3.0,
+&"fern_a": 7.0,
+&"roots_a": 4.0,
+&"branches_a": 5.0,
+&"branches_b": 4.0,
+&"log_a": 1.6,
+&"fallen_tree": 0.6,
+&"stump_shelf": 1.3,
+&"rock_a": 1.6,
+&"rock_b": 1.4,
+&"boulder_a": 0.6,
+&"mushroom_a": 2.0,
+&"mushroom_red": 2.2,
+&"mushroom_glow": 1.4,
+&"toxic_a": 2.0,
+&"bones_a": 0.5
 })
 grass = Dictionary[StringName, float]({
-&"drygrass_a": 3.0,
+&"drygrass_a": 2.5,
 &"fern_a": 1.0
 })
-grass_density = 0.2
+tree_scale = Vector2(0.85, 1.35)
+grass_density = 0.24
 grass_tint = Color(0.608, 0.592, 0.541, 1)
 fog_color = Color(0.302, 0.325, 0.333, 1)
 fog_density = 0.0056

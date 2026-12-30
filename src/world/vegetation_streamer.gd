@@ -48,7 +48,7 @@ func setup(world: WorldData, world_changes: WorldChanges) -> void:
 	for i in VegetationLibrary.TREE_IDS.size():
 		_tree_index[VegetationLibrary.TREE_IDS[i]] = i
 	for p in world.pois:
-		_clear.append(Vector3(p.x, p.z, {settlement = 62.0, ruin_tower = 15.0, stone_circle = 16.0, ruin_arch = 13.0, shipwreck = 16.0}.get(p.type, 9.0)))
+		_clear.append(Vector3(p.x, p.z, PoiPlacer.CLEARING.get(p.type, 9.0)))
 	_atlas_mat = ShaderMaterial.new()
 	_atlas_mat.shader = load("res://shaders/impostor.gdshader")
 	_atlas_mat.set_shader_parameter("atlas", load("res://assets/textures/tree_atlas.png"))
@@ -62,7 +62,11 @@ func setup(world: WorldData, world_changes: WorldChanges) -> void:
 	a[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 2, 1, 0, 3, 2])
 	_quad.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	_quad.surface_set_material(0, _atlas_mat)
-	for id: StringName in [&"grass_a", &"drygrass_a", &"flower_a", &"fern_a", &"reed_a"]:
+	var ground_ids := {}
+	for b in _biomes:
+		for id in b.grass:
+			ground_ids[id] = true
+	for id: StringName in ground_ids:
 		var m: Mesh = VegetationLibrary.mesh(id).duplicate()
 		var mat: ShaderMaterial = m.surface_get_material(0).duplicate()
 		mat.set_shader_parameter("fade_distance", grass_range)
@@ -160,8 +164,11 @@ func trees_in_chunk(k: Vector2i) -> PackedFloat32Array:
 		var def := _biomes[b]
 		if def.trees.is_empty() or chance > def.tree_density:
 			continue
-		var grove := smoothstep(-0.28, 0.22, _forest.get_noise_2d(x, z))
-		if chance > def.tree_density * lerpf(1.0, grove, def.tree_clumping) or _blocked(near_clear, x, z):
+		# Groves and clearings; young trees fill the margin between the two.
+		var grove := smoothstep(-0.28, 0.22, _forest.get_noise_2d(x, z)) * smoothstep(-0.52, -0.30, _forest.get_noise_2d(z * 2.7 + 900.0, x * 2.7))
+		var full := def.tree_density * lerpf(1.0, grove, def.tree_clumping)
+		var young := chance > full * 0.86
+		if chance > full * 1.22 + (0.03 if young and grove > 0.05 else 0.0) or _blocked(near_clear, x, z) or data.road_distance_at(x, z) < 4.6:
 			continue
 		if data.rim_at(x, z) > 90.0:
 			continue
@@ -176,7 +183,7 @@ func trees_in_chunk(k: Vector2i) -> PackedFloat32Array:
 		var riv := data.river_at(x, z)
 		if riv.x < riv.z + 2.5 or data.normal_at(x, z, 1.5).y < 0.80:
 			continue
-		var id := _weighted(def.trees, pick)
+		var id := _weighted(def.edge_trees if young and not def.edge_trees.is_empty() else def.trees, pick)
 		out.append_array([_tree_index[id], x, y - 0.15, z, yaw, lerpf(def.tree_scale.x, def.tree_scale.y, sz), 0.78 + br * 0.4, slot])
 	return out
 
@@ -297,9 +304,18 @@ func _build_chunk(k: Vector2i) -> Dictionary:
 			var prop: Dictionary = VegetationLibrary.PROPS[id]
 			var count := def.undergrowth[id]
 			var n := int(count) + (1 if rng.randf() < count - floorf(count) else 0)
+			var group: int = prop.get("group", 1)
+			var hub := Vector2.ZERO
+			var solid: bool = prop.get("solid", false)
 			for i in n:
 				var x := origin.x + rng.randf() * CHUNK
 				var z := origin.z + rng.randf() * CHUNK
+				if group > 1:
+					if i % group == 0:
+						hub = Vector2(x, z)
+					else:
+						x = clampf(hub.x + rng.randfn(0.0, 0.5) * prop.radius, origin.x, origin.x + CHUNK)
+						z = clampf(hub.y + rng.randfn(0.0, 0.5) * prop.radius, origin.z, origin.z + CHUNK)
 				var yaw := rng.randf() * TAU
 				var s := lerpf(prop.scale.x, prop.scale.y, pow(rng.randf(), 1.6))
 				var br := 0.40 + rng.randf() * 0.2
@@ -309,13 +325,25 @@ func _build_chunk(k: Vector2i) -> Dictionary:
 				var y := data.height_at(x, z)
 				if b == WorldData.Biome.COAST and (y > 3.4 or y < -4.0 or centre == WorldData.Biome.SWAMP):
 					continue
+				if prop.get("water", false):
+					# Floats: needs still, shallow, unfrozen water.
+					var surface := data.water_level_at(x, z, y)
+					if surface - y < 0.35 or surface - y > 3.0 or data.river_at(x, z).x < 30.0:
+						continue
+					if not bufs.has(id):
+						bufs[id] = PackedFloat32Array()
+					_put(bufs[id], Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * s), Vector3(x, surface + 0.015, z) - origin), Color(br, br, br, 1.0))
+					lo = minf(lo, surface - 1.0)
+					hi = maxf(hi, surface + 1.0)
+					continue
 				if b < 8 and y < (-0.7 if id == &"reed_a" else 0.2 if b == WorldData.Biome.SWAMP else 3.0):
 					continue
-				if y > SNOW_LINE and not String(id).begins_with("rock") and id != &"crag_a":
+				if y > SNOW_LINE and not (solid or id == &"pebbles_a"):
+					continue
+				if data.road_distance_at(x, z) < (4.2 if solid else 2.6):
 					continue
 				if id == &"reed_a" and y > 0.9:
 					continue
-				var solid: bool = prop.get("solid", false)
 				var lake := data.lake_at(x, z)
 				if (lake >= 0 and data.lakes[lake].level > y) or _blocked(near_clear, x, z):
 					continue
@@ -335,7 +363,7 @@ func _build_chunk(k: Vector2i) -> Dictionary:
 				if solid and s > 0.45:
 					solids.append([id, xf])
 				lo = minf(lo, y - 2.0)
-				hi = maxf(hi, y + 9.0 * s)
+				hi = maxf(hi, y + 14.0 * s)
 	return {bufs = bufs, solids = solids, aabb = AABB(Vector3(-14, lo - 1.0, -14), Vector3(CHUNK + 28, hi - lo + 2.0, CHUNK + 28)) if hi > lo else AABB()}
 
 
@@ -390,7 +418,7 @@ func _build_grass(k: Vector2i) -> Dictionary:
 	var near_clear := _clear_near(origin.x + 16.0, origin.z + 16.0, 60.0)
 	var lo := INF
 	var hi := -INF
-	var count := int(2700 * grass_amount)
+	var count := int(3300 * grass_amount)
 	var weights := PackedFloat32Array()
 	for b in WorldData.LAND_BIOMES:
 		weights.append(data.biome_weight(origin.x + 16.0, origin.z + 16.0, b))
@@ -429,11 +457,15 @@ func _build_grass(k: Vector2i) -> Dictionary:
 			continue
 		for c in near_clear:
 			var d := Vector2(c.x - x, c.y - z).length()
-			if c.z > 50.0 and d < 34.0 + patch * 14.0:
+			if c.z > 50.0 and d < 40.0 + patch * 30.0:
 				y = -INF
 		if y == -INF:
 			continue
-		var id := _weighted(def.grass, pick)
+		if data.road_distance_at(x, z) < 1.5 + patch * 0.9:
+			continue
+		# Slow noise steers the choice, so flowers and long grass grow in drifts instead of an even mix.
+		var drift := clampf(_forest.get_noise_2d(x * 2.3 + 400.0, z * 2.3) * 0.95 + 0.5, 0.0, 0.999)
+		var id := _weighted(def.grass, lerpf(pick, drift, 0.72))
 		if id == &"reed_a" and y > 0.8:
 			id = &"drygrass_a"
 		if id == &"reed_a":

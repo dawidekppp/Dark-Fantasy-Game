@@ -12,7 +12,17 @@ const PLACES := {
 	camp = [3, 1, {bandage = 2, rope = 2, blanket = 2, knife = 1.5, pepper = 1.2, recipe_page = 2, hide = 1.5, firewood = 2}, {strongbox = 1.5, wolf_pelt = 2, silver_ring = 1}],
 	stone_circle = [3, 0, {old_coin = 3, bone = 3, moonpetal = 2, quartz = 2}, {idol = 3, bloodstone = 2, rune_tablet = 2, funeral_mask = 1}],
 	shipwreck = [5, 3, {rope = 3, seashell = 2, old_coin = 3, lantern_oil = 2, salt = 3, pepper = 2, driftwood = 2}, {strongbox = 3, marble_bust = 1.5, silver_ring = 2, old_kings_crown = 0.1}],
+	ruin_house = [3, 1, {candle = 2, blanket = 1.5, rope = 2, old_coin = 3, recipe_page = 2, knife = 1}, {silver_ring = 2, strongbox = 1.5, marble_bust = 1}],
+	temple = [5, 2, {old_coin = 4, bone = 3, candle = 2, silver_ring = 1.5}, {idol = 3, funeral_mask = 2.5, rune_tablet = 3, statue = 1.5, old_kings_crown = 0.4}],
+	graveyard = [3, 0, {bone = 4, candle = 2, old_coin = 2, nightbell = 1.5}, {silver_ring = 2, funeral_mask = 1}],
+	battlefield = [6, 1, {knife = 2.5, bone = 3, old_coin = 3, bandage = 1.5, hatchet = 1.5}, {silver_ring = 2, strongbox = 1.5}],
+	watchtower = [2, 1, {lantern_oil = 2, rope = 2, firewood = 2, bandage = 1.5}, {strongbox = 1, silver_ring = 1}],
+	giant_bones = [5, 0, {bone = 5, tusk = 1.5, claw = 1.5}, {ancient_scale = 2, monster_eye = 1}],
+	shrine = [2, 0, {candle = 4, old_coin = 3, yarrow = 2}, {idol = 1, silver_ring = 1}],
+	hamlet = [0, 0, {}, {}], farmstead = [0, 0, {}, {}], merchant_camp = [0, 0, {}, {}],   # People live here.
 }
+## Distance from the middle: outside the walls of the larger places.
+const RING := {temple = [11.0, 20.0], ruin_house = [5.5, 11.0], watchtower = [4.5, 9.0], battlefield = [3.0, 20.0], graveyard = [4.0, 13.0], giant_bones = [5.0, 18.0], cave_rock = [10.0, 18.0], cave_ice = [10.0, 18.0], cave_sea = [10.0, 18.0]}
 const ANYWHERE := [2, 1, {old_coin = 3, bone = 2, rope = 1.5, candle = 1.5, recipe_page = 1.2}, {idol = 2, silver_ring = 2, strongbox = 1}]
 
 var game: Gameplay
@@ -70,7 +80,8 @@ func _build(p: Dictionary) -> Node3D:
 	var t: Array = PLACES.get(p.type, ANYWHERE)
 	for i in int(t[0]) + int(t[1]):
 		var a := rng.randf() * TAU
-		var r := rng.randf_range(2.6, 8.5)
+		var ring: Array = RING.get(p.type, [2.6, 8.5])
+		var r := rng.randf_range(ring[0], ring[1])
 		var pos := Vector3(p.x + cos(a) * r, 0, p.z + sin(a) * r)
 		pos.y = data.height_at(pos.x, pos.z)
 		var key := "%s:%d" % [p.id, i]

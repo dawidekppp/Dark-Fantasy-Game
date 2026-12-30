@@ -8,28 +8,41 @@ id = 7
 title = "The Scoured Lands"
 description = "Cracked ground between broken mesas. Something mined here once and stopped."
 ground_primary = 6
-ground_secondary = 3
-secondary_amount = 0.28
+ground_secondary = 8
+ground_accent = 3
+secondary_amount = 0.36
 ground_tint = Color(1.000, 1.000, 1.000, 1)
-tree_density = 0.045
+tree_density = 0.06
 tree_clumping = 0.6
 trees = Dictionary[StringName, float]({
-&"dead_a": 2.0,
-&"dead_b": 4.0
+&"scrub_a": 4.0,
+&"dead_b": 1.0,
+&"dead_a": 0.6
 })
-tree_scale = Vector2(0.8, 1.2)
+edge_trees = Dictionary[StringName, float]({
+&"scrub_a": 1.0
+})
 undergrowth = Dictionary[StringName, float]({
-&"rock_a": 7.0,
-&"rock_b": 6.0,
-&"rock_c": 9.0,
-&"crag_a": 1.1,
-&"monolith": 0.12,
-&"bush_dead": 5.0
+&"tracks_claw": 0.45,
+&"bush_scrub": 5.0,
+&"succulent_a": 4.0,
+&"rock_a": 2.4,
+&"rock_b": 2.0,
+&"rock_c": 4.0,
+&"boulder_a": 0.8,
+&"slabs_a": 1.2,
+&"hoodoo_a": 0.7,
+&"arch_rock": 0.03,
+&"pebbles_a": 6.0,
+&"bones_a": 0.6,
+&"bush_dead": 1.0
 })
 grass = Dictionary[StringName, float]({
-&"drygrass_a": 1.0
+&"drygrass_a": 3.0,
+&"tallgrass_a": 0.7
 })
-grass_density = 0.14
+tree_scale = Vector2(0.8, 1.2)
+grass_density = 0.16
 grass_tint = Color(0.839, 0.765, 0.627, 1)
 fog_color = Color(0.627, 0.561, 0.486, 1)
 fog_density = 0.001

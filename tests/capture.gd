@@ -45,12 +45,22 @@ func _shoot(s: Dictionary, out: String) -> void:
 	var p := _find(s.get("at", "settlement"), w)
 	if s.has("dx"):
 		p += Vector2(float(s.dx), float(s.get("dz", "0")))
+	var turn := 0.0
+	if s.has("lx"):   # Offset and yaw in the space of the settlement or place: lx, lz, lyaw (0 looks along local -Z).
+		var where: Dictionary = w.pois[0]
+		for q in w.pois:
+			if s.at == "poi:" + q.type:
+				where = q
+				break
+		turn = where.rot
+		p = Vector2(where.x, where.z) + Vector2(float(s.lx), float(s.lz)).rotated(-turn)
+		s.yaw = str(turn + float(s.get("lyaw", "0")))
 	var y := w.height_at(p.x, p.y)
 	var level := w.water_level_at(p.x, p.y, y)
 	world.player.set_physics_process(false)
 	if String(s.get("at", "")).begins_with("shop:"):
 		y = world.gameplay.shop.global_position.y + ShopLayout.F
-	world.player.teleport(Vector3(p.x, maxf(y, level - 1.3) + 0.05, p.y), float(s.get("face", s.get("yaw", "0"))) + PI)
+	world.player.teleport(Vector3(p.x, maxf(y, level - 1.3) + 0.05 + float(s.get("up", "0")), p.y), float(s.get("face", s.get("yaw", "0"))) + PI)
 	world.rig.yaw = float(s.get("yaw", "0"))
 	world.rig.pitch = float(s.get("pitch", "-0.08"))
 	world.rig._wanted = float(s.get("dist", "4.6"))
@@ -63,12 +73,13 @@ func _shoot(s: Dictionary, out: String) -> void:
 	world.env._apply_quality()
 	world._biome = w.biome_at(p.x, p.y)
 	world._focus_all()
+	world.env.set_focus(Vector3(p.x, y + 2.0, p.y), Biomes.of(world._biome), false)
 	world.env.set_weather(StringName(s.get("weather", "clear")), true)
 	world.hud.visible = s.has("hud")
 	world.player.visible = not s.has("noplayer")
 	world.player.set_lantern(s.has("lantern"))
 	await world.wait_until_settled()
-	world.player.set_physics_process(true)
+	world.player.set_physics_process(not s.has("up"))
 	if s.has("stock"):
 		_stock(int(s.stock))
 	for i in int(s.get("wait", "30")):
@@ -148,6 +159,12 @@ func _find(at: String, w: WorldData) -> Vector2:
 		return Vector2(q.x, q.z)
 	if at.contains(","):
 		return Vector2(float(at.get_slice(",", 0)), float(at.get_slice(",", 1)))
+	if at == "bridge":
+		var br := w.bridges[0]
+		return Vector2(br.x, br.z) + Vector2(sin(br.rot), cos(br.rot)) * (br.length * 0.5 + 7.0) + Vector2(4, 3)
+	if at.begins_with("road:"):
+		var line := w.roads[int(at.trim_prefix("road:"))]
+		return line[line.size() / 2]
 	if at.begins_with("poi:"):
 		for p in w.pois:
 			if p.type == at.trim_prefix("poi:"):

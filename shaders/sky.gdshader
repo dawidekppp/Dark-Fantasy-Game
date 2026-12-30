@@ -14,6 +14,7 @@ uniform float haze = 0.0;
 uniform vec3 haze_color : source_color = vec3(0.5);
 uniform float cloud_time = 0.0;
 uniform float flash = 0.0;
+uniform float aurora = 0.0;   // Northern lights over the frozen lands.
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 
 float hash(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -52,6 +53,16 @@ void sky() {
 			float h = hash(id);
 			float r = length(fract(q) - 0.5);
 			col += vec3(0.85, 0.9, 1.0) * step(0.9965, h) * smoothstep(0.42, 0.0, r) * stars * smoothstep(0.02, 0.3, y) * (0.3 + 0.9 * fract(h * 911.0));
+		}
+		if (aurora > 0.01 && EYEDIR.y > 0.04) {
+			vec2 p = EYEDIR.xz / (EYEDIR.y + 0.16);
+			float bend = texture(noise_tex, p * 0.05 + cloud_time * 0.0012).r * 2.4;
+			float band = 0.0;
+			for (int i = 0; i < 2; i++) {
+				float c = abs(p.y * 0.55 + float(i) * 0.9 + bend + 0.4 - texture(noise_tex, vec2(p.x * 0.09, float(i) * 0.37 + cloud_time * 0.0016)).g * 1.9);
+				band += smoothstep(0.42, 0.0, c) * (0.35 + 0.9 * texture(noise_tex, vec2(p.x * 0.55 + bend, cloud_time * 0.004)).b);
+			}
+			col += mix(vec3(0.04, 0.42, 0.24), vec3(0.26, 0.12, 0.42), smoothstep(0.15, 0.8, EYEDIR.y)) * band * aurora * 0.5 * smoothstep(0.04, 0.25, EYEDIR.y);
 		}
 		if (!AT_CUBEMAP_PASS) {
 			col += vec3(1.0, 0.86, 0.68) * smoothstep(0.99985, 0.99994, dot(EYEDIR, sun_dir)) * 9.0 * (1.0 - coverage * 0.8);

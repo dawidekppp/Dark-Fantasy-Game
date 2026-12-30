@@ -6,7 +6,7 @@ Newest session first.
 
 ### Where the game stands
 
-There is now a loop to play: gather in the wild, carry it home, cook it, put it on a shelf, price it, sell it and buy better gear. The village still has no residents of its own, there are no creatures yet, and production, alchemy and workers do not exist.
+This version also contains the new village and landscape. There is now a loop to play: gather in the wild, carry it home, cook it, put it on a shelf, price it, sell it and buy better gear. The village still has no residents of its own, there are no creatures yet, and production, alchemy and workers do not exist.
 
 ### Implemented
 
@@ -59,7 +59,7 @@ Models: 122 items and 37 shop and kitchen pieces, all made by `tools/blender/ite
 
 ### Next
 
-1. Merge the world, creature and villager work and run all tests again.
+1. Merge the creature and villager work and run all tests again. The new village and landscape are already in.
 2. Alchemy, production chains and workers on top of the kitchen and shop code.
 
 ## Session 1, 2026-12-30: design document and Milestone 1 (version 0.1.0)

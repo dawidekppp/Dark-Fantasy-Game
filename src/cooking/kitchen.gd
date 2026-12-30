@@ -97,7 +97,7 @@ func _build_fire(h: Node3D) -> void:
 	_fire_light.shadow_enabled = false
 	h.add_child(_fire_light)
 	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/flame.gdshader")
+	mat.shader = load("res://shaders/hearth_flame.gdshader")
 	mat.set_shader_parameter("noise_tex", load("res://assets/textures/noise_rgb.png"))
 	for i in 7:
 		var q := QuadMesh.new()

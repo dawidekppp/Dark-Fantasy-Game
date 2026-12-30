@@ -7,35 +7,54 @@ script = ExtResource("1")
 id = 2
 title = "The Hoarwood"
 description = "Trees older than any kingdom. The moss swallows footsteps and gives nothing back."
-ground_primary = 7
-ground_secondary = 1
-secondary_amount = 0.4
+ground_primary = 10
+ground_secondary = 7
+ground_accent = 1
+secondary_amount = 0.45
 ground_tint = Color(1.000, 1.000, 1.000, 1)
 tree_density = 0.4
-tree_clumping = 0.3
+tree_clumping = 0.35
 trees = Dictionary[StringName, float]({
-&"ancient_a": 4.0,
-&"ancient_b": 4.0,
-&"dark_a": 1.5,
-&"oak_a": 2.0,
-&"pine_c": 2.0
+&"ancient_a": 3.0,
+&"ancient_b": 3.0,
+&"ancient_c": 2.2,
+&"beech_a": 2.2,
+&"oak_a": 1.2,
+&"dead_a": 0.3
 })
-tree_scale = Vector2(0.75, 1.25)
+edge_trees = Dictionary[StringName, float]({
+&"sapling_a": 2.0,
+&"beech_a": 1.0
+})
 undergrowth = Dictionary[StringName, float]({
-&"fern_a": 60.0,
-&"bush_b": 12.0,
-&"rock_a": 3.0,
-&"rock_b": 2.5,
-&"log_a": 3.0,
-&"stump_a": 2.0,
-&"mushroom_a": 9.0,
-&"crag_a": 0.15
+&"tracks_paw": 0.6,
+&"fern_b": 17.0,
+&"fern_a": 22.0,
+&"bush_b": 5.0,
+&"ivy_a": 9.0,
+&"roots_a": 7.0,
+&"log_b": 1.8,
+&"fallen_tree": 0.8,
+&"stump_b": 0.8,
+&"stump_shelf": 1.0,
+&"branches_b": 3.0,
+&"rock_b": 1.4,
+&"boulder_a": 0.9,
+&"slabs_a": 0.3,
+&"monolith": 0.05,
+&"mushroom_a": 2.5,
+&"mushroom_b": 4.0,
+&"mushroom_giant": 0.55,
+&"mushroom_glow": 2.4,
+&"toxic_a": 0.7
 })
 grass = Dictionary[StringName, float]({
-&"fern_a": 4.0,
-&"grass_a": 3.0
+&"grass_a": 2.0,
+&"fern_a": 2.4,
+&"foxglove_a": 0.9
 })
-grass_density = 0.4
+tree_scale = Vector2(0.75, 1.25)
+grass_density = 0.45
 grass_tint = Color(0.769, 0.847, 0.706, 1)
 fog_color = Color(0.427, 0.490, 0.455, 1)
 fog_density = 0.0034

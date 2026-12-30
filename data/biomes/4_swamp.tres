@@ -9,30 +9,49 @@ title = "The Sallow Fen"
 description = "Black water, sucking mud and medicine for those who know where to cut."
 ground_primary = 2
 ground_secondary = 7
+ground_accent = 2
 secondary_amount = 0.4
 ground_tint = Color(0.847, 0.839, 0.753, 1)
-tree_density = 0.3
-tree_clumping = 0.7
+tree_density = 0.32
+tree_clumping = 0.75
 trees = Dictionary[StringName, float]({
-&"swamp_a": 6.0,
-&"dead_a": 3.0,
-&"dead_b": 4.0
+&"swamp_a": 3.0,
+&"willow_a": 2.6,
+&"dead_a": 1.6,
+&"dead_b": 1.6
 })
-tree_scale = Vector2(0.8, 1.2)
+edge_trees = Dictionary[StringName, float]({
+&"dead_b": 2.0,
+&"willow_a": 1.0
+})
 undergrowth = Dictionary[StringName, float]({
-&"reed_a": 70.0,
-&"bush_dead": 5.0,
-&"bush_b": 3.0,
-&"log_a": 3.0,
-&"stump_a": 2.0,
-&"mushroom_a": 9.0
+&"tracks_claw": 0.4,
+&"reed_a": 26.0,
+&"lily_a": 12.0,
+&"bush_b": 2.5,
+&"bush_dead": 2.0,
+&"toxic_a": 6.0,
+&"fern_a": 5.0,
+&"log_a": 1.0,
+&"log_b": 1.4,
+&"fallen_tree": 0.4,
+&"roots_a": 3.0,
+&"stump_b": 1.2,
+&"branches_a": 2.0,
+&"mushroom_a": 2.0,
+&"mushroom_b": 3.0,
+&"mushroom_giant": 0.9,
+&"mushroom_glow": 1.6,
+&"bones_a": 0.25
 })
 grass = Dictionary[StringName, float]({
-&"reed_a": 1.0,
-&"drygrass_a": 4.0,
-&"grass_a": 2.0
+&"reed_a": 3.0,
+&"drygrass_a": 2.0,
+&"grass_a": 1.0,
+&"tallgrass_a": 1.4
 })
-grass_density = 0.4
+tree_scale = Vector2(0.8, 1.2)
+grass_density = 0.5
 grass_tint = Color(0.788, 0.769, 0.604, 1)
 fog_color = Color(0.435, 0.459, 0.376, 1)
 fog_density = 0.005

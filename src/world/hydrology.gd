@@ -34,6 +34,7 @@ func erode() -> void:
 	_choose_basins()
 	_breach()
 	_drain()
+	_carve_slopes()
 	var h := _w.height
 	var out := h.duplicate()
 	for i in N:
@@ -49,6 +50,27 @@ func erode() -> void:
 	_w.height = h
 	_drain()
 	_breach()
+
+
+## Rivers and slides limit how steep a slope can stay: the more water a cell collects, the gentler its gradient.
+## Walking from the outlets upwards and capping every cell against the one below it (the steady state of
+## stream-power erosion) turns noise mountains into branching valleys between sharp crests.
+func _carve_slopes() -> void:
+	var h := _w.height
+	var rim := _w.rim
+	var bio := _w.biome
+	for i in _order:
+		var t := _to[i]
+		if t < 0 or _keep[i] == 1 or rim[i] > -30.0 or h[i] < 2.0:
+			continue
+		var o := i * WorldData.LAND_BIOMES
+		var dry := bio[o + WorldData.Biome.WASTELAND] / 255.0
+		var steep := lerpf(1.35, 3.2, dry)          # mesas keep their walls
+		var step := CELL * (1.0 if absi(i - t) == 1 or absi(i - t) == G else 1.4142)
+		var cap := h[t] + step * steep * pow(_acc[i], -0.36)
+		if h[i] > cap:
+			h[i] = lerpf(cap, h[i], 0.06 + 0.3 * dry)
+	_w.height = h
 
 
 ## Marks up to LAKE_TARGET well-spaced basins to keep.

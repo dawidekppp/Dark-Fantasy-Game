@@ -58,7 +58,11 @@ func _movement() -> void:
 	var p := world.player
 	var res := {}
 	for mode: String in ["walk", "run", "sprint"]:
-		await _go(world.data.settlement.x + 42.0, world.data.settlement.z + 10.0)
+		# Along the lane to the Mere Gate, which is free of obstacles.
+		var lane := Vector2(-14.0, 10.3).rotated(-world.data.settlement_rot)
+		var dir := Vector2(-18.5, 12.5).rotated(-world.data.settlement_rot)
+		world.rig.yaw = atan2(-dir.x, -dir.y)
+		await _go(world.data.settlement.x + lane.x, world.data.settlement.z + lane.y)
 		p.stamina = 100.0
 		if mode != "run":
 			Input.action_press(mode)
@@ -76,7 +80,8 @@ func _movement() -> void:
 
 func _jump_test() -> void:
 	var p := world.player
-	await _go(world.data.settlement.x, world.data.settlement.z - 6.0)
+	var free := SettlementBuilder.spawn_point(world.data)
+	await _go(free.x, free.z)
 	var y := p.global_position.y
 	var e := InputEventAction.new()
 	e.action = "jump"

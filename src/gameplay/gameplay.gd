@@ -97,8 +97,6 @@ func _process(delta: float) -> void:
 	elif cart and cart.pulled:
 		f = cart.drag()
 	p.load_factor = f * _load_factor()
-	world.env.sheltered = shop.is_inside(world.rig.camera.global_position)
-	world.rig.max_distance = 2.5 if shop.is_inside(p.global_position) else 9.0
 
 
 func _load_factor() -> float:

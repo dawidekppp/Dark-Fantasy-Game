@@ -56,4 +56,14 @@ static func paint(w: WorldData, px: int) -> Image:
 			for s in steps + 1:
 				var p := a.lerp(b, float(s) / steps)
 				img.set_pixelv(Vector2i(p).clamp(Vector2i.ZERO, Vector2i(px - 1, px - 1)), Color("3f6470"))
+	for line in w.roads:
+		var run := 0.0
+		for i in line.size() - 1:
+			var a := (line[i] + Vector2.ONE * WorldData.HALF) / WorldData.SIZE * px
+			var b := (line[i + 1] + Vector2.ONE * WorldData.HALF) / WorldData.SIZE * px
+			var steps := int(a.distance_to(b)) + 1
+			for s in steps:
+				run += a.distance_to(b) / steps
+				if fmod(run, 6.0) < 4.0:   # dashed, like a traveller's map
+					img.set_pixelv(Vector2i(a.lerp(b, float(s) / steps)).clamp(Vector2i.ZERO, Vector2i(px - 1, px - 1)), Color("3a2517"))
 	return img

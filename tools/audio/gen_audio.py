@@ -85,3 +85,15 @@ x += filt(noise(n), 200, 900) * .012 * slow(n, 5)
 e = np.zeros(n)
 for d, g in ((.21, .4), (.37, .33), (.53, .27), (.79, .2), (1.13, .14)): e += np.roll(x, N(d)) * g
 save('music_hollow', loop(x + e), .75)
+# ---- doors, fire, caves. Appended last so the random stream of the sounds above does not change.
+def creak(d, f0, f1, g=1.):
+    m = N(d); t = np.arange(m) / SR; f = f0 + (f1 - f0) * (t / d) + 14 * np.sin(t * 21) + 9 * slow(m, .07, -1, 1); ph = np.cumsum(f) / SR; stick = (np.sin(2 * np.pi * ph) > .72).astype(float); return filt(stick * (.4 + slow(m, .05)), 260, 2600) * np.sin(np.pi * np.clip(t / d, 0, 1)) ** .6 * g
+def knock(d=.25, f=95, g=1.): m = N(d); e = np.exp(-np.arange(m) / SR * 34); return (filt(noise(m), 90, 900) * .7 + np.sin(2 * np.pi * f * np.arange(m) / SR)) * e * g
+x = np.zeros(N(1.1)); put(x, filt(noise(N(.05)), 1500, 6000) * np.exp(-np.arange(N(.05)) / 180), .0, .7); put(x, knock(.1, 210, .4), .02); put(x, creak(.8, 62, 118, .5), .1); save('door_open', x, .55)
+x = np.zeros(N(1.2)); put(x, creak(.62, 112, 66, .4), .0); put(x, knock(.4, 78, 1.), .66); put(x, filt(noise(N(.05)), 1500, 6000) * np.exp(-np.arange(N(.05)) / 160), .72, .6); save('door_close', x, .6)
+n = N(8 + 1.5); x = filt(noise(n), 60, 420) * slow(n, .35, .3, 1) * .5
+for i in range(150): d = N(R.uniform(.004, .03)); put(x, filt(noise(max(d, 60)), 900, 7000) * np.exp(-np.arange(max(d, 60)) / R.uniform(20, 160)), R.random() * 8, R.random() ** 3 * 5)
+save('fire_loop', loop(x), .6)
+n = N(L + 1.5); x = filt(noise(n), 40, 190) * slow(n, 3.1, .2, 1) * .5
+for i in range(24): at, f = R.random() * (L - 1), R.uniform(700, 1900); [put(x, tone(f * (1 + .25 * j), .16, .002, 38), at + .21 * j, .55 * .42 ** j) for j in range(4)]
+save('bed_cave', loop(x), .5)
