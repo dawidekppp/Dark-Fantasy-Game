@@ -36,11 +36,11 @@ func is_trading() -> bool:
 
 ## Guest rooms bring in people who would otherwise only come to a better known shop.
 func _fame() -> int:
-	return mini(shop.game.book.rank() + (1 if shop.game.projects.has("guests") else 0), ShopBook.RANKS.size() - 1)
+	return mini(shop.game.book.rank() + (1 if shop.game.property.has("guests") else 0), ShopBook.RANKS.size() - 1)
 
 
 func closing_hour() -> float:
-	return 22.0 if shop.game.projects.has("lamps") else OPEN_TO
+	return 22.0 if shop.game.property.has("lamps") else OPEN_TO
 
 
 ## Real seconds between two customers.
@@ -48,7 +48,7 @@ func interval() -> float:
 	var kinds := shop.stock_kinds()
 	var t := 34.0 / (1.0 + shop.game.book.rank() * 0.35)
 	t *= lerpf(1.7, 0.8, clampf(kinds / 12.0, 0.0, 1.0))
-	if shop.game.projects.has("market"):
+	if shop.game.property.has("market"):
 		t *= 0.8
 	elif shop.game.world.env.state.rain > 0.3:
 		t *= 1.5

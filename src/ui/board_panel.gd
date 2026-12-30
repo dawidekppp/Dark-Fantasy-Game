@@ -1,6 +1,6 @@
 class_name BoardPanel
 extends GamePanel
-## The village board: paid contracts, orders for the shop, and what the village could build.
+## The notice board by the road: paid contracts and orders for the shop.
 
 var page := "Contracts"
 var _tabs := HBoxContainer.new()
@@ -21,7 +21,7 @@ func refresh() -> void:
 	GamePanel.clear(_tabs)
 	GamePanel.clear(_list)
 	sub.text = "%s   %d coins" % [ShopBook.RANKS[game.book.rank()], game.book.money]
-	for t: String in ["Contracts", "Orders", "Village"]:
+	for t: String in ["Contracts", "Orders"]:
 		var b := GamePanel.small_button(t, func() -> void:
 			page = t
 			_scroll.scroll_vertical = 0
@@ -112,42 +112,6 @@ func _show_orders() -> void:
 		b.disabled = not book.order_ready(o, game.pack)
 		h.add_child(b)
 		_list.add_child(h)
-
-
-func _show_village() -> void:
-	var p := game.projects
-	var prod := game.production
-	StaffList._text(_list, "Hollowmere has %d residents. %d work for you, and you run %d of its workplaces. %d of %d projects stand." % [
-		Townsfolk.JOBS.size() + 6, prod.staff().size(), prod.works.values().filter(func(w: Workplace) -> bool: return w.owned and w.id != "kitchen").size(), p.done.size(), Projects.ALL.size()], 1000, UiKit.DIM)
-	for id: String in Projects.ALL:
-		var d: Dictionary = Projects.ALL[id]
-		var h := StaffList._row(_list)
-		var v := VBoxContainer.new()
-		v.custom_minimum_size.x = 760
-		h.add_child(v)
-		v.add_child(UiKit.label(d.title, 24, UiKit.MOSS if p.has(id) else UiKit.GOLD))
-		StaffList._text(v, d.text, 760, UiKit.DIM)
-		if p.has(id):
-			h.add_child(UiKit.label("Standing", 21, UiKit.MOSS))
-			continue
-		if p.building.has(id):
-			var left: int = p.building[id] - game.world.env.day
-			h.add_child(UiKit.label("Ready %s" % ("tomorrow morning" if left <= 1 else "in %d days" % left), 21, UiKit.TIDE))
-			continue
-		var needs := HBoxContainer.new()
-		needs.add_theme_constant_override("separation", 8)
-		for k: String in d.goods:
-			var have := p.stock(StringName(k))
-			needs.add_child(WorksPanel.icon(StringName(k), 34))
-			needs.add_child(UiKit.label("%s %d / %d  " % [Items.of(StringName(k)).title, mini(have, d.goods[k]), d.goods[k]], 18, UiKit.MOSS if have >= d.goods[k] else UiKit.DIM))
-		v.add_child(needs)
-		var why := p.missing(id)
-		var b := GamePanel.small_button("Build, %d coins" % d.coins if why == "" or why == "Not enough coins" else why, func() -> void:
-			p.start(id)
-			refresh(), 220)
-		b.disabled = why != ""
-		h.add_child(b)
-	StaffList._text(_list, "Materials are taken from the storeroom and your pack. Planks come from the sawmill, nails and iron from the smithy, linen from the weaver.", 1000, UiKit.DIM, 19)
 
 
 class MarkIcon extends Control:

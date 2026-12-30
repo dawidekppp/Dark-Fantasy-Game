@@ -1,6 +1,7 @@
 class_name World
 extends Node3D
-## Game scene. Generates the world on a thread, wires the systems together, handles saving, pausing and respawn.
+## Game scene, used twice: for the permanent home and for an expedition (Session.place says which).
+## Generates the land on a thread, wires the systems together, handles saving, pausing and respawn.
 
 const AUTOSAVE_SECONDS := 180.0
 
@@ -22,6 +23,8 @@ var townsfolk := Townsfolk.new()
 var combat_view := CombatView.new()
 var gameplay := Gameplay.new()
 var air := AirParticles.new()
+var away: ExpeditionRun            ## Only on an expedition.
+var at_home := true
 var ready_to_play := false
 var playtime := 0.0
 
@@ -40,9 +43,12 @@ var _seen_biomes := {}
 
 func _ready() -> void:
 	add_child(_loading)
+	at_home = Session.place.is_empty()
 	var s := Session.world_seed
+	var to := Session.place
 	_thread.start(func() -> Array:
-		var w := WorldGenerator.new().generate(s, func(f: float, m: String) -> void: _loading.report.call_deferred(f * 0.55, m))
+		var tell := func(f: float, m: String) -> void: _loading.report.call_deferred(f * 0.55, m)
+		var w: WorldData = HomeGenerator.new().generate(s, tell) if to.is_empty() else (load("res://src/expedition/expedition_generator.gd") as GDScript).new().generate(to, tell)
 		return [w, MapPainter.paint(w, 1024)])
 	while _thread.is_alive():
 		await get_tree().process_frame
@@ -59,9 +65,16 @@ func _build(map_image: Image) -> void:
 	await get_tree().process_frame
 	var tex := data.build_textures()
 	var save := Session.save_data
-	changes.from_dict(save.get("changes", {}))
-	for n: Node in [env, terrain, vegetation, water, places, player, rig, hud, world_map, pause_menu, ambience, air, gameplay, creatures, townsfolk, combat_view]:
+	var here: Dictionary = save.get("home" if at_home else "expedition", {})
+	changes.from_dict(here.get("changes", {}))
+	for n: Node in [env, terrain, vegetation, water, places, player, rig, hud, world_map, pause_menu, ambience, air, gameplay, creatures, combat_view]:
 		add_child(n)
+	if at_home:
+		add_child(townsfolk)
+	else:
+		away = ExpeditionRun.new()
+		add_child(away)
+		away.setup(self)
 	env.setup(data)
 	terrain.setup(data, _terrain_material(tex))
 	vegetation.setup(data, changes)
@@ -75,7 +88,8 @@ func _build(map_image: Image) -> void:
 	world_map.closed.connect(toggle_map)
 	creatures.setup(data, player, env)
 	player.combat.eco = creatures
-	townsfolk.setup(self)
+	if at_home:
+		townsfolk.setup(self)
 	combat_view.setup(self)
 	places.discovered.connect(_on_discovered)
 	player.died.connect(_on_died)
@@ -98,8 +112,7 @@ func _build(map_image: Image) -> void:
 	player.controls_enabled = false
 	player.set_physics_process(false)
 	if save.is_empty():
-		player.teleport(SettlementBuilder.spawn_point(data), data.settlement_rot + PI)
-		rig.yaw = data.settlement_rot
+		_to_spawn()
 		gameplay.start_new()
 	else:
 		_restore(save)
@@ -118,9 +131,33 @@ func _build(map_image: Image) -> void:
 	ready_to_play = true
 	if not OS.get_cmdline_user_args().has("--no-capture"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	if save.is_empty():
-		hud.toast("Your shop stands on the square. Everything past the fence is unclaimed.")
-		save_game(false)
+	_welcome(save.is_empty())
+	Session.arriving = false
+	Session.report = {}
+	save_game(false)
+
+
+# ---------------------------------------------------------------- what differs between home and an expedition
+
+func _to_spawn() -> void:
+	if at_home:
+		var back := Session.arriving
+		player.teleport(HomeYard.sign_point(data) if back else HomeYard.spawn_point(data), data.settlement_rot + PI)
+		rig.yaw = data.settlement_rot
+	else:
+		player.teleport(away.spawn_point(), away.spawn_yaw())
+		rig.yaw = away.spawn_yaw() + PI
+
+
+func _welcome(first: bool) -> void:
+	if not at_home:
+		away.welcome()
+	elif first:
+		hud.announce("Your land", "One small shop, and nobody for miles")
+	elif Session.report.get("fell", false):
+		hud.toast("You wake at home. Somebody brought you back, but not everything you carried.")
+	elif Session.arriving:
+		hud.toast(Session.report.get("text", "Home again. Everything stands as you left it."))
 
 
 ## Waits until terrain, vegetation and collision exist around the current focus.
@@ -174,11 +211,12 @@ func _focus_all() -> void:
 	places.set_focus(p)
 	var cam := rig.camera.global_position
 	var under := cam.y < data.water_level_at(cam.x, cam.z, data.height_at(cam.x, cam.z)) - 0.05
-	env.sheltered = gameplay.shop.is_inside(cam) or not Rooms.at(cam).is_empty() or gameplay.sites.under_glass(cam)
+	env.sheltered = not Rooms.at(cam).is_empty() or (at_home and (gameplay.shop.is_inside(cam) or gameplay.sites.under_glass(cam)))
 	env.set_focus(cam, Biomes.of(maxi(_biome, 0)), under)
 	var room := Rooms.at(p + Vector3(0, 1.0, 0))
-	rig.indoors = gameplay.shop.is_inside(p) or not room.is_empty()
-	ambience.room = room.get("kind", &"home" if gameplay.shop.is_inside(p) else &"")
+	var in_shop := at_home and gameplay.shop.is_inside(p)
+	rig.indoors = in_shop or not room.is_empty()
+	ambience.room = room.get("kind", &"home" if in_shop else &"")
 	air.update(cam, _biome, env)
 
 
@@ -198,8 +236,7 @@ func _process(delta: float) -> void:
 		world_map.reveal(p)
 		_mark_compass(p)
 		ambience.threat = creatures.creatures.any(func(c: Creature) -> bool: return is_instance_valid(c) and not c.dead and c.brain.target == player and c.def.damage > 0.0)
-		var well := Vector2(data.settlement.x - p.x, data.settlement.z - p.z).length()
-		ambience.town = smoothstep(75.0, 25.0, well) * smoothstep(6.5, 8.0, env.hour) * smoothstep(21.5, 19.5, env.hour) if townsfolk.danger == null else 0.0
+		ambience.town = gameplay.property.bustle(p) if at_home and townsfolk.danger == null else 0.0
 		if player.in_current:
 			hud.toast("The open sea drags you back towards land.")
 	var riv := data.river_at(p.x, p.z)
@@ -302,9 +339,13 @@ func _on_died(reason: String) -> void:
 	player.controls_enabled = false
 	await hud.fade(1.0, 1.4, reason)
 	player.set_physics_process(false)
-	player.teleport(SettlementBuilder.spawn_point(data), data.settlement_rot + PI)
-	var healer := gameplay.projects.has("infirmary")
 	player.seat = null
+	if not at_home:
+		away.on_died()
+		return
+	Session.arriving = false
+	_to_spawn()
+	var healer := gameplay.property.has("infirmary")
 	player.revive(100.0 if healer else 60.0)
 	gameplay.tonics.active.clear()   # Venom does not follow anybody home.
 	creatures.clear()
@@ -328,11 +369,23 @@ func _on_died(reason: String) -> void:
 
 func snapshot() -> Dictionary:
 	var p := player.global_position
-	return {
-		seed = data.world_seed, generator = WorldGenerator.VERSION, playtime = playtime, day = env.day, hour = env.hour, weather = String(env.weather),
-		player = {x = p.x, y = p.y, z = p.z, yaw = player.facing(), cam_yaw = rig.yaw, cam_pitch = rig.pitch, health = player.health, stamina = player.stamina, breath = player.breath, lantern = player.lantern_on},
-		found = places.found.keys(), biomes = _seen_biomes.keys(), gameplay = gameplay.to_dict(), explored = Marshalls.raw_to_base64(world_map.explored.compress(FileAccess.COMPRESSION_DEFLATE)), changes = changes.to_dict(), creatures = creatures.to_dict(),
+	var d := {
+		seed = Session.world_seed, playtime = playtime, day = env.day, hour = env.hour, weather = String(env.weather), place = Session.place,
+		carried = gameplay.carried_to_dict(), home = Session.save_data.get("home", {}),
 	}
+	d.carried.vitals = {health = player.health, stamina = player.stamina, breath = player.breath, lantern = player.lantern_on}
+	d.carried.biomes = _seen_biomes.keys()
+	var here := {
+		at = {x = p.x, y = p.y, z = p.z, yaw = player.facing(), cam_yaw = rig.yaw, cam_pitch = rig.pitch}, found = places.found.keys(),
+		explored = Marshalls.raw_to_base64(world_map.explored.compress(FileAccess.COMPRESSION_DEFLATE)), changes = changes.to_dict(), creatures = creatures.to_dict(), land = gameplay.land_to_dict(),
+	}
+	if at_home:
+		here.merge(gameplay.home_to_dict())
+		d.home = here
+	else:
+		here.run = away.to_dict()
+		d.expedition = here
+	return d
 
 
 func _take_picture() -> void:
@@ -355,36 +408,40 @@ func save_game(tell: bool) -> void:
 
 
 func _restore(s: Dictionary) -> void:
-	var p: Dictionary = s.player
-	if int(s.get("generator", 1)) == WorldGenerator.VERSION:
-		player.teleport(Vector3(p.x, maxf(p.y, data.height_at(p.x, p.z)) + 0.05, p.z), p.yaw)
-	else:
-		# The land was reshaped since this save. Everything else carries over, but the old spot may be inside a hill or a lake.
-		player.teleport(SettlementBuilder.spawn_point(data), data.settlement_rot + PI)
-	player.health = p.health
-	player.stamina = p.stamina
-	player.breath = p.breath
-	player.set_lantern(p.lantern)
-	rig.yaw = p.cam_yaw
-	rig.pitch = p.cam_pitch
+	var here: Dictionary = s.get("home" if at_home else "expedition", {})
+	var carried: Dictionary = s.carried
 	playtime = s.playtime
 	env.day = int(s.day)
 	env.hour = s.hour
 	env.set_weather(StringName(s.weather), true)
-	creatures.from_dict(s.get("creatures", {}))
-	if s.has("gameplay"):
-		gameplay.from_dict(s.gameplay)
-	else:   # Saves from version 0.1.0 have no shop yet.
-		gameplay.start_new()
-	for id: String in s.found:
-		if int(s.get("generator", 1)) >= 2 or id == "settlement":   # Places have kept their positions since version 2.
-			places.found[id] = true
-	for b: float in s.biomes:
+	for b: float in carried.get("biomes", []):
 		_seen_biomes[int(b)] = true
-	var raw := Marshalls.base64_to_raw(s.explored).decompress(WorldMap.CELLS * WorldMap.CELLS, FileAccess.COMPRESSION_DEFLATE)
-	if raw.size() == WorldMap.CELLS * WorldMap.CELLS:
-		world_map.explored = raw
-		world_map._dirty = true
+	creatures.from_dict(here.get("creatures", {}))
+	gameplay.carried_from_dict(carried)
+	if at_home:
+		gameplay.home_from_dict(here)
+	else:
+		away.from_dict(here.get("run", {}))
+	gameplay.land_from_dict(here.get("land", {}))
+	var v: Dictionary = carried.get("vitals", {})
+	player.health = maxf(v.get("health", 100.0), 1.0)
+	player.stamina = v.get("stamina", 100.0)
+	player.breath = v.get("breath", player.breath)
+	player.set_lantern(v.get("lantern", false))
+	if Session.arriving or not here.has("at"):
+		_to_spawn()
+	else:
+		var p: Dictionary = here.at
+		player.teleport(Vector3(p.x, maxf(p.y, data.height_at(p.x, p.z)) + 0.05, p.z), p.yaw)
+		rig.yaw = p.cam_yaw
+		rig.pitch = p.cam_pitch
+	for id: String in here.get("found", []):
+		places.found[id] = true
+	if here.has("explored"):
+		var raw := Marshalls.base64_to_raw(here.explored).decompress(WorldMap.CELLS * WorldMap.CELLS, FileAccess.COMPRESSION_DEFLATE)
+		if raw.size() == WorldMap.CELLS * WorldMap.CELLS:
+			world_map.explored = raw
+			world_map._dirty = true
 
 
 func _notification(what: int) -> void:

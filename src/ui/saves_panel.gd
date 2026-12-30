@@ -41,7 +41,7 @@ func fill() -> void:
 			v.add_child(UiKit.label("%d.  Empty" % (s + 1), 23, UiKit.DIM))
 		else:
 			var mins := int(d.get("playtime", 0.0)) / 60
-			var book: Dictionary = d.get("gameplay", {}).get("book", {})
+			var book: Dictionary = d.get("carried", d.get("gameplay", {})).get("book", {})
 			v.add_child(UiKit.label("%d.  Day %d%s" % [s + 1, int(d.get("day", 1)), "   this game" if can_save and s == Session.slot else ""], 24, UiKit.GOLD, true))
 			v.add_child(UiKit.label("%d coins, %dh %02dm played, seed %d" % [int(book.get("money", 0)), mins / 60, mins % 60, int(d.seed)], 20))
 			v.add_child(UiKit.label("Saved %s" % d.get("saved_at", ""), 18, UiKit.DIM))

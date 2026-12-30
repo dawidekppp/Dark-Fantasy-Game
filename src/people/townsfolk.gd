@@ -63,7 +63,7 @@ func _set_active(on: bool) -> void:
 		if not nav.map.is_valid():
 			_building = true
 			_find_places()
-			nav.bake(data, _root, [world.gameplay.shop, world.gameplay.projects] as Array[Node3D])
+			nav.bake(data, _root, [world.gameplay.shop, world.gameplay.property] as Array[Node3D])
 			await nav.ready_to_walk
 			for i in 3:   # The walk mesh becomes usable after the next physics steps.
 				await get_tree().physics_frame
@@ -381,7 +381,7 @@ func _visitors(dt: float) -> void:
 	if _next_visitor > 0.0 or world.env.hour < 8.0 or world.env.hour > 17.0 or danger or _of_kind("market").is_empty():
 		return
 	_next_visitor = randf_range(45.0, 110.0)
-	if residents.filter(func(r: Resident) -> bool: return r.job == "visitor").size() >= MAX_VISITORS + (3 if world.gameplay.projects.has("guests") else 0):
+	if residents.filter(func(r: Resident) -> bool: return r.job == "visitor").size() >= MAX_VISITORS + (3 if world.gameplay.property.has("guests") else 0):
 		return
 	var r := Resident.new()
 	_visitor_id += 1
@@ -452,7 +452,7 @@ func _talk(player: Player, r: Resident) -> void:
 	r.body.busy = true
 	var chart := world.gameplay.chart
 	if danger == null and chart.asked_on != world.env.day and (r.job in ["visitor", "guard", "innkeeper"] or r.line > 1):   # Word of a place, once a day.
-		var news := chart.rumour(Vector2(data.settlement.x, data.settlement.z), 1 if world.gameplay.projects.has("guests") and r.job == "visitor" else 0)
+		var news := chart.rumour(Vector2(data.settlement.x, data.settlement.z), 1 if world.gameplay.property.has("guests") and r.job == "visitor" else 0)
 		if news != "":
 			chart.asked_on = world.env.day
 			world.hud.toast("%s: %s" % [r.body.person_name, news])

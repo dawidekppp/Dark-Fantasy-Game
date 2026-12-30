@@ -12,9 +12,7 @@ const HASH_CELL := 64.0       ## Spatial hash used for river segments.
 const HASH_N := 128
 const STRATA := 19.0               ## Thickness of the rock layers that form cliff bands.
 const RIVER_BANK := 26.0      ## Distance over which river banks blend into the terrain.
-const SETTLEMENT_FLAT := 74.0
 const CAVE_HILL := 46.0            ## Reach of the hill around a cave.
-const SETTLEMENT_BLEND := 80.0
 const ROAD_N := 2048               ## Road distance field, 4 m per texel.
 const ROAD_REACH := 24.0           ## Metres covered by the field on both sides of a road.
 const SEG := 8                ## Floats per river segment: ax az bx bz level_a level_b half_a half_b
@@ -37,6 +35,8 @@ var bridges: Array[Dictionary] = []      ## {x, z, rot, length, level}
 var road_field := PackedByteArray()      ## RG8: distance to the nearest road (0..255 = 0..ROAD_REACH), signed distance (128 = centre).
 var settlement := Vector3.ZERO
 var settlement_rot := 0.0
+var settlement_flat := 74.0       ## Levelled ground around the settlement or camp, then the width over which it blends into the land.
+var settlement_blend := 80.0
 
 var _segs := PackedFloat32Array()
 var _pads := PackedFloat32Array()       ## x, z, level, flat radius, blend width, rotation, hill height per levelled building site.
@@ -191,8 +191,8 @@ func _finish(x: float, z: float, h: float, r: float) -> float:
 	var dx := x - settlement.x
 	var dz := z - settlement.z
 	var d2 := dx * dx + dz * dz
-	if d2 < 23716.0:
-		h = lerpf(settlement.y, h, smoothstep(SETTLEMENT_FLAT, SETTLEMENT_FLAT + SETTLEMENT_BLEND, sqrt(d2)))
+	if d2 < (settlement_flat + settlement_blend) * (settlement_flat + settlement_blend):
+		h = lerpf(settlement.y, h, smoothstep(settlement_flat, settlement_flat + settlement_blend, sqrt(d2)))
 	var hx := int((x + HALF) / HASH_CELL)
 	var hz := int((z + HALF) / HASH_CELL)
 	if hx < 0 or hz < 0 or hx >= HASH_N or hz >= HASH_N:

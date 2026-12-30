@@ -1,5 +1,7 @@
 extends Node
-## Autoload. Carries the choice made in the menu (slot, seed, save data) into the world scene.
+## Autoload. Carries the choice made in the menu (slot, seed, save data) into the world scene, and the player between
+## the permanent home and an expedition. A save has shared fields plus three parts: carried (what goes with the player),
+## home (the property) and expedition (only while away).
 
 const MENU := "res://scenes/main_menu.tscn"
 const WORLD := "res://scenes/world.tscn"
@@ -7,12 +9,18 @@ const WORLD := "res://scenes/world.tscn"
 var slot := 0
 var world_seed := 1
 var save_data := {}
+var place := {}                    ## Empty at home, otherwise the expedition: {kind, seed, tier, hours, name}.
+var arriving := false              ## The player just came through a transition, so the saved position does not count.
+var report := {}                   ## What the last expedition brought. Home reads it once on arrival.
 
 
 func start_new(new_slot: int, new_seed: int) -> void:
 	slot = new_slot
 	world_seed = new_seed
 	save_data = {}
+	place = {}
+	arriving = false
+	report = {}
 	get_tree().change_scene_to_file(WORLD)
 
 
@@ -25,9 +33,63 @@ func load_data(from: int) -> bool:
 	save_data = SaveManager.read(from)
 	if save_data.is_empty():
 		return false
+	if not save_data.has("carried"):
+		save_data = _from_village(save_data)
 	slot = from
 	world_seed = int(save_data.seed)
+	place = save_data.get("place", {})
+	arriving = save_data.get("moved", false)
+	report = {}
 	return true
+
+
+# ---------------------------------------------------------------- between home and expedition
+
+## Everything at home is written down as it is, then the expedition scene opens.
+func leave_home(to: Dictionary) -> void:
+	_travel(to, {})
+
+
+## Back to the property. `what` tells home how it went: {fell, found, hours, ...}.
+func return_home(what := {}) -> void:
+	_travel({}, what)
+
+
+func _travel(to: Dictionary, what: Dictionary) -> void:
+	var w := get_tree().current_scene as World
+	if w:
+		if not to.is_empty():
+			w.gameplay.count("expeditions")
+		save_data = JSON.parse_string(JSON.stringify(w.snapshot()))   # The same types as after loading a file.
+	save_data.erase("expedition")
+	save_data.place = to
+	place = to
+	arriving = true
+	report = what
+	get_tree().paused = false
+	get_tree().change_scene_to_file(WORLD)
+
+
+## Saves up to 0.4.0 were played in a village that no longer exists. The player keeps the business on paper, the goods and
+## the money spent on leases, and starts on the new land.
+func _from_village(old: Dictionary) -> Dictionary:
+	var g: Dictionary = old.get("gameplay", {})
+	var carried := {vitals = old.get("player", {})}
+	for k: String in ["pack", "book", "known", "cooked", "best", "alchemy", "tonics", "tally", "beasts", "seen_beasts", "hands"]:
+		if g.has(k):
+			carried[k] = g[k]
+	var works: Dictionary = g.get("production", {}).get("works", {})
+	for k: String in works:
+		if works[k].get("owned", false) and carried.has("book"):
+			carried.book.money = int(carried.book.get("money", 0)) + int(WorksData.works().get(k, {}).get("lease", 0)) * int(works[k].get("level", 1))
+	var shop: Dictionary = g.get("shop", {})
+	var goods: Array = []
+	for f: Dictionary in shop.get("fixtures", {}).values():
+		for s: Variant in f.values():
+			if s is Dictionary and s.has("id"):
+				goods.append(s)
+	var home := {shop = {storage = shop.get("storage", {}), pantry = shop.get("pantry", {}), cold = shop.get("cold", {}), delivery = shop.get("delivery", {}), held = goods}}
+	return {seed = old.seed, version = old.get("version", 1), playtime = old.get("playtime", 0.0), day = old.get("day", 1), hour = old.get("hour", 8.0), weather = old.get("weather", "clear"), place = {}, carried = carried, home = home, moved = true}
 
 
 func to_menu() -> void:
@@ -79,7 +141,6 @@ func _smoke_test() -> void:
 	var dish: Dictionary = g.shop.kitchen.serve("pot")
 	var trade: bool = g.book.today().sold > 0 and dish.stack != null and dish.stack.id == &"meat_stew" and Items.icon(&"bread") != null
 	note.call("shop sold %d pieces for %d coins, cooked %s" % [g.book.today().sold, g.book.today().income, dish.stack.title() if dish.stack else "nothing"])
-	g.projects.finish("market")
 	g.ui.open_chronicle("Places")
 	await get_tree().process_frame
 	g.ui.open_board("Village")
@@ -89,7 +150,7 @@ func _smoke_test() -> void:
 	await get_tree().process_frame
 	world.toggle_map()
 	var boat := g.boats.fetch(g.boats.ids()[0])
-	var wider := g.contracts.offers.size() > 0 and g.outposts.all.size() > 1 and boat.find_children("*", "MeshInstance3D", true, false).size() > 1 and g.projects.has("market")
+	var wider := g.contracts.offers.size() > 0 and g.outposts.all.size() > 1 and boat.find_children("*", "MeshInstance3D", true, false).size() > 1
 	note.call("%d boats, %d places to trade, %d contracts on the board" % [g.boats.ids().size(), g.outposts.all.size(), g.contracts.offers.size()])
 	Input.action_press("move_forward")
 	var from := world.player.global_position
