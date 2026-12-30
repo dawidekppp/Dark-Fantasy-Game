@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="SpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/creatures/species_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ashback"
+title = "Ashback"
+models = Array[StringName]([&"ashback"])
+temper = 1
+biomes = Dictionary[int, float]({7: 2.40})
+group = Vector2i(1, 2)
+sight = 26.0
+alarm = 11.0
+prey = Array[StringName]([&"rabbit", &"goat"])
+radius = 0.75
+height = 1.0
+health = 130.0
+turn_rate = 3.0
+damage = 24.0
+reach = 1.7
+strike_time = 0.52
+cooldown = 2.0
+flee_below = 0.0
+chase_time = 11.0
+drops = Dictionary[StringName, Vector3]({
+&"chitin_plate": Vector3(2, 4, 1),
+&"venom_gland": Vector3(1, 1, 0.4),
+&"claw": Vector3(1, 2, 0.5)
+})
+voice = &"ashback"
+footfall = 0.08
