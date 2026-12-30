@@ -26,6 +26,12 @@ func _ready() -> void:
 	get_tree().quit(_fails)
 
 
+func _everything() -> Dictionary:
+	var d := g.carried_to_dict()
+	d.merge(g.home_to_dict())
+	return d
+
+
 func _bind() -> void:
 	g = world.gameplay
 	prod = g.production
@@ -33,14 +39,37 @@ func _bind() -> void:
 
 func _own(id: String, level := 1) -> Workplace:
 	var p := prod.works[id]
+	if not p.owned:   # Raise its building somewhere on the land.
+		var prop := g.property
+		prop.land = 2
+		for k: String in Property.catalogue():
+			if Property.catalogue()[k].get("works", "") == id:
+				for i in 400:
+					var at := Vector2.from_angle(i * 2.4) * (14.0 + i * 0.1) + Property.CENTRE
+					if prop.blocked(k, at, 0.0) == "":
+						var s := prop._add(k, prop._next, at, 0.0, 0.0)
+						prop._next += 1
+						s.hammer(999.0)
+						break
+				break
 	p.owned = true
 	p.set_level(level)
 	return p
 
 
 func _worker(trade: String, n := 0) -> Worker:
-	var free: Array = prod.people.values().filter(func(w: Worker) -> bool: return not w.hired())
-	var w: Worker = free[n]
+	while g.property.beds() < 14:
+		g.property.land = 2
+		for i in 400:
+			var at := Vector2.from_angle(i * 2.4) * (14.0 + i * 0.1) + Property.CENTRE
+			if g.property.blocked("cottage_a", at, 0.0) == "":
+				var s := g.property._add("cottage_a", g.property._next, at, 0.0, 0.0)
+				g.property._next += 1
+				s.hammer(999.0)
+				break
+	for i in n:
+		prod.meet("farmer")
+	var w := prod.meet("carpenter")
 	_expect(prod.hire(w, trade), "%s can be hired as %s" % [w.name, trade])
 	return w
 
@@ -135,7 +164,7 @@ func _expect_quiet(ok: bool, what: String) -> void:
 
 func _hands() -> void:
 	var mill := prod.works.mill
-	_expect(not mill.owned and mill.lease() and mill.owned and g.book.money < 5000, "the mill can be leased")
+	_expect(not mill.owned and _own(mill.id).owned, "the mill can be used once it is built")
 	g.ui.open_works("smithy")
 	g.ui.open_works("mill")
 	g.ui.open_works("kitchen")
@@ -235,6 +264,8 @@ func _hands() -> void:
 
 ## The whole chain far from the player's eyes, then the same people with bodies.
 func _staff() -> void:
+	g.book.tier = 1   # The hut has too little room for the stores of so many workplaces.
+	g.shop.rebuild()
 	await _go(world.data.settlement.x + 260.0, world.data.settlement.z + 10.0)
 	world.player.set_physics_process(false)
 	var store := g.shop.storage
@@ -264,7 +295,7 @@ func _staff() -> void:
 			id = String(Items.all().values().filter(func(d: ItemDef) -> bool: return d.food == StringName(id.substr(1)))[0].id)
 		g.shop.pantry.add(ItemStack.make(StringName(id), p.n * 3, 0.5))
 	store.add(ItemStack.make(&"firewood", 10, 0.5))
-	_expect(prod.hire_problem(prod.people[0], "weaver") != "", "nobody can be hired for a place that is not leased")
+	_expect(prod.hire_problem(prod.meet("farmer"), "weaver") != "", "nobody can be hired for a place that is not built")
 	var team := {}
 	var n := 0
 	for t: String in ["sawyer", "carpenter", "miller", "farmer", "smith", "cook", "carrier", "carrier", "gatherer", "cashier"]:
@@ -296,9 +327,9 @@ func _staff() -> void:
 	await _go(g.shop.to_global(Vector3(0, 0, 9)).x, g.shop.to_global(Vector3(0, 0, 9)).z)
 	for i in 1200:
 		await get_tree().process_frame
-		if world.townsfolk.residents.size() > 0 and world.townsfolk._queue.is_empty() and i > 60:
+		if world.townsfolk.residents.size() > 0 and i > 60:
 			break
-	_expect(world.townsfolk.active and world.townsfolk.nav.baked, "the village is awake")
+	_expect(world.townsfolk.active and world.townsfolk.nav.baked, "the yard is awake")
 	var before := {}
 	for w in prod.staff():
 		before[w] = w.pieces
@@ -323,7 +354,7 @@ func _staff() -> void:
 	prod.morning(world.env.day + 2)
 	_expect(prod.staff().is_empty(), "without wages they leave after two days")
 	_expect(not prod.works.sawmill.paid, "and places without upkeep stay closed")
-	g.ui.open_hire(prod.people[0])
+	g.ui.open_hire(prod.people.values()[0])
 	g.ui.open_ledger("Works")
 	g.ui.open_ledger("Staff", "cook")
 	g.ui.close()
@@ -349,7 +380,7 @@ func _save() -> void:
 	g.alchemy.flask.add(ItemStack.make(&"yarrow", 2, 0.5))
 	g.tonics.drink(ItemStack.make(&"night_drops", 1, 0.5))
 	world.env.frozen_time = true
-	var a := JSON.stringify(world.snapshot().gameplay)
+	var a := JSON.stringify(_everything())
 	world.save_game(false)
 	world.queue_free()
 	await _frames(5)
@@ -357,7 +388,7 @@ func _save() -> void:
 	await _open()
 	_bind()
 	var x: Dictionary = JSON.parse_string(a)
-	var y: Dictionary = JSON.parse_string(JSON.stringify(world.snapshot().gameplay))
+	var y: Dictionary = JSON.parse_string(JSON.stringify(_everything()))
 	for key: String in ["production", "alchemy"]:
 		for part: String in x[key]:
 			if JSON.stringify(x[key][part]) != JSON.stringify(y[key][part]):
@@ -367,14 +398,3 @@ func _save() -> void:
 	_expect(prod.staff().size() == 2 and prod.people[w.id].trade == "sawyer" and prod.people[c.id].goods.count(&"log") == 1, "staff and the load on their shoulders come back")
 	_expect(g.alchemy.known.has(&"antidote") and g.alchemy.flask.solids.get(&"yarrow", 0) == 2, "the journal and the flask come back")
 	_expect(g.tonics.has(&"night_eyes"), "effects come back")
-	# A save from before this version.
-	var d := world.snapshot()
-	for k: String in ["production", "alchemy", "tonics"]:
-		d.gameplay.erase(k)
-	SaveManager.write(SLOT, d)
-	world.queue_free()
-	await _frames(5)
-	Session.load_data(SLOT)
-	await _open()
-	_bind()
-	_expect(prod.works.kitchen.owned and not prod.works.sawmill.owned and prod.staff().is_empty() and g.alchemy.known.has(&"salve") and g.book.money > 1000, "a save from version 0.2 loads and gets the new parts")

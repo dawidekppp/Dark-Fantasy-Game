@@ -135,7 +135,7 @@ func _build_ui() -> void:
 	low.grow_vertical = GROW_DIRECTION_BEGIN
 	_state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	low.add_child(_state)
-	var help := UiKit.shadowed(UiKit.label("Left click sets down or selects.  R turns.  Right click lets go.  W A S D and the wheel move the view, Q and E turn it.  Esc closes.", 19, UiKit.DIM))
+	var help := UiKit.shadowed(UiKit.label("Left click sets down or selects.  R turns.  Right click lets go.\nW A S D and the wheel move the view, Q and E turn it.  Esc closes.", 19, UiKit.DIM))
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	low.add_child(help)
 	low.mouse_filter = MOUSE_FILTER_IGNORE

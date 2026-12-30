@@ -102,9 +102,10 @@ void fragment() {
 	float crown = smoothstep(0.42, 0.18, abs(side) + (n2.b - 0.5) * 0.9) * road * 0.4;   // grass left between the wheels
 	float dirt = max(max(town, road * (1.0 - crown)), verge * (1.0 - n2.g));
 	for (int i = 0; i < L; i++) { w[i] *= 1.0 - dirt; }
-	w[2] += dirt * (0.46 - 0.3 * square);
+	float sandy = max(0.40 - 0.42 * square, 0.0) * mix(0.3, 1.0, road);   // Wind ripples only show on the road.
+	w[2] += dirt * (0.46 - 0.3 * square) + dirt * (max(0.40 - 0.42 * square, 0.0) - sandy);
 	w[8] += dirt * (0.08 + 0.16 * smoothstep(0.5, 0.7, n1.g) + 0.7 * square);
-	w[5] += dirt * max(0.40 - 0.42 * square, 0.0);
+	w[5] += dirt * sandy;
 	// Steep ground: loose stone first, then bare rock, then layered cliffs.
 	float hard = max(bb.g, bb.a) + smoothstep(0.1, 0.5, aux.g) + smoothstep(12.0, 30.0, wpos.y) * 0.15;
 	float scree = smoothstep(0.085, 0.16, slope + rough_n) * clamp(hard, 0.0, 1.0) * (1.0 - road);

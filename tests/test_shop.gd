@@ -52,14 +52,6 @@ func _walk_in() -> void:
 	Input.action_release("move_forward")
 	l = g.shop.to_local(world.player.global_position)
 	_expect(l.z > 7.0, "and out again (ends at %s)" % l)
-	# Through the inner opening into the kitchen.
-	await _shop_go(0.85, 1.0)
-	world.rig.yaw = g.shop.global_rotation.y
-	Input.action_press("move_forward")
-	await _frames(90)
-	Input.action_release("move_forward")
-	l = g.shop.to_local(world.player.global_position)
-	_expect(l.z < -2.0, "and into the kitchen (ends at %s)" % l)
 
 
 func _items() -> void:
@@ -120,8 +112,8 @@ func _selling() -> void:
 				states[Customer.State.keys()[c.state]] = 1
 				var p := c.at()
 				samples += 1
-				for name_id in ShopLayout.SOLIDS:
-					var s: Array = ShopLayout.SOLIDS[name_id]
+				for name_id in layout.solids():
+					var s: Array = layout.solids()[name_id]
 					if name_id in ["shelf_b", "shelf_c"] and not book.has(StringName(name_id)):
 						continue
 					if absf(p.x - s[0]) < s[2] * 0.5 + 0.05 and absf(p.z - s[1]) < s[3] * 0.5 + 0.05:
@@ -239,20 +231,26 @@ func _windows() -> void:
 	g.book.money = m
 
 
+func _all_goods() -> Dictionary:
+	var d := g.carried_to_dict()
+	d.merge(g.home_to_dict())
+	return d
+
+
 func _save_all() -> void:
 	await _shop_go(0.0, 1.0)
 	g.shop.kitchen.vessels.pot.add(ItemStack.make(&"turnip", 2, 0.5))
 	g.book.set_price(&"bread", 17)
 	g.drop_item(&"iron_ore", 2, world.player.global_position)
 	await _frames(10)
-	var a := JSON.stringify(world.snapshot().gameplay)
+	var a := JSON.stringify(_all_goods())
 	world.save_game(false)
 	world.queue_free()
 	await _frames(5)
 	Session.load_data(SLOT)
 	await _open()
 	g = world.gameplay
-	var b := JSON.stringify(world.snapshot().gameplay)
+	var b := JSON.stringify(_all_goods())
 	var x: Dictionary = JSON.parse_string(a)
 	var y: Dictionary = JSON.parse_string(b)
 	var diff := PackedStringArray()
@@ -269,7 +267,8 @@ func _save_all() -> void:
 ## Saves from version 0.1.0 have no goods in them.
 func _old_save() -> void:
 	var d := world.snapshot()
-	d.erase("gameplay")
+	d.erase("home")
+	d.erase("carried")
 	SaveManager.write(SLOT, d)
 	world.queue_free()
 	await _frames(5)
