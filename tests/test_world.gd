@@ -133,8 +133,8 @@ func _flood(w: WorldData) -> void:
 				reach[w.biome_at(x * STEP - 4096.0, z * STEP - 4096.0)] = true
 	_expect(reach.size() == 10, "every biome can be reached on foot or by swimming (%d of 10)" % reach.size())
 	var lost: Array[String] = []
-	for q in w.pois:
-		var p := q.duplicate()
+	for place in w.pois:
+		var p := place.duplicate()
 		if p.type.begins_with("cave"):   # The ground in front of the mouth; tests/test_places walks inside.
 			p.x += sin(p.rot) * 18.0
 			p.z += cos(p.rot) * 18.0

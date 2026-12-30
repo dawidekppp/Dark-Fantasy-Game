@@ -3,6 +3,9 @@ extends RefCounted
 ## Builds one place (settlement, ruin, camp ...) piece by piece, so that walking towards it never stops the game.
 ## Layout code calls put(), many() and after(); work() then does as much as fits in the given time.
 
+## Besides the buildings, these keep grass away from their floors.
+const ROOFED: Array[StringName] = [&"temple_base", &"cave_rock", &"cave_ice", &"cave_sea", &"cabin", &"cabin_ruin", &"house_burned", &"house_abandoned", &"watchtower", &"tower_ruin", &"windmill", &"paving"]
+
 var data: WorldData
 var root: Node3D
 var origin := Vector2.ZERO
@@ -42,6 +45,10 @@ func put_now(id: StringName, x: float, z: float, yaw := 0.0, opt := {}) -> Node3
 	var b: Basis = opt.get("tilt", Basis.IDENTITY) * Basis(Vector3.UP, rot + yaw).scaled(Vector3.ONE * float(opt.get("size", 1.0)))
 	var alive: bool = opt.get("lived_in", lived_in)
 	var node := ModelSpawner.spawn(root, id, Transform3D(b, p), opt.get("reach", 1400.0 if ModelSpawner.path_of(id).contains("/places/") or id in Sockets.BUILDINGS else 190.0), alive)
+	if id in Sockets.BUILDINGS or id in ROOFED:
+		var mesh := node.find_children("*", "MeshInstance3D", true, false)
+		if not mesh.is_empty():
+			Footprints.add(node.transform, (mesh[0] as MeshInstance3D).mesh.get_aabb(), 0.7)
 	Sockets.unpack(node, self, alive)
 	return node
 

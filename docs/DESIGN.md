@@ -33,7 +33,8 @@ One continuous 8192 x 8192 m region, generated from a seed in about 3 to 7 secon
 | Drainage | `hydrology.gd` | Water is routed downhill over the whole map. Most hollows get an outlet cut through them, up to 16 well-spaced ones stay as lakes. |
 | Erosion | `hydrology.gd` | Ground is lowered along flow lines, which produces ridges and branching valleys. |
 | Rivers | `hydrology.gd` | Any channel draining more than 1300 cells becomes a river. Water level never rises downstream. Valleys are widened around it. |
-| Places | `poi_placer.gd` | The village takes the flattest dry grassland near a river. About 35 points of interest are placed by biome, slope and spacing. |
+| Places | `poi_placer.gd` | The village takes the flattest dry grassland near a river. 76 points of interest of 20 kinds are placed by biome, slope and spacing. High ones must have a walkable way up from the lowlands. The ground under each is levelled a little, and caves get a hill around them. |
+| Roads | `road_network.gd` | Roads leave the three village gates, avoid steep ground, cross rivers on bridges and link the larger places. |
 
 Fine detail is not stored. `WorldData.height_at(x, z)` adds noise, river channels and the village plateau on demand, and gives the same answer on any thread.
 
@@ -64,11 +65,18 @@ Coast and ocean come from altitude, not from weights, so beaches always follow t
 | Far trees | 256 m | 1900 m | One camera-facing quad per tree, one draw call per tile |
 | Chunks | 64 m | 256 m | Tree meshes, bushes, rocks, trunk and rock collision |
 | Grass | 32 m | 50 to 88 m | Tufts that part around the player |
-| Places | per place | 750 m | Village, ruins, camps, wrecks |
+| Places | per place | 750 m | Village, caves, ruins, camps, wrecks, bridges; sea stacks from 1500 m |
+| Roadside finds | per find | 380 m | Broken wagons, cold campfires, graves, milestones, planned from the seed by `wayside.gd` |
 
 Jobs run on worker threads through `JobQueue`. Finished work is handed to the main thread within a small time budget per frame. A cell is requested at most once. A coarse terrain patch stays visible until all four finer ones are ready, so holes never appear. If the ground under the player is still loading, the controller holds them at the correct height.
 
 Creatures and workers far from the player will be simulated as data, not nodes (sections 7 and 12).
+
+### Buildings and interiors
+
+Blender models carry empties named `S-<what>-<number>`. `sockets.gd` turns them into furniture, doors, candles, fires, chimney smoke and `RoomVolume` nodes, so a building is furnished where it is modelled. `place_builder.gd` spreads the work over many frames (2.5 ms each). `RoomVolume` replaces the light of the sky indoors, and `Rooms.at(point)` tells the camera, weather and sound that somebody is inside. Doors are ordinary interactables with `interact_prompt(player)` and `interact(player)`. NPCs use `open_for(node)`. `SettlementBuilder.places(world)` lists every building with a point in front of its door and one inside.
+
+Caves are separate rock shells with a tunnel and a chamber, set into a hill that the height map leaves open at the mouth.
 
 ## 7. Creatures of very different sizes (Planned, milestones 3 and 7)
 
@@ -153,7 +161,7 @@ Complexity is relative: S is small, XL is the largest.
 | 7 Large world content | XL | Colossal creatures, boats, ocean life |
 | 8 Polish and release | L | Performance range, balancing |
 
-**Postponed on purpose:** caves, boats, building placement, temperature as a survival mechanic, controller support, translation.
+**Postponed on purpose:** boats, building placement, temperature as a survival mechanic, controller support, translation.
 
 ## Architecture
 
@@ -178,7 +186,7 @@ tests/       headless checks and the screenshot tool
 
 | Decision | Reason |
 |---|---|
-| Quadtree height map, not voxels | 8 km view distance in GDScript. Costs caves inside terrain. |
+| Quadtree height map, not voxels | 8 km view distance in GDScript. Caves are their own meshes inside a hill, not holes in the ground. |
 | Analytic rivers on top of a coarse grid | Smooth 5 to 20 m channels without storing a fine grid |
 | Own assets built by script | Consistent style, no licence questions, easy to regenerate |
 | Impostor trees | Forests to the horizon at one quad per tree |

@@ -18,7 +18,8 @@ class Geo:
         s.w += weights if weights else [None] * len(verts)
         for f, u in zip(faces, uvs): s.f.append([o + i for i in f]); s.uv.append(u); s.m.append(mi); s.smooth.append(smooth)
     def tube(s, pts, rad, mat, sides=8, vscale=.5, cap=False, uscale=1.0, weights=None):
-        """Tapered tube along pts with parallel-transported frames."""
+        """Tapered tube along pts with parallel-transported frames. Twigs get fewer sides: a wood holds thousands of them."""
+        if mat.startswith('bark'): sides = 3 if max(rad) < .075 else min(sides, 4) if max(rad) < .15 else min(sides, 6) if max(rad) < .26 else sides
         vs, fs, us, L = [], [], [], 0; t = (pts[1] - pts[0]).normalized(); n = t.orthogonal().normalized(); lens = []
         for i, p in enumerate(pts):
             t2 = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized(); n = (t.rotation_difference(t2) @ n).normalized(); t = t2; b = t.cross(n)
