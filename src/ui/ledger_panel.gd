@@ -117,7 +117,7 @@ func _show_supplies() -> void:
 	for k: String in Shop.SUPPLIES:
 		var id := StringName(k)
 		var n: int = game.shop.ordered.get(id, 0)
-		var h := _row([_icon(id), Items.of(id).title, "%d coins" % Shop.supply_price(id)], [46, 160, 82])
+		var h := _row([_icon(id), Items.of(id).title, "%d coins" % game.shop.supply_price(id)], [46, 160, 82])
 		for q: int in [1, 5]:
 			var b := GamePanel.small_button("+%d" % q, func() -> void:
 				if game.shop.buy_supply(id, q):
@@ -125,7 +125,7 @@ func _show_supplies() -> void:
 				else:
 					game.world.hud.toast("Not enough coins.")
 				refresh(), 50)
-			b.disabled = game.book.money < Shop.supply_price(id) * q
+			b.disabled = game.book.money < game.shop.supply_price(id) * q
 			h.add_child(b)
 		h.add_child(UiKit.label("%d coming" % n if n > 0 else "", 20, UiKit.MOSS))
 		g.add_child(h)

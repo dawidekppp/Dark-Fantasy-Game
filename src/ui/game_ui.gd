@@ -71,7 +71,7 @@ func _update_purse() -> void:
 	var w := game.pack.weight()
 	_load.text = "Pack %d / %d l   %s kg" % [ceili(game.pack.bulk()), game.pack.max_bulk, String.num(w, 1)]
 	if game.hands:
-		_load.text += "\nCarrying: %s   G puts it down" % game.hands.def().title
+		_load.text += "\nCarrying: %s   %s puts it down" % [game.hands.def().title, Settings.key_name("drop")]
 	_load.add_theme_color_override("font_color", UiKit.DIM if w <= Gameplay.EASY_LOAD[game._pack_level()] else Color(0.88, 0.52, 0.3))
 
 
@@ -82,7 +82,7 @@ func _process(_delta: float) -> void:
 
 func show_prompt(main: String, alt: String) -> void:
 	GamePanel.clear(_prompt)
-	for e: Array in [["E", main], ["R", alt]]:
+	for e: Array in [[Settings.key_name("interact"), main], [Settings.key_name("interact_alt"), alt]]:
 		if e[1] == "":
 			continue
 		var key := PanelContainer.new()
@@ -144,6 +144,17 @@ func _open(p: GamePanel, title: String, subtitle := "") -> void:
 	_busy = false
 	_shade.visible = true
 	_take_mouse(true)
+	_swish()
+
+
+## Windows come up softly with the sound of paper.
+func _swish() -> void:
+	var p := panel
+	p.modulate.a = 0.0
+	p.create_tween().tween_property(p, "modulate:a", 1.0, 0.12)
+	if not game._sounds.has(&"ui_open"):
+		game._sounds[&"ui_open"] = load("res://assets/audio/ui_open.wav")
+	game.sound(&"ui_open", Vector3.INF, -6.0)
 
 
 func _take_mouse(on: bool) -> void:
@@ -222,7 +233,26 @@ func open_lab() -> void:
 
 
 func open_orders() -> void:
-	_open(OrdersPanel.new(), "Order board")
+	open_board("Orders")
+
+
+func open_board(page := "Contracts") -> void:
+	var p := BoardPanel.new()
+	p.page = page
+	_open(p, "Village board")
+
+
+func open_trade(o: Outpost, trader: Villager) -> void:
+	var p := TradePanel.new()
+	p.outpost = o
+	p.trader = trader
+	_open(p, trader.person_name)
+
+
+func open_chronicle(page := "Goals") -> void:
+	var p := ChroniclePanel.new()
+	p.page = page
+	_open(p, "Journal")
 
 
 func open_recipes() -> void:
@@ -241,7 +271,7 @@ func open_station(kind: String) -> void:
 func _input(event: InputEvent) -> void:
 	if not is_busy() or event.is_echo() or not event is InputEventKey:
 		return
-	if event.is_action_pressed("pause") or (event.is_action_pressed("inventory") and panel) or (event.is_action_pressed("recipes") and panel) or (event.is_action_pressed("interact") and not (station and station.keeps_key(event))):
+	if event.is_action_pressed("pause") or (event.is_action_pressed("inventory") and panel) or (event.is_action_pressed("recipes") and panel) or (event.is_action_pressed("journal") and panel) or (event.is_action_pressed("interact") and not (station and station.keeps_key(event))):
 		close()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("map"):

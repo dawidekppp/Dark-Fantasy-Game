@@ -35,6 +35,7 @@ var animator: PlayerAnimator
 var combat := PlayerCombat.new()
 var load_factor := 1.0           ## Set by Gameplay: heavy packs, full arms and carts slow the player.
 var arms_full := false
+var seat: Node3D                 ## A Boat while the player sits in one.
 var resist := 1.0                ## Share of a blow that comes through. Set by Tonics.
 
 var _rig: CameraRig
@@ -135,6 +136,10 @@ func play_action(clip: String, seconds := 0.0) -> float:
 func _unhandled_input(event: InputEvent) -> void:
 	if not controls_enabled:
 		return
+	if seat:
+		if event.is_action_pressed("lantern"):
+			set_lantern(not lantern_on)
+		return
 	combat.handle(event)
 	if event.is_action_pressed("jump"):
 		_jump_buffer = 0.14
@@ -155,6 +160,9 @@ func _physics_process(delta: float) -> void:
 	water_level = data.water_level_at(p.x, p.z, ground)
 	var depth := water_level - p.y
 	underwater = depth > 1.62
+	if seat:
+		_ride(delta)
+		return
 	var wish := Vector3.ZERO
 	var input := Vector2.ZERO
 	if controls_enabled:
@@ -189,6 +197,26 @@ func _physics_process(delta: float) -> void:
 	_lantern.light_energy = lerpf(_lantern.light_energy, 2.2 if lantern_on and not underwater else 0.0, delta * 8.0)
 	_lantern.visible = _lantern.light_energy > 0.02
 	(MaterialLibrary.get_material("lantern_glow") as StandardMaterial3D).emission_energy_multiplier = _lantern.light_energy * 2.5
+
+
+## The seat moves the player; walking, falling and swimming wait.
+func _ride(delta: float) -> void:
+	var t: Transform3D = seat.call("seat_transform")
+	global_position = t.origin
+	velocity = Vector3.ZERO
+	mode = Mode.GROUND
+	underwater = false
+	_fall_speed = 0.0
+	_wish = Vector3.ZERO
+	_yaw = atan2(t.basis.z.x, t.basis.z.z)
+	_model.rotation.y = _yaw
+	_apply_vitals(delta, false)
+	if health > 0.0:
+		animator.update(delta, 0.0, 0.0, true, false, _yaw, "sit")
+	for n: Node3D in _tools:
+		n.visible = false
+	_lantern.light_energy = lerpf(_lantern.light_energy, 2.2 if lantern_on else 0.0, delta * 8.0)
+	_lantern.visible = _lantern.light_energy > 0.02
 
 
 func _walk(delta: float, wish: Vector3, depth: float) -> void:

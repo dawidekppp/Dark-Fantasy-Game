@@ -299,8 +299,8 @@ func buy_supply(id: StringName, n: int) -> bool:
 	return true
 
 
-static func supply_price(id: StringName) -> int:
-	return maxi(ceili(Items.of(id).value * SUPPLIES[String(id)]), 1)
+func supply_price(id: StringName) -> int:
+	return maxi(ceili(Items.of(id).value * SUPPLIES[String(id)] * (0.84 if game.projects.has("depot") else 1.0)), 1)
 
 
 func deliver() -> void:

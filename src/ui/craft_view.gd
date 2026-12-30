@@ -26,6 +26,7 @@ var _down := false
 var _hot := false
 var _last_x := 0.0
 var _last_angle := 0.0
+var _stroke := 0.0                  ## Way since the last sound.
 var _travel := 0.0
 var _swing := 0.0
 var _at := Transform3D.IDENTITY
@@ -182,9 +183,17 @@ func _angle(p: Vector2) -> float:
 func strike() -> void:
 	var q := hands.hit()
 	_swing = 1.0
-	game.sound(&"chop" if place.id == "workshop" else &"place", _at.origin, linear_to_db(0.5 + q))
+	game.sound({smithy = &"anvil", weaver = &"loom"}.get(place.id, &"hammer"), _at.origin, linear_to_db(0.5 + q))
 	if q > 0.5 and place.id == "smithy":
 		_spark()
+
+
+## One stroke of the saw, scraper or stone for every bit of way the hand makes.
+func _rub(way: float) -> void:
+	_stroke += way
+	if _stroke >= 1.0:
+		_stroke = 0.0
+		game.sound({sawmill = &"saw", mill = &"millstone"}.get(place.id, &"scrape"), _at.origin, -3.0)
 
 
 func _spark() -> void:
@@ -207,12 +216,14 @@ func _process(delta: float) -> void:
 				_last_x = m.x
 				hands.move(d, delta)
 				_travel += d
+				_rub(absf(d) / 0.22)
 			elif hands.mode == "turn":
 				var a := _angle(m)
 				var d := clampf(angle_difference(_last_angle, a), -0.7, 0.7)
 				_last_angle = a
 				hands.move(d / TAU, delta)
 				_travel += d
+				_rub(absf(d) / 2.4)
 		if hands.progress > 0.6 and not _made_shown:
 			_made_shown = true
 			_show_piece(craft.id)

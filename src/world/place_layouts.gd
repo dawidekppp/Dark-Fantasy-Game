@@ -86,7 +86,6 @@ func _jetty() -> void:
 		_b.put(&"dock", 3.0, z + i * 4.0, 0.0, opt)
 		if _b.ground(3.0, z + i * 4.0).y < -2.6 and i > 3:
 			break
-	_b.put(&"boat", 6.0, z + 13.0, _f(-0.2, 0.2), {y = -0.12, reach = 500.0})
 	_b.put(&"boat", 0.2, z + 18.0, S + _f(-0.2, 0.2), {y = -0.12, reach = 500.0})
 	_b.put(&"boat", 9.0, z - 7.0, 1.1, {reach = 400.0})
 	_b.put(&"net_rack", -3.0, z - 9.0, 0.3)

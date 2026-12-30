@@ -7,6 +7,8 @@ const HELP := "Click a reagent to put it in the mortar, right click drops it who
 var bench: LabBench
 var flask: Flask
 var mortar: ItemStack
+var _stroke := 0.0
+var _bubble := 0.0
 var worked := 0.0                  ## Turns of the pestle.
 var pinned: PotionDef
 var _facts := VBoxContainer.new()
@@ -124,6 +126,7 @@ func pour(id: StringName) -> void:
 	if s and flask.base == &"":
 		flask.pour_base(s)
 		game.sound(&"splash")
+		game.sound(&"glass", Vector3.INF, -8.0)
 	refresh()
 
 
@@ -140,6 +143,10 @@ func grind(turns: float) -> void:
 	if mortar == null:
 		return
 	worked += absf(turns)
+	_stroke += absf(turns)
+	if _stroke > 0.45:
+		_stroke = 0.0
+		game.sound(&"mortar", Vector3.INF, -4.0)
 	bench.grind_angle += turns * TAU
 	mortar.prep = &"grind"
 	mortar.prep_quality = smoothstep(0.0, 4.0 + mortar.count * 1.6, worked)
@@ -177,7 +184,7 @@ func bottle() -> void:
 		show_result(shown, res.notes)
 	else:
 		flask.clear()
-	game.sound(&"place")
+	game.sound(&"glass")
 	refresh()
 
 
@@ -219,6 +226,10 @@ func _angle() -> float:
 
 
 func _process(delta: float) -> void:
+	_bubble -= delta
+	if flask and flask.fire > 0.3 and flask.base != &"" and _bubble <= 0.0:
+		_bubble = randf_range(1.0, 1.6)
+		game.sound(&"bubble", Vector3.INF, -14.0 + flask.fire * 8.0)
 	if _grinding:
 		var a := _angle()
 		grind(clampf(angle_difference(_last_angle, a), -0.8, 0.8) / TAU)

@@ -2,11 +2,17 @@ class_name Ambience
 extends Node
 ## Mixes looping ambience beds by biome, weather, time and nearby water, plays footsteps, thunder and music.
 
-const BEDS: Array[String] = ["wind", "rain", "shore", "river", "birds", "night", "dark", "swamp", "cave"]
+const BEDS: Array[String] = ["wind", "rain", "shore", "river", "birds", "night", "dark", "swamp", "cave", "town"]
+const TUNES := {hollow = -13.0, day = -17.0, village = -17.0, battle = -11.0}
+var threat := false             ## Something is hunting the player.
+var town := 0.0                 ## 1 in the middle of a busy village.
 var room: StringName = &""      ## "home", "ruin" or "cave" while the player is indoors.
 var _beds := {}
 var _steps := {}
-var _music := AudioStreamPlayer.new()
+var _music := {}
+var _tune := "hollow"
+var _calm := 0.0                ## Seconds since the last threat.
+var _rest := 0.0                ## Counts the pause between two pieces.
 var _one_shots: Array[AudioStreamPlayer] = []
 var _next := 0
 
@@ -27,11 +33,13 @@ func _ready() -> void:
 		p.bus = "Ambience"
 		add_child(p)
 		_one_shots.append(p)
-	_music.stream = _loop("music_hollow")
-	_music.bus = "Music"
-	_music.volume_db = -14.0
-	add_child(_music)
-	_music.play()
+	for t: String in TUNES:
+		var p := AudioStreamPlayer.new()
+		p.stream = _loop("music_" + t)
+		p.bus = "Music"
+		p.volume_db = -60.0
+		add_child(p)
+		_music[t] = p
 
 
 func _loop(file: String) -> AudioStreamWAV:
@@ -50,7 +58,7 @@ func update(delta: float, env: EnvironmentController, ambience: StringName, sea:
 	var mix := {
 		wind = 0.10 + st.wind * 0.55 + clampf(altitude / 400.0, 0.0, 0.35), rain = st.rain if env.temperature > 0.5 else 0.0,
 		shore = sea, river = river * 0.8, birds = (0.5 if woods else 0.0) * (1.0 - night) * calm,
-		night = (0.45 if woods or ambience == &"swamp" else 0.0) * night * calm, dark = 0.6 if ambience == &"dark" else 0.0, swamp = 0.5 if ambience == &"swamp" else 0.0, cave = 0.0,
+		night = (0.45 if woods or ambience == &"swamp" else 0.0) * night * calm, dark = 0.6 if ambience == &"dark" else 0.0, swamp = 0.5 if ambience == &"swamp" else 0.0, cave = 0.0, town = town * 0.42 * calm,
 	}
 	if room != &"":
 		var through: float = {home = 0.34, ruin = 0.7, cave = 0.12}.get(String(room), 1.0)
@@ -61,7 +69,24 @@ func update(delta: float, env: EnvironmentController, ambience: StringName, sea:
 		var v: float = mix[b] * (0.12 if underwater else 1.0)
 		var p: AudioStreamPlayer = _beds[b]
 		p.volume_db = lerpf(p.volume_db, linear_to_db(maxf(v, 0.0005)), 1.0 - exp(-delta * 1.4))
-	_music.volume_db = lerpf(_music.volume_db, -13.0 if night > 0.5 or ambience == &"dark" else -18.0, delta * 0.2)
+	_play_music(delta, night > 0.5 or ambience in [&"dark", &"swamp"] or room in [&"cave", &"ruin"])
+
+
+## One tune at a time, faded into each other. Quiet tunes leave a pause after a while, so silence keeps its place.
+func _play_music(delta: float, gloomy: bool) -> void:
+	_calm = 0.0 if threat else _calm + delta
+	_tune = "battle" if _calm < 6.0 and (threat or _tune == "battle") else ("hollow" if gloomy else ("village" if town > 0.1 else "day"))
+	_rest += delta
+	var pause := _tune != "battle" and fmod(_rest, 300.0) > 210.0
+	for t: String in TUNES:
+		var p: AudioStreamPlayer = _music[t]
+		var on := t == _tune and not pause
+		if on and not p.playing:
+			p.volume_db = -45.0
+			p.play()
+		p.volume_db = move_toward(p.volume_db, TUNES[t] if on else -60.0, delta * (30.0 if t == "battle" and on else 7.0))
+		if p.playing and p.volume_db <= -59.0:
+			p.stop()
 
 
 func step(surface: StringName, loudness: float) -> void:

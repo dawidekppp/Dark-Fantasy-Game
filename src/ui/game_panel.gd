@@ -35,6 +35,29 @@ func build(u: GameUi, title: String, subtitle := "") -> void:
 	body.add_theme_constant_override("separation", 12)
 	v.add_child(body)
 	fill()
+	_tabs_between_books(top)
+
+
+## The player's own books are one key press apart.
+func _tabs_between_books(top: HBoxContainer) -> void:
+	var books := {PackPanel = ["Pack", ui.open_pack], ChroniclePanel = ["Journal", ui.open_chronicle], RecipePanel = ["Recipes", ui.open_recipes], JournalPanel = ["Alchemy", ui.open_journal]}
+	var me: String = get_script().get_global_name()
+	if not books.has(me):
+		return
+	var at := 2
+	for k: String in books:
+		if k != me:
+			var b := small_button(books[k][0], books[k][1])
+			b.modulate = Color(0.85, 0.85, 0.85)
+			top.add_child(b)
+			top.move_child(b, at + 1)
+			at += 1
+
+
+## Small gold corners, so a window looks made rather than drawn by the engine.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAW:
+		UiKit.corners(self)
 
 
 ## Overridden by each window. Called again by refresh().
@@ -52,7 +75,9 @@ static func small_button(text: String, action: Callable, width := 0.0) -> Button
 	b.custom_minimum_size = Vector2(width, 38)
 	b.add_theme_font_size_override("font_size", 19)
 	b.focus_mode = Control.FOCUS_NONE
-	b.pressed.connect(action)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if action.is_valid():
+		b.pressed.connect(action)
 	return b
 
 

@@ -30,6 +30,7 @@ var now := 0.0
 var focus := Vector3.ZERO
 var creatures: Array[Creature] = []
 var active := true
+var guarded := 0.0                  ## Predators keep this much further away from the village (road watch).
 
 var _herds: Dictionary[String, Herd] = {}
 var _losses := {}                   ## herd key -> [dead, day]
@@ -189,7 +190,7 @@ func _choose(rng: RandomNumberGenerator, x: float, z: float, h: float, slot: int
 	var total := 0.0
 	var fits: Array[Array] = []
 	for def: SpeciesDef in Species.all().values():
-		if (def.id in SMALL) != (slot == 1) or settle < def.settlement_distance or h < def.altitude.x or h > def.altitude.y:
+		if (def.id in SMALL) != (slot == 1) or settle < def.settlement_distance + (guarded if def.damage > 0.0 else 0.0) or h < def.altitude.x or h > def.altitude.y:
 			continue
 		if (def.hours == SpeciesDef.Hours.NIGHT and not night) or (def.hours == SpeciesDef.Hours.DAY and night) or rare > def.chance:
 			continue

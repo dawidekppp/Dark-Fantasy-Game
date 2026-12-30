@@ -2,7 +2,11 @@ class_name Hud
 extends CanvasLayer
 ## In-game overlay: vitals, compass, clock, place names, messages and the death fade.
 
+var goal := ""                     ## Name and distance of the tracked place.
+var task := ""                     ## Next goal of the journal.
 var _bars := {}
+var _goal := UiKit.shadowed(UiKit.label("", 19, Color(0.93, 0.62, 0.45)))
+var _task := UiKit.shadowed(UiKit.label("", 19, UiKit.DIM))
 var _compass := Compass.new()
 var _clock := UiKit.shadowed(UiKit.label("", 21, UiKit.BONE))
 var _place := UiKit.shadowed(UiKit.label("", 44, UiKit.GOLD, true))
@@ -49,6 +53,15 @@ func _ready() -> void:
 	_clock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	root.add_child(_clock)
+	_goal.anchor_right = 1.0
+	_goal.offset_top = 78
+	_goal.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root.add_child(_goal)
+	_task.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 30)
+	_task.offset_top = 104
+	_task.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_task.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	root.add_child(_task)
 	for l: Array in [[_place, 0.21], [_place_sub, 0.285], [_toast, 0.80]]:
 		var lab: Label = l[0]
 		lab.anchor_left = 0.0
@@ -82,6 +95,8 @@ func update_state(player: Player, yaw: float, env: EnvironmentController, marker
 	_compass.markers = markers
 	_compass.queue_redraw()
 	_clock.text = "Day %d   %s\n%s   %d°C" % [env.day, env.clock_text(), env.weather_title(), roundi(env.temperature)]
+	_goal.text = goal
+	_task.text = "Next: %s" % task if task != "" else ""
 	_debug.text = debug_text
 
 
@@ -147,4 +162,10 @@ class Compass extends Control:
 			var off := wrapf(rad_to_deg(m.angle) - heading, -180.0, 180.0)
 			if absf(off) < 72.0:
 				var x := mid + off * 4.0
+				if m.get("goal", false):
+					draw_colored_polygon(PackedVector2Array([Vector2(x, 31), Vector2(x + 8, 18), Vector2(x - 8, 18)]), m.color)
+					continue
+				if m.get("icon", "") != "":
+					PlaceInfo.draw(self, m.icon, Vector2(x, 47), 6.5, Color(m.color, m.color.a * smoothstep(72.0, 40.0, absf(off))))
+					continue
 				draw_colored_polygon(PackedVector2Array([Vector2(x, 38), Vector2(x + 5, 44), Vector2(x, 50), Vector2(x - 5, 44)]), Color(m.color, smoothstep(72.0, 40.0, absf(off))))

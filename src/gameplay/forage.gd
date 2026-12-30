@@ -116,7 +116,10 @@ func _build(k: Vector2i) -> Node3D:
 		var n := data.normal_at(f[2].x, f[2].z, 0.6)
 		p.basis = Basis(Quaternion(Vector3.UP, n)) * Basis(Vector3.UP, f[3]) if n.y < 0.9999 else Basis(Vector3.UP, f[3])
 		p.hold = 1.3 if ore else 0.0
-		p.taken.connect(func() -> void: taken[key] = game.world.env.day)
+		p.taken.connect(func() -> void:
+			taken[key] = game.world.env.day
+			if Items.of(f[0]).category in [&"ingredient", &"plant"]:
+				game.count("gathered"))
 		if f[0] == &"nightbell":   # Opens only after dark.
 			p.night_only = true
 			p.add_to_group("night_plants")

@@ -55,7 +55,7 @@ func _physics_process(delta: float) -> void:
 			if _held >= need:
 				_held = 0.0
 				hold_progress.emit(0.0)
-				target.interact(_player)
+				_use()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -65,8 +65,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if target and _main != "":
 			if target.has_method("interact_hold") and target.interact_hold() > 0.0:
 				_held = 0.001
+				if target is Pickup and _player.seat == null:
+					_player.play_action("hammer", target.interact_hold())   # Knocking ore loose.
 			else:
-				target.interact(_player)
+				_use()
 			get_viewport().set_input_as_handled()
 		elif target == null and _fallback.is_valid() and _main != "":
 			_fallback.call(true)
@@ -76,6 +78,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## The hand moves with everything the player does.
+func _use() -> void:
+	var t := target
+	if _player.seat == null and not _player.arms_full:
+		_player.play_action("pickup" if t is Pickup and t.global_position.y < _player.global_position.y + 0.7 else ("talk" if t is Villager else "reach"), 1.2 if t is Villager else 0.0)
+	t.interact(_player)
+
+
 static func owner_of(n: Node) -> Node3D:
 	while n and not n.is_in_group("interactable"):
 		n = n.get_parent()
@@ -83,6 +93,8 @@ static func owner_of(n: Node) -> Node3D:
 
 
 func _find() -> Node3D:
+	if _player.seat is Boat:
+		return (_player.seat as Boat).grip
 	var space := _player.get_world_3d().direct_space_state
 	var cam := _rig.camera
 	var from := cam.global_position

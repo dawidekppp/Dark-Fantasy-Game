@@ -10,6 +10,7 @@ const HOLD := 180.0
 var game: Gameplay
 var id := ""
 var cargo := Inventory.new("Boat", HOLD)
+var grip: Hotspot
 var rowed := false
 var speed := 0.0
 var moved := false                    ## False while it still lies where the world put it.
@@ -36,9 +37,9 @@ func setup(g: Gameplay, boat_id: String) -> void:
 		for b in oar.find_children("*", "StaticBody3D", true, false):
 			(b as StaticBody3D).queue_free()
 		_oars.append(pin)
-	var h := Hotspot.make(self, Vector3(1.5, 1.0, 3.9), Vector3(0, 0.45, 0), func() -> String: return "Step ashore" if rowed else "Row the boat", _use, _hull)
-	h.alt_prompt = func() -> String: return "Open the hold   %d / %d l" % [ceili(cargo.bulk()), roundi(HOLD)]
-	h.alt_action = func() -> void: game.ui.open_transfer(cargo)
+	grip = Hotspot.make(self, Vector3(1.5, 1.0, 3.9), Vector3(0, 0.45, 0), func() -> String: return "Step ashore" if rowed else "Row the boat", _use, _hull)
+	grip.alt_prompt = func() -> String: return "Open the hold   %d / %d l" % [ceili(cargo.bulk()), roundi(HOLD)]
+	grip.alt_action = func() -> void: game.ui.open_transfer(cargo)
 
 
 func _use() -> void:
@@ -52,7 +53,7 @@ func _use() -> void:
 		speed = 0.0
 		game.count("rowed")
 		game.world.player.seat = self
-		game.world.hud.toast("W and S row, A and D steer. E steps ashore.")
+		game.world.hud.toast("%s and %s row, %s and %s steer. %s steps ashore." % ["move_forward", "move_back", "move_left", "move_right", "interact"].map(func(a: String) -> String: return Settings.key_name(a)))
 		game.sound(&"splash", global_position)
 
 
@@ -95,7 +96,7 @@ func _water(x: float, z: float) -> float:
 	return w if w - h > DRAUGHT and absf(x) < Player.EDGE + 40.0 and absf(z) < Player.EDGE + 40.0 else -INF
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	_t += delta
 	var push := 0.0
 	var turn := 0.0

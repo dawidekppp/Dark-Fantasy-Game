@@ -22,10 +22,10 @@ func _ready() -> void:
 				d[kv.get_slice("=", 0)] = kv.get_slice("=", 1)
 			shots.append(d)
 	Settings.values.fullscreen = false
-	Settings.values.quality = 1
+	Settings.values.preset = 2
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("quality="):
-			Settings.values.quality = int(a.trim_prefix("quality="))
+			Settings.values.preset = int(a.trim_prefix("quality=")) + 1
 	DirAccess.make_dir_recursive_absolute(out)
 	get_viewport().disable_3d = true   # Software rendering is slow: only draw 3D for frames that are saved.
 	world = (load(Session.WORLD) as PackedScene).instantiate()
@@ -95,6 +95,22 @@ func _shoot(s: Dictionary, out: String) -> void:
 		_works_demo()
 	if s.has("stock"):
 		_stock(int(s.stock))
+	if s.has("known"):   # Pretend the player has seen the world.
+		for poi in w.pois:
+			if hash(poi.id) % 3 > 0:
+				world.places.found[poi.id] = true
+			else:
+				world.gameplay.chart.heard[poi.id] = true
+		world.world_map.reveal_around(Vector2(500, 300), 2900.0)
+		world.gameplay.chart.track_place(w.pois[9].id)
+		world.gameplay.contracts.morning(1)
+		for c in world.gameplay.contracts.offers.slice(0, 2):
+			world.gameplay.contracts.take(c)
+		world.gameplay.beasts = {wolf = 3, boar = 2, deer = 1}
+		for k: String in ["wolf", "boar", "deer", "raven", "hollow"]:
+			world.gameplay.seen_beasts[k] = true
+	for id: String in String(s.get("built", "")).split("+", false):
+		world.gameplay.projects.finish(id)
 	for i in int(s.get("wait", "30")):
 		if s.has("walk"):
 			Input.action_press("move_forward")

@@ -23,6 +23,15 @@ var alchemy := AlchemyBook.new()
 var production := Production.new()
 var sites := WorkSites.new()
 var tonics := Tonics.new()
+var chart := Chart.new()
+var boats := Boats.new()
+var outposts := Outposts.new()
+var contracts := Contracts.new()
+var projects := Projects.new()
+var goals := Goals.new()
+var tally: Dictionary[String, int] = {}        ## Counters for goals: gathered, kills, traded, ...
+var beasts: Dictionary[String, int] = {}       ## Species -> brought down by the player.
+var seen_beasts: Dictionary[String, bool] = {}
 var interactor := Interactor.new()
 var ui := GameUi.new()
 var cart: Handcart
@@ -32,6 +41,7 @@ var _drops: Array[Pickup] = []
 var _hands_model: Node3D
 var _hours := -1.0
 var _age := 0.0
+var _look := 3.0
 var _last_day := -1
 var _night := false
 var _sounds: Dictionary[StringName, AudioStream] = {}
@@ -43,7 +53,7 @@ func setup(w: World) -> void:
 	for r in Recipes.all().values():
 		if r.known:
 			known[r.id] = true
-	for n: Node in [shop, forage, loot, fishing, production, sites, tonics, interactor, ui]:
+	for n: Node in [shop, forage, loot, fishing, production, sites, tonics, chart, boats, outposts, projects, contracts, goals, interactor, ui]:
 		add_child(n)
 	ui.setup(self)
 	alchemy.setup(self)
@@ -54,6 +64,13 @@ func setup(w: World) -> void:
 	forage.setup(self)
 	loot.setup(self)
 	fishing.setup(self)
+	chart.setup(self)
+	boats.setup(self)
+	outposts.setup(self)
+	projects.setup(self)
+	contracts.setup(self)
+	goals.setup(self)
+	world.creatures.creature_died.connect(_on_beast_died)
 	interactor.setup(world.player, world.rig, fishing.act)
 	interactor.prompt_changed.connect(ui.show_prompt)
 	interactor.hold_progress.connect(ui.show_hold)
@@ -72,6 +89,7 @@ func start_new() -> void:
 	shop.fixtures[0].put(0, ItemStack.make(&"candle", 4, 0.45))
 	shop.fixtures[0].put(4, ItemStack.make(&"bread", 3, 0.5))
 	book.new_day(1, rng)
+	contracts.morning(1)
 
 
 func is_night() -> bool:
@@ -88,6 +106,10 @@ func _process(delta: float) -> void:
 	var dh := maxf(now - _hours, 0.0)
 	_hours = now
 	_age += dh
+	_look -= delta
+	if _look <= 0.0:
+		_look = 1.5
+		_look_for_beasts()
 	if _age > 0.25:
 		_tick_goods(_age)
 		_age = 0.0
@@ -124,6 +146,7 @@ func _tick_goods(hours: float) -> void:
 		if p.id != "kitchen":
 			p.input.age(hours)
 			p.output.age(hours)
+	boats.age(hours)
 	if cart:
 		cart.cargo.age(hours)
 	for d in _drops:
@@ -135,6 +158,9 @@ func _morning() -> void:
 	book.new_day(world.env.day, rng)
 	production.morning(world.env.day)
 	shop.deliver()
+	projects.morning(world.env.day)
+	outposts.morning(world.env.day)
+	contracts.morning(world.env.day)
 	ui.refresh()
 
 
@@ -151,6 +177,36 @@ func _apply_upgrades() -> void:
 
 func _update_load() -> void:
 	pack_changed.emit()
+
+
+# ---------------------------------------------------------------- counters
+
+func count(key: String, n := 1) -> void:
+	tally[key] = tally.get(key, 0) + n
+
+
+## Money from anywhere but the counter.
+func earn(coins: int) -> void:
+	book.money += coins
+	book.today().income += coins
+	book.changed.emit()
+
+
+func _on_beast_died(c: Creature) -> void:
+	if c.global_position.distance_to(world.player.global_position) < 45.0:
+		beasts[String(c.def.id)] = beasts.get(String(c.def.id), 0) + 1
+		count("kills")
+
+
+func _look_for_beasts() -> void:
+	for c in world.creatures.creatures:
+		if is_instance_valid(c) and not seen_beasts.has(String(c.def.id)) and c.global_position.distance_to(world.player.global_position) < 38.0 and world.creatures.player_looks_at(c.global_position + Vector3(0, c.def.height * 0.6, 0)):
+			seen_beasts[String(c.def.id)] = true
+			ui.notice("%s, noted in your journal" % c.def.title)
+	for h: Herd in world.creatures._herds.values():
+		for b in h.birds:
+			if is_instance_valid(b) and not seen_beasts.has(String(h.def.id)) and b.global_position.distance_to(world.player.global_position) < 38.0:
+				seen_beasts[String(h.def.id)] = true
 
 
 # ---------------------------------------------------------------- goods
@@ -181,7 +237,7 @@ func lift(s: ItemStack) -> bool:
 		return false
 	set_hands(s.copy(1))
 	s.count -= 1
-	world.hud.toast("You lift it with both arms. G puts it down.")
+	world.hud.toast("You lift it with both arms. %s puts it down." % Settings.key_name("drop"))
 	return true
 
 
@@ -231,6 +287,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		ui.open_pack()
 	elif event.is_action_pressed("recipes"):
 		ui.open_recipes()
+	elif event.is_action_pressed("journal"):
+		ui.open_chronicle()
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -323,6 +381,7 @@ func sound(id: StringName, at := Vector3.INF, db := 0.0) -> void:
 		return
 	if at == Vector3.INF:
 		var a := AudioStreamPlayer.new()
+		a.bus = "Effects"
 		a.stream = _sounds[id]
 		a.volume_db = db
 		a.pitch_scale = rng.randf_range(0.94, 1.06)
@@ -331,6 +390,7 @@ func sound(id: StringName, at := Vector3.INF, db := 0.0) -> void:
 		a.play()
 	else:
 		var a := AudioStreamPlayer3D.new()
+		a.bus = "Effects"
 		a.stream = _sounds[id]
 		a.volume_db = db
 		a.pitch_scale = rng.randf_range(0.94, 1.06)
@@ -352,6 +412,15 @@ func to_dict() -> Dictionary:
 	d.production = production.to_dict()
 	d.alchemy = alchemy.to_dict()
 	d.tonics = tonics.to_dict()
+	d.chart = chart.to_dict()
+	d.boats = boats.to_dict()
+	d.outposts = outposts.to_dict()
+	d.projects = projects.to_dict()
+	d.contracts = contracts.to_dict()
+	d.goals = goals.to_dict()
+	d.tally = tally.duplicate()
+	d.beasts = beasts.duplicate()
+	d.seen_beasts = seen_beasts.keys()
 	d.drops = []
 	for p in _drops:
 		if is_instance_valid(p) and p.stack.count > 0:
@@ -377,6 +446,20 @@ func from_dict(d: Dictionary) -> void:
 	production.from_dict(d.get("production", {}))   # Saves before 0.3.0 have none of these three.
 	alchemy.from_dict(d.get("alchemy", {}))
 	tonics.from_dict(d.get("tonics", {}))
+	chart.from_dict(d.get("chart", {}))              # Saves before 0.4.0 have none of these.
+	boats.from_dict(d.get("boats", {}))
+	outposts.from_dict(d.get("outposts", {}))
+	projects.from_dict(d.get("projects", {}))
+	contracts.from_dict(d.get("contracts", {}))
+	goals.from_dict(d.get("goals", {}))
+	for k: String in d.get("tally", {}):
+		tally[k] = int(d.tally[k])
+	for k: String in d.get("beasts", {}):
+		beasts[k] = int(d.beasts[k])
+	for k: String in d.get("seen_beasts", []):
+		seen_beasts[k] = true
+	if contracts.offers.is_empty() and contracts.taken.is_empty():
+		contracts.morning(world.env.day)
 	_apply_upgrades()
 	if d.has("hands"):
 		var s := ItemStack.from_dict(d.hands)
