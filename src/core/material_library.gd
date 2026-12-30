@@ -20,6 +20,8 @@ static func _tex(file: String) -> Texture2D:
 
 
 static func _make(name: String, tree_height: float) -> Material:
+	if BeingMaterials.has(name):
+		return BeingMaterials.make(name)
 	if name.begins_with("leaf_"):
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shaders/foliage.gdshader")
