@@ -16,7 +16,7 @@ The land now has a furnished village, caves, ruins, farms, camps and wrecks, lin
 | Roads | Three gates, roads to the larger places, bridges fitted to both banks |
 | Vegetation | 51 new models: 12 trees, bushes, ferns, reeds, flowers, mushrooms, fallen trunks, stumps, roots, boulders. Clusters, clearings and undergrowth per biome. All tree crowns redrawn, distant trees re-rendered |
 | Village | 21 enterable buildings, 18 of them with doors (the smithy and two sheds are open): cottages, houses, tavern with kitchen corner and upper floor, smithy, workshop, warehouse, apothecary, barn, granary, chapel, sheds. Market stalls, well, palisade, gatehouses, gardens, graves |
-| Interiors | Furniture placed inside the Blender models. Doors open, close and make a sound. Fires, candles, lamps, chimney smoke. Rooms are dark and lit by windows and flames |
+| Interiors | Furniture placed inside the Blender models. Doors open and close with E and make a sound (`door_reach.gd`, which removes itself once the shop branch brings its full interaction system). Fires, candles, lamps, chimney smoke. Rooms are dark and lit by windows and flames |
 | Places | 76 per world, 20 kinds: rock, ice and sea caves, temple, hamlet, farmsteads, watchtowers, merchant camps, ruined houses and towers, graveyards, battlefield, swamp huts, giant bones, shipwrecks, shrines, camps |
 | Small finds | Animal tracks per biome, and things left beside the roads: broken wagons, cold camps, graves, milestones, broken walls. Sea stacks off the coast |
 | Light and weather | Longer dusk, readable nights, dawn mist, northern lights, rain splashes, wet ground, leaves, ash, snow and fireflies in the air, surf on the beaches. No rain indoors |
@@ -28,7 +28,7 @@ The land now has a furnished village, caves, ruins, farms, camps and wrecks, lin
 |---|---|
 | `compile_check` | 0 failures |
 | `test_world`, seeds 1, 7 and 42 | 0 failures. Same checks as before, on the new terrain and places |
-| `test_places`, seed 7 | 0 failures. Opens the front doors of all 18 closed village buildings and walks in, walks into the smithy, climbs three stairs, checks one place of each kind, walks into all three kinds of cave, crosses four bridges |
+| `test_places`, seed 7 | 0 failures. Presses E at the front doors of all 18 closed village buildings and walks in, walks into the smithy, climbs three stairs, checks one place of each kind, walks into all three kinds of cave, crosses four bridges |
 | `test_play` | 0 failures |
 | `bench_walk`: 2 minutes along three roads at sprint speed | Game logic takes 0.5 ms per frame (median), 1.4 ms at worst in 95 % of frames. 9 of 7,200 frames were above 8 ms, the longest 17 ms. Drawing is not included |
 | Screenshots | About 50, on a software renderer: every biome, village by day, dusk and night, interiors, most places, one bridge |
@@ -56,6 +56,7 @@ The land now has a furnished village, caves, ruins, farms, camps and wrecks, lin
 
 ### Mistakes found and fixed on the way
 
+- The doors first had no key on this branch. The test opened them by script and hid that. It now presses E.
 - Nearly every front door could not be walked through: a lip of 2 cm at the top of the hidden entrance ramp stopped the player. The same lip blocked stairs and bridges. `test_places` found it.
 - Caves first stood like domes on open ground. The terrain now rises around them.
 - One cave sat on a plateau that nobody could climb to.

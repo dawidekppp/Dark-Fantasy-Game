@@ -81,18 +81,31 @@ func _blockers() -> void:
 	Input.action_release("move_forward")
 
 
+## Presses the interact key and counts the doors that are open around the player.
+func _press_interact() -> int:
+	for pressed: bool in [true, false]:
+		var key := InputEventAction.new()
+		key.action = "interact"
+		key.pressed = pressed
+		Input.parse_input_event(key)
+		await _frames(2)
+	return get_tree().get_nodes_in_group("doors").filter(func(d: Door) -> bool: return d.is_open and d._middle().distance_to(world.player.global_position) < 3.2).size()
+
+
 func _village() -> void:
 	var p := world.player
 	for place in SettlementBuilder.places(world.data):
 		if place.kind in ["gate", "well", "market", "shop"] or place.id.begins_with("shed"):   # Sheds are open lean-tos without a door.
 			continue
 		await _go(place.door)
-		var opened := 0
-		for d: Door in get_tree().get_nodes_in_group("doors"):
-			if d._middle().distance_to(place.door) < 4.4 and not d.is_open:
-				_expect(d.interact_prompt(p) == "Open door", "%s: the door offers to open" % place.name) if opened == 0 else null
-				d.interact(p)
-				opened += 1
+		# Faces the house and presses the interact key, like a player would.
+		var look: Vector3 = place.inside - place.door
+		world.rig.yaw = atan2(-look.x, -look.z)
+		await _frames(4)
+		var opened := await _press_interact()
+		if opened == 0 and place.kind != "smithy":   # The granary door is at the top of its steps.
+			await _walk(place.inside, 1.5)
+			opened = await _press_interact()
 		await _frames(55)
 		var left := await _walk(place.inside, 5.0)
 		var room := Rooms.at(p.global_position + Vector3(0, 1, 0))

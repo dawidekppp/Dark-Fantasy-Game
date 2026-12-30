@@ -29,6 +29,7 @@ The result is one `.exe` with all game data inside. Check a build with `Hollowme
 | Shift / Alt | Sprint / walk |
 | Space | Jump, swim up |
 | Ctrl or C | Dive |
+| E | Open and close doors |
 | F | Lantern |
 | M | Map |
 | Mouse wheel | Camera distance |
