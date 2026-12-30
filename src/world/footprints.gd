@@ -23,6 +23,15 @@ static func add(xform: Transform3D, box: AABB, trim: float) -> void:
 	_lock.unlock()
 
 
+## Forgets what stood around p, so that grass comes back.
+static func drop(p: Vector3, r := 1.5) -> void:
+	_lock.lock()
+	for k: Vector2i in _list.keys():
+		if Vector2(k).distance_to(Vector2(p.x, p.z)) < r + 0.7:
+			_list.erase(k)
+	_lock.unlock()
+
+
 static func near(x: float, z: float, r: float) -> Array[PackedFloat32Array]:
 	var out: Array[PackedFloat32Array] = []
 	_lock.lock()

@@ -255,6 +255,10 @@ func _nearest_segment(ids: PackedInt32Array, x: float, z: float) -> Vector4:
 	return res
 
 
+func ground(p: Vector3) -> Vector3:
+	return Vector3(p.x, height_at(p.x, p.z), p.z)
+
+
 func normal_at(x: float, z: float, e := 1.0) -> Vector3:
 	return Vector3(height_at(x - e, z) - height_at(x + e, z), 2.0 * e, height_at(x, z - e) - height_at(x, z + e)).normalized()
 

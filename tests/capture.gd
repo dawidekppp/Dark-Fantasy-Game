@@ -41,6 +41,19 @@ func _ready() -> void:
 	get_tree().quit()
 
 
+## built=sawmill@20,-5,90+cottage_a@-20,3,45,0.5    x, z, degrees, progress
+func _raise(e: String) -> void:
+	var prop := world.gameplay.property
+	var n := e.get_slice("@", 1).split_floats(",")
+	var why := prop.blocked(e.get_slice("@", 0), Vector2(n[0], n[1]), deg_to_rad(n[2]))
+	if why != "":
+		print("cannot place ", e, ": ", why)
+	var s := prop._add(e.get_slice("@", 0), prop._next, Vector2(n[0], n[1]), deg_to_rad(n[2]), n[3] if n.size() > 3 else 1.0)
+	prop._next += 1
+	prop._clear_ground(s)
+	prop._take_up(s)
+
+
 func _shoot(s: Dictionary, out: String) -> void:
 	var w := world.data
 	var p := _find(s.get("at", "settlement"), w)
@@ -110,7 +123,14 @@ func _shoot(s: Dictionary, out: String) -> void:
 		for k: String in ["wolf", "boar", "deer", "raven", "hollow"]:
 			world.gameplay.seen_beasts[k] = true
 	for id: String in String(s.get("built", "")).split("+", false):
-		world.gameplay.projects.finish(id)
+		_raise(id)
+	if s.has("tier"):
+		world.gameplay.book.tier = int(s.tier)
+		world.gameplay.shop.rebuild()
+	if s.has("built"):
+		world.gameplay.property.changed.emit()
+		await get_tree().create_timer(0.6).timeout
+		await world.wait_until_settled()
 	for i in int(s.get("wait", "30")):
 		if s.has("walk"):
 			Input.action_press("move_forward")
@@ -191,7 +211,7 @@ func _find(at: String, w: WorldData) -> Vector2:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	if at == "settlement":
-		var q := SettlementBuilder.spawn_point(w)
+		var q := HomeYard.spawn_point(w)
 		return Vector2(q.x, q.z)
 	if at.begins_with("shop:"):
 		var l := at.trim_prefix("shop:").split_floats(",")

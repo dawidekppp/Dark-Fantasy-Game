@@ -11,19 +11,17 @@ const STEP := 5.0
 
 var game: Gameplay
 var works: Dictionary[String, Workplace] = {}
-var people: Dictionary[int, Worker] = {}     ## Everybody who could be hired, by resident number.
+var people: Dictionary[int, Worker] = {}     ## Everybody who works here or asks for work today, by number.
+var applicants: Array[int] = []
 var duties := WorkDuties.new()
 var haulage := Haulage.new()
-var _abs := -1.0
+var _met := 0                                ## Numbers given out so far.
 
 
 func setup(g: Gameplay) -> void:
 	game = g
 	for k: String in WorksData.works():
 		works[k] = Workplace.create(g, k)
-	for i in Townsfolk.JOBS.size():
-		if Townsfolk.JOBS[i] != "innkeeper":
-			people[i] = Worker.create(g.world.data.world_seed, i, Townsfolk.JOBS[i])
 	duties.setup(self)
 	haulage.setup(self)
 
@@ -40,8 +38,36 @@ func crew_of(place: String) -> Array[Worker]:
 	return staff().filter(func(w: Worker) -> bool: return w.place == place)
 
 
+## Nobody stays without a bed, and an unknown shop does not draw many.
 func staff_limit() -> int:
-	return STAFF_MAX[game.book.rank()]
+	return mini(STAFF_MAX[game.book.rank()], game.property.beds())
+
+
+## Somebody who heard of the place and asks for work.
+func meet(job := "") -> Worker:
+	var w := Worker.create(game.world.data.world_seed, _met, job if job != "" else Townsfolk.JOBS[hash([game.world.data.world_seed, _met]) % Townsfolk.JOBS.size()])
+	people[_met] = w
+	applicants.append(_met)
+	_met += 1
+	return w
+
+
+func _new_applicants() -> void:
+	for id in applicants:
+		if people.has(id) and not people[id].hired():
+			if people[id].resident:
+				people[id].resident.plan = ""
+				if people[id].resident.body == null:
+					game.world.townsfolk.residents.erase(people[id].resident)
+				else:
+					continue   # Still on their way out.
+			people.erase(id)
+	applicants = applicants.filter(func(i: int) -> bool: return people.has(i) and not people[i].hired())
+	var room := staff_limit() - staff().size()
+	for i in mini(room, 1 + game.book.rank() / 2) - applicants.size():
+		meet()
+	if not applicants.is_empty():
+		game.world.hud.toast("Somebody is on the way to ask you for work. They will wait by the notice board.")
 
 
 func wages() -> int:
@@ -63,9 +89,9 @@ static func place_of(trade: String) -> String:
 func hire_problem(w: Worker, trade: String) -> String:
 	var place := place_of(trade)
 	if staff().size() >= staff_limit():
-		return "Your name draws %d people at most" % staff_limit()
+		return "No free bed. Build a cottage" if game.property.beds() <= staff().size() else "Your name draws %d people at most" % staff_limit()
 	if place != "" and not works[place].owned:
-		return "You do not have the %s" % String(works[place].def.title).to_lower()
+		return "Needs the %s" % String(works[place].def.title).to_lower()
 	if place != "" and crew_of(place).size() >= works[place].crew_size():
 		return "The %s is fully staffed" % String(works[place].def.title).to_lower()
 	if game.book.money < w.wage(trade):
@@ -81,6 +107,8 @@ func hire(w: Worker, trade: String) -> bool:
 	w.hired_on = game.world.env.day
 	w.owed = 0
 	w.act = {}
+	applicants.erase(w.id)
+	game.count("hired")
 	game.book.spend(w.wage())
 	game.book.note("%s works for you now as a %s." % [w.name, String(WorksData.trades()[trade].title).to_lower()])
 	_reroute(w)
@@ -96,6 +124,7 @@ func dismiss(w: Worker) -> void:
 	w.trade = ""
 	w.place = ""
 	w.act = {}
+	applicants.append(w.id)   # They leave in the evening unless you change your mind.
 	_reroute(w)
 	changed.emit()
 
@@ -167,6 +196,7 @@ func morning(day: int) -> void:
 			game.book.note("%s got no wages today." % w.name)
 	if paid > 0:
 		game.book.note("Wages and upkeep: %d coins." % paid)
+	_new_applicants()
 	changed.emit()
 
 
@@ -194,14 +224,16 @@ func staff_at(p: Vector3, reach := 1.7) -> bool:
 
 
 func to_dict() -> Dictionary:
-	var d := {works = {}, staff = [], skills = {}}
+	var d := {works = {}, staff = [], asking = [], met = _met}
 	for k: String in works:
 		d.works[k] = works[k].to_dict()
 	for w: Worker in people.values():
 		if w.hired():
-			d.staff.append(w.to_dict())
-		elif w.pieces > 0:
-			d.skills[str(w.id)] = w.skills.duplicate()
+			var e := w.to_dict()
+			e.job = w.job
+			d.staff.append(e)
+		elif w.id in applicants:
+			d.asking.append({id = w.id, job = w.job, skills = w.skills.duplicate()})
 	d.shelves = duties.shelves_to_dict()
 	return d
 
@@ -210,12 +242,13 @@ func from_dict(d: Dictionary) -> void:
 	for k: String in d.get("works", {}):
 		if works.has(k):
 			works[k].from_dict(d.works[k])
-	for e: Dictionary in d.get("staff", []):
-		if people.has(int(e.id)):
-			people[int(e.id)].from_dict(e)
-	for k: String in d.get("skills", {}):
-		if people.has(int(k)):
-			for t: String in d.skills[k]:
-				people[int(k)].skills[t] = d.skills[k][t]
+	_met = int(d.get("met", 0))
+	for list: String in ["staff", "asking"]:
+		for e: Dictionary in d.get(list, []):
+			var w := Worker.create(game.world.data.world_seed, int(e.id), e.get("job", "idler"))
+			w.from_dict(e)
+			people[w.id] = w
+			if list == "asking":
+				applicants.append(w.id)
 	duties.shelves_from_dict(d.get("shelves", {}))
 	changed.emit()

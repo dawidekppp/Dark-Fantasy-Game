@@ -64,7 +64,8 @@ func leave() -> void:
 	for n: Node3D in [_tool, _piece, _glow]:
 		if n:
 			n.queue_free()
-	game.sites.saw.position.y = game.sites.point("sawmill", Vector3(0.6, 0.42, -0.1)).y
+	if game.sites.saw:
+		game.sites.saw.position.y = game.sites.point("sawmill", Vector3(0.6, 0.42, -0.1)).y
 	super()
 
 

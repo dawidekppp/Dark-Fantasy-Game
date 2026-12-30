@@ -1,30 +1,26 @@
 class_name Townsfolk
 extends Node3D
-## The people of Hollowmere: who lives where, what they do through the day, visitors on the road, and what
-## happens when a beast walks in. Everything follows from the world seed and the clock, so nothing needs saving.
+## Everybody on and around the player's land: travellers on the road, customers on their way to the door, people who ask
+## for work, and those who work and live here. At the beginning that is hardly anybody.
 
-const JOBS := ["smith", "farmer", "porter", "trader", "innkeeper", "carpenter", "water", "idler", "farmer", "porter", "trader", "idler", "carpenter", "farmer", "water", "idler"]
-const JOB_PLACE := {smith = "smithy", farmer = "farm", porter = "warehouse", trader = "market", innkeeper = "tavern", carpenter = "workshop", guard = "gate", water = "well"}
-const JOB_POSE := {smith = "hammer", farmer = "fork", trader = "idle", innkeeper = "sweep", carpenter = "hammer", guard = "guard", water = "idle", porter = "idle", idler = "idle"}
-const JOB_PROP := {smith = "hammer", farmer = "fork", innkeeper = "broom", carpenter = "hammer", guard = "spear"}
-const TOOLS: Array[String] = ["hammer", "fork", "broom", "knife", "ladle"]   ## Everybody but the guards can be hired, so everybody can hold these.
 const ACTIVE := 190.0
-const MAX_VISITORS := 3
+const FAR := 165.0                  ## Travellers appear and vanish this far along the road.
+const MOST := 7
+const TOOLS: Array[String] = ["hammer", "fork", "broom", "knife", "ladle"]
+const JOBS: Array[String] = ["farmer", "porter", "idler", "carpenter", "water", "trader", "smith", "farmer", "porter", "idler"]
 
 var world: World
 var data: WorldData
 var nav := TownNav.new()
 var residents: Array[Resident] = []
-var places: Array[Dictionary] = []
+var travellers: Array[Traveller] = []
 var active := false
 var danger: Creature
 
-var _root: Node3D
-var _building := false
-var _queue: Array[Resident] = []
 var _tick := 0.0
-var _next_visitor := 40.0
-var _visitor_id := 1000
+var _next := 35.0
+var _rebake := -1.0
+var _baking := false
 var _doors: Array[Node3D] = []
 var _clock := 0.0
 
@@ -32,6 +28,18 @@ var _clock := 0.0
 func setup(w: World) -> void:
 	world = w
 	data = w.data
+	w.gameplay.property.changed.connect(func() -> void: _rebake = 1.2)
+
+
+func _exit_tree() -> void:
+	for r in residents:   # Resident and worker know each other; let go so both can be freed.
+		r.worker.resident = null
+		r.worker = null
+	nav.free_map()
+
+
+func around() -> int:
+	return travellers.size() + residents.size()
 
 
 func _process(delta: float) -> void:
@@ -44,171 +52,314 @@ func _process(delta: float) -> void:
 		_set_active(near)
 	if not active:
 		return
-	if not _queue.is_empty():   # One new person per frame keeps the frame time even.
-		_embody(_queue.pop_front())
+	if _rebake > 0.0:
+		_rebake -= delta
+		if _rebake <= 0.0 and not _baking:
+			_bake()
 	_tick -= delta
 	if _tick <= 0.0:
 		_tick = 0.25
-		_update(0.25)
+		_watch_for_beasts()
+		_road(0.25)
+		if nav.baked:
+			_people()
 
-
-# ---------------------------------------------------------------- coming and going
 
 func _set_active(on: bool) -> void:
 	if on:
-		_root = _find_root()
-		if _root == null or _building or not world.places.is_settled():
+		if not world.places.is_settled() or not world.gameplay.property.is_settled():
 			return
 		active = true
-		if not nav.map.is_valid():
-			_building = true
-			_find_places()
-			nav.bake(data, _root, [world.gameplay.shop, world.gameplay.property] as Array[Node3D])
-			await nav.ready_to_walk
-			for i in 3:   # The walk mesh becomes usable after the next physics steps.
-				await get_tree().physics_frame
-			_building = false
-			_settle()
-		_doors.clear()
-		for n in get_tree().get_nodes_in_group("interactable"):
-			if n is Node3D and n.has_method("open_for") and _root.is_ancestor_of(n):
-				_doors.append(n)
-		_queue = residents.filter(func(r: Resident) -> bool: return r.body == null)
-	else:
-		active = false
-		_queue.clear()
-		for r in residents:
-			if r.body:
-				r.body.queue_free()
-				r.body = null
-		residents = residents.filter(func(r: Resident) -> bool: return r.job != "visitor")
-
-
-func _exit_tree() -> void:
-	for r in residents:   # Resident and worker know each other; let go so both can be freed.
-		if r.worker:
-			r.worker.resident = null
-			r.worker = null
-	nav.free_map()
-
-
-func _find_root() -> Node3D:
-	for poi in data.pois:
-		if poi.type == "settlement" and world.places._live.has(poi.id):
-			return world.places._live[poi.id]
-	return null
-
-
-## Uses the settlement's own list of places when it offers one, otherwise the simple first layout.
-func _find_places() -> void:
-	var builder: GDScript = load("res://src/world/settlement_builder.gd")
-	for m in builder.get_script_method_list():
-		if m.name == "places":
-			places.assign(builder.call("places", data))
-	if places.is_empty():
-		for l: Array in [["house", 19, -8], ["house", 20, 9], ["house", 5, 21], ["house", -13, 18], ["house", -22, 1], ["well", 0, 0], ["shop", 0, -19], ["market", 9.5, -13.5], ["tavern", -13, -13]]:
-			var v := Vector2(l[1], l[2]).rotated(-data.settlement_rot)
-			var yaw := data.settlement_rot + (0.0 if l[0] == "shop" else atan2(-l[1], -l[2]))
-			var pos := _ground(Vector3(data.settlement.x + v.x, 0, data.settlement.z + v.y))
-			var out := Vector3(sin(yaw), 0, cos(yaw)) * (4.6 if l[0] in ["house", "shop"] else 1.8)
-			places.append({id = "%s%d" % [l[0], places.size()], kind = l[0], name = String(l[0]).capitalize(), pos = pos, door = _ground(pos + out), yaw = yaw})
-
-
-func _of_kind(kind: String) -> Array[Dictionary]:
-	return places.filter(func(p: Dictionary) -> bool: return p.kind == kind)
-
-
-## Gives every resident a home and a job. Runs once.
-func _settle() -> void:
-	var homes := _of_kind("house")
-	if homes.is_empty():
-		homes = places
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([data.world_seed, "town"])
-	var gates := maxi(_of_kind("gate").size(), 1)
-	var jobs: Array = JOBS.duplicate()
-	for i in clampi(gates * 2, 2, 6):
-		jobs.append("guard")
-	for i in jobs.size():
-		var r := Resident.new()
-		r.worker = world.gameplay.production.people.get(i)
-		if r.worker:
-			r.worker.resident = r
-		r.id = i
-		r.job = jobs[i]
-		r.role = role_of(r.job)
-		r.home = homes[i % homes.size()]
-		var fitting := _of_kind(JOB_PLACE.get(r.job, "well"))
-		if r.job == "carpenter":
-			var shops := fitting.filter(func(p: Dictionary) -> bool: return String(p.id).begins_with("workshop"))
-			fitting = shops if not shops.is_empty() else fitting
-		if fitting.is_empty():
-			fitting = _of_kind("market") + _of_kind("well")
-		r.work = fitting[(i / 2 if r.job == "guard" else i) % fitting.size()] if not fitting.is_empty() else r.home
-		r.shift = rng.randf_range(-0.45, 0.45)
-		r.errand = rng.randf_range(20.0, 90.0)
-		residents.append(r)
-
-
-static func role_of(job: String) -> StringName:
-	return {smith = &"worker", farmer = &"villager", porter = &"worker", trader = &"merchant", carpenter = &"worker", guard = &"guard"}.get(job, &"villager")
-
-
-func _hired(r: Resident) -> bool:
-	return r.worker != null and r.worker.hired()
-
-
-## Creates the body and puts it straight where the hour says the person should be.
-func _embody(r: Resident) -> void:
-	if r.body or not active:
+		if not nav.baked and not _baking:
+			_bake()
 		return
-	var props: Array[String] = []
-	if JOB_PROP.has(r.job):
-		props.append(JOB_PROP[r.job])
-	if r.job == "guard":
-		props.append("sword")
-	elif r.job != "visitor":
-		props = TOOLS.duplicate()
-	r.body = Villager.create(hash([data.world_seed, r.id, "person"]), r.role, props)
-	r.body.data = data
-	r.body.nav_map = nav.map
-	r.body.on_talk = _talk.bind(r)
-	if r.worker:
-		r.body.on_deal = func(_p: Player) -> void: world.gameplay.ui.open_hire(r.worker)
-		r.body.deal_text = func() -> String: return "Talk about the work" if r.worker.hired() else "Offer work"
-	add_child(r.body)
-	if r.job == "visitor":
-		r.body.place(_road_end(r.id), 0.0)
-		_choose(r, "visit")
-		return
-	_choose(r, r.wanted_plan(world.env.hour, _wet()), true)
+	active = false
+	for r in residents:
+		if r.body:
+			r.body.queue_free()
+			r.body = null
+	for t in travellers:
+		if t.step != Traveller.Step.IN_SHOP and is_instance_valid(t.body):
+			t.body.queue_free()
+	travellers = travellers.filter(func(t: Traveller) -> bool: return t.step == Traveller.Step.IN_SHOP)
 
 
-# ---------------------------------------------------------------- routine
-
-func _wet() -> bool:
-	return world.env.state.rain > 0.35
+## The walkable ground changes whenever something is built.
+func _bake() -> void:
+	_baking = true
+	nav.bake(data, world.places, [world.gameplay.shop, world.gameplay.property] as Array[Node3D])
+	await nav.ready_to_walk
+	for i in 3:   # The walk mesh becomes usable after the next physics steps.
+		await get_tree().physics_frame
+	_baking = false
+	_doors.clear()
+	for n in get_tree().get_nodes_in_group("doors"):
+		if n is Node3D and n.has_method("open_for"):
+			_doors.append(n)
 
 
 func _ground(p: Vector3) -> Vector3:
 	return Vector3(p.x, data.height_at(p.x, p.z), p.z)
 
 
-func _front(place: Dictionary, distance := 1.6, side := 0.0) -> Vector3:
-	var f := Vector3(sin(place.yaw), 0, cos(place.yaw))
-	var base: Vector3 = place.get("door", place.pos)
-	return nav.snap(_ground(base + f * distance + f.cross(Vector3.UP) * side))
+# ---------------------------------------------------------------- the road
+
+func _road_point(x: float) -> Vector3:
+	return _ground(Vector3(x, 0, HomeGenerator.road_z(x, data.world_seed)))
+
+
+func _road_way(from_x: float, to_x: float) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var n := maxi(ceili(absf(to_x - from_x) / 12.0), 1)
+	for i in range(1, n + 1):
+		out.append(_road_point(lerpf(from_x, to_x, float(i) / n)))
+	return out
+
+
+## Real seconds between two people who only pass by.
+func _pause() -> float:
+	var g := world.gameplay
+	var t := 170.0 / (1.0 + g.book.rank() * 0.4 + g.property.charm() * 1.2 + (0.5 if g.property.has("guests") else 0.0))
+	return t * randf_range(0.6, 1.5) * (1.6 if world.env.state.rain > 0.35 else 1.0)
+
+
+func _road(dt: float) -> void:
+	_next -= dt
+	if _next <= 0.0:
+		_next = _pause()
+		var h := world.env.hour
+		if h > 6.5 and h < 20.5 and danger == null and travellers.size() < MOST:
+			var roll := randf()
+			send("pass" if roll < 0.4 else ("look" if roll < 0.7 else "ask"))
+	for t: Traveller in travellers.duplicate():
+		_travel(t, dt)
+
+
+## Puts a new person on the road. CustomerFlow asks for aim "buy".
+func send(aim: String, type := "", from := FAR) -> Traveller:
+	var flow := world.gameplay.shop.customers
+	var t := Traveller.new()
+	t.aim = aim
+	t.type = type if type != "" else CustomerTypes.pick(flow.rng, flow.fame())
+	t.side = 1.0 if randf() < 0.5 else -1.0
+	t.body = Villager.create(randi(), StringName(CustomerTypes.all()[t.type].role))
+	t.body.data = data
+	t.body.on_talk = _talk_traveller.bind(t)
+	add_child(t.body)
+	t.body.place(_road_point(t.side * from), -t.side * PI * 0.5)
+	if aim == "ask":
+		var wish: Array[StringName] = [&"bread", &"meat_stew", &"candle", &"rope", &"bandage", &"mushroom_soup", &"firewood", &"herbal_tea", &"apple", &"salve"]
+		t.item = wish[randi() % wish.size()]
+	match aim:
+		"pass":
+			t.way = _road_way(t.side * from, -t.side * FAR)
+		"look", "ask":
+			t.way = _road_way(t.side * from, t.side * randf_range(1.0, 7.0))
+		"buy":
+			t.way = _road_way(t.side * from, 0.4)
+			t.way.append_array(_to_door())
+	travellers.append(t)
+	_walk_on(t)
+	return t
+
+
+## From the road up the path to the point where Customer takes over.
+func _to_door() -> Array[Vector3]:
+	return [_ground(Vector3(-0.4, 0, 4.0)), _ground(world.gameplay.shop.to_global(Vector3(0.1, 0, 8.2)))]
+
+
+func _walk_on(t: Traveller) -> bool:
+	if t.way.is_empty():
+		return false
+	t.body.walk_to(t.way.pop_front())
+	return true
+
+
+func _travel(t: Traveller, dt: float) -> void:
+	if not is_instance_valid(t.body):
+		travellers.erase(t)
+		return
+	if t.step == Traveller.Step.IN_SHOP or t.body.busy:
+		return
+	t.body.speed_scale = 2.4 if danger else 1.0
+	if t.step == Traveller.Step.LOOK:
+		t.wait -= dt
+		if danger or t.wait <= 0.0:
+			if t.aim != "pass" and danger == null and _tempted(t):
+				_send_in(t)
+			else:
+				_leave(t)
+		return
+	if t.body.walking or _walk_on(t):
+		return
+	if t.step == Traveller.Step.AWAY or t.aim == "pass":
+		t.body.queue_free()
+		travellers.erase(t)
+	elif t.aim == "buy":
+		_enter(t)
+	else:
+		t.step = Traveller.Step.LOOK
+		t.wait = randf_range(8.0, 16.0) if t.aim == "look" else 45.0
+		t.body.face(world.gameplay.shop.global_position)
+		t.body.play_gesture(&"think")
+
+
+func _leave(t: Traveller) -> void:
+	t.step = Traveller.Step.AWAY
+	t.body.end_gesture()
+	var x := t.body.global_position.x
+	t.way = []
+	if t.body.global_position.z < 3.0:
+		t.way = [_ground(Vector3(-0.4, 0, 4.0)), _road_point(0.4)]
+		x = 0.4
+	t.way.append_array(_road_way(x, -t.side * FAR))
+	_walk_on(t)
+
+
+## Somebody who looks at an open shop with something on its shelves may well come in.
+func _tempted(t: Traveller) -> bool:
+	var g := world.gameplay
+	if not g.shop.customers.has_room():
+		return false
+	if t.item != &"" and g.shop.stocks(t.item):
+		return true
+	return g.shop.stock_kinds() > 0 and randf() < 0.15 + 0.35 * g.property.charm() + 0.08 * g.book.rank()
+
+
+func _send_in(t: Traveller) -> void:
+	t.aim = "buy"
+	t.step = Traveller.Step.ROAD
+	t.body.end_gesture()
+	t.way = _road_way(t.body.global_position.x, 0.4)
+	t.way.append_array(_to_door())
+	_walk_on(t)
+
+
+func _enter(t: Traveller) -> void:
+	var flow := world.gameplay.shop.customers
+	if not flow.has_room():
+		t.body.play_gesture(&"think")
+		_leave(t)
+		return
+	t.step = Traveller.Step.IN_SHOP
+	flow.receive(t.body, t.type, func() -> void: _leave(t))
+
+
+func _talk_traveller(player: Player, t: Traveller) -> void:
+	if t.step in [Traveller.Step.IN_SHOP] or t.body.busy:
+		return
+	var g := world.gameplay
+	var b := t.body
+	b.busy = true
+	b.stop()
+	b.face(player.global_position)
+	b.play_gesture("talk")
+	var open := g.shop.customers.has_room() and g.shop.stock_kinds() > 0
+	var come := false
+	var text := TownTalk.traveller(world.env, danger != null)
+	if danger == null and not t.spoken:
+		if t.item != &"":
+			var what := Items.of(t.item).title.to_lower()
+			if g.shop.stocks(t.item) and open:
+				text = "You have %s? Then I will come in." % what
+				come = true
+			else:
+				text = "Do you sell %s here? No? A pity. I would pay well for it." % what
+				g.book.demand[t.item] = minf(g.book.demand.get(t.item, 1.0) + 0.18, 1.6)
+				g.ui.notice("People ask for %s" % what, t.item)
+		elif open and t.aim != "buy" and t.step != Traveller.Step.AWAY and randf() < 0.55 + 0.1 * g.book.rank():
+			text = "A shop, out here? I will have a look."
+			come = true
+		elif g.chart.asked_on != world.env.day and randf() < 0.4:
+			var news := g.chart.rumour(Vector2(data.settlement.x, data.settlement.z), 1 if g.property.has("guests") else 0)
+			if news != "":
+				g.chart.asked_on = world.env.day
+				text = news
+	t.spoken = true
+	world.hud.toast("%s: %s" % [b.person_name, text])
+	await get_tree().create_timer(2.8, false).timeout
+	if not is_instance_valid(b):
+		return
+	b.busy = false
+	b.end_gesture()
+	if come:
+		_send_in(t)
+	elif t.step == Traveller.Step.LOOK:
+		_leave(t)
+	else:
+		t.way.push_front(_ground(b.global_position + Vector3(0.1, 0, 0)))
+
+
+# ---------------------------------------------------------------- people of the property
+
+## Matches the bodies with the people Production knows: hired ones and today's applicants.
+func _people() -> void:
+	var prod := world.gameplay.production
+	for w: Worker in prod.people.values():
+		if w.resident == null and (w.hired() or (world.env.hour > 7.5 and world.env.hour < 16.5)):
+			var r := Resident.new()
+			r.id = w.id
+			r.job = w.job
+			r.role = role_of(w.job)
+			r.worker = w
+			w.resident = r
+			residents.append(r)
+	_homes()
+	for r: Resident in residents.duplicate():
+		if r.body == null:
+			_embody(r)
+			return   # One new person at a time keeps the frame time even.
+	for r: Resident in residents.duplicate():
+		_live(r)
+
+
+## Beds are given out in the order people were hired.
+func _homes() -> void:
+	var beds: Array[Dictionary] = []
+	for s in world.gameplay.property.all:
+		if s.is_finished() and s.def.has("beds"):
+			var e: Array = SettlementBuilder.ENTRANCES[s.def.model]
+			for i in int(s.def.beds):
+				var a := i * 2.4
+				beds.append({inside = s.global_transform * Vector3(e[2] + cos(a) * 0.8, 0.3, e[3] + sin(a) * 0.6), yaw = a})
+	if world.gameplay.book.tier == 2:
+		for i in 2:
+			beds.append({inside = world.gameplay.shop.to_global(Vector3(-1.0 + i * 2.0, Shop.UPPER, -2.2)), yaw = i * 2.0})
+	var n := 0
+	for r in residents:
+		if r.worker.hired():
+			r.home = beds[n % beds.size()] if not beds.is_empty() else {}
+			n += 1
+
+
+static func role_of(job: String) -> StringName:
+	return {smith = &"worker", farmer = &"villager", porter = &"worker", trader = &"merchant", carpenter = &"worker"}.get(job, &"villager")
+
+
+func _embody(r: Resident) -> void:
+	r.body = Villager.create(hash([data.world_seed, r.id, "person"]), r.role, TOOLS.duplicate())
+	r.body.data = data
+	r.body.nav_map = nav.map
+	r.body.on_talk = _talk.bind(r)
+	r.body.on_deal = func(_p: Player) -> void: world.gameplay.ui.open_hire(r.worker)
+	r.body.deal_text = func() -> String: return "Talk about the work" if r.worker.hired() else "Offer work"
+	add_child(r.body)
+	var plan := r.wanted_plan(world.env.hour)
+	if r.worker.hired() or world.env.hour > 9.0:
+		_choose(r, plan, true)
+	else:
+		r.body.place(_road_point(70.0 if r.id % 2 == 0 else -70.0), 0.0)
+		_choose(r, plan)
 
 
 func _choose(r: Resident, plan: String, at_once := false) -> void:
 	r.plan = plan
 	r.arrived = false
-	r.carrying_back = false
 	r.spot = _spot(r, plan)
 	r.body.carry(r.spot.get("carry", ""))
 	r.body.visible = true
 	r.body.pose = "idle"
-	r.body.hold("spear" if r.job == "guard" else "")
+	r.body.hold("")
 	if at_once:
 		r.body.place(r.spot.pos, r.spot.yaw)
 		_settle_down(r)
@@ -216,60 +367,37 @@ func _choose(r: Resident, plan: String, at_once := false) -> void:
 		r.body.walk_to(r.spot.pos)
 
 
-## Where someone stands for a plan. Slots around shared places depend on the id, so people do not overlap.
+func _yard(x: float, z: float) -> Vector3:
+	return nav.snap(HomeYard.to_world(data, Vector2(x, z)))
+
+
 func _spot(r: Resident, plan: String) -> Dictionary:
-	var side := float(r.id % 5) - 2.0
-	if plan == "work" and _hired(r):
-		var s := world.gameplay.production.post_of(r.worker)
-		s.pos = nav.snap(s.pos)
-		return s
+	var prop := world.gameplay.property
+	var a := r.id * 2.4
 	match plan:
-		"sleep":
-			if r.home.has("inside"):
-				var a := r.id * 2.4
-				return {pos = nav.snap(r.home.inside + Vector3(cos(a), 0, sin(a)) * 0.9), yaw = a, pose = "idle", hidden = false}
-			return {pos = _front(r.home, 0.3), yaw = r.home.yaw + PI, pose = "idle", hidden = true}
 		"work":
-			var pose: String = JOB_POSE.get(r.job, "idle")
-			if r.job == "guard":
-				return {pos = _front(r.work, 0.8, 2.6 if r.id % 4 < 2 else -2.6), yaw = r.work.yaw, pose = pose, hidden = false}
-			if r.job == "farmer":
-				return {pos = _front(r.work, 4.0 + r.id % 3, side * 1.8), yaw = r.id * 1.9, pose = pose, hidden = false}
-			if r.job in ["innkeeper", "smith", "carpenter"] and r.work.has("inside"):
-				return {pos = nav.snap(r.work.inside + Vector3(cos(r.work.yaw), 0, -sin(r.work.yaw)) * 0.8 * (r.id % 2)), yaw = r.work.yaw + (0.0 if r.job == "innkeeper" else PI), pose = pose, hidden = false}
-			return {pos = _front(r.work, 1.5, side * 0.9), yaw = r.work.yaw + PI * (1.0 if pose == "hammer" else 0.0), pose = pose, hidden = false}
-		"meal", "shelter":
-			var inns := _of_kind("tavern")
-			var inn: Dictionary = inns[0] if not inns.is_empty() else r.home
-			if inn.has("inside"):
-				var a := r.id * 2.4
-				return {pos = nav.snap(inn.inside + Vector3(cos(a), 0, sin(a)) * (1.2 + 0.35 * (r.id % 4))), yaw = a + PI, pose = "talk" if r.id % 3 == 0 else "idle", hidden = false}
-			if plan == "shelter":
-				return _spot(r, "sleep")
-			return {pos = _front(inn, 1.2 + (r.id % 2), side * 1.1), yaw = inn.yaw + PI, pose = "idle", hidden = false}
-		"visit":
-			var stops := _of_kind("market") + _of_kind("tavern") + _of_kind("shop") + _of_kind("well")
-			var s: Dictionary = stops[(r.id + r.line) % stops.size()]
-			return {pos = _front(s, 2.2, side * 0.8), yaw = s.yaw + PI, pose = "idle", hidden = false}
+			var s := world.gameplay.production.post_of(r.worker)
+			s.pos = nav.snap(s.pos)
+			return s
+		"sleep":
+			if not r.home.is_empty():
+				return {pos = nav.snap(r.home.inside), yaw = r.home.yaw, pose = "idle", hidden = false}
+		"seek":
+			return {pos = _yard(HomeYard.BOARD.x + 1.0 + (r.id % 3) * 1.1, HomeYard.BOARD.y - 1.8), yaw = PI + 0.3, pose = "idle", hidden = false}
 		"leave":
-			return {pos = _road_end(r.id), yaw = 0.0, pose = "idle", hidden = true}
-	# Social: pairs meet around the well and the market and face each other.
-	var pair := r.id / 2
-	var spots := _of_kind("well") + _of_kind("market")
-	var c: Dictionary = spots[pair % spots.size()] if not spots.is_empty() else r.home
-	var ang := pair * 1.7 + data.settlement_rot
-	var mid: Vector3 = c.pos + Vector3(cos(ang), 0, sin(ang)) * (4.2 + pair % 3)
-	var face := ang + (PI if r.id % 2 == 0 else 0.0)
-	var pos := mid - Vector3(sin(face), 0, cos(face)) * 0.62
-	return {pos = nav.snap(_ground(pos)), yaw = face, pose = "talk" if r.id % 2 == int(_clock / 9.0) % 2 else "idle", hidden = false}
-
-
-func _road_end(n: int) -> Vector3:
-	var gates := _of_kind("gate")
-	if not gates.is_empty():
-		return _front(gates[n % gates.size()], 22.0)
-	var a := data.settlement_rot + (PI * 0.5 if n % 2 == 0 else -PI * 0.5)
-	return nav.snap(_ground(data.settlement + Vector3(sin(a), 0, cos(a)) * 52.0))
+			return {pos = nav.snap(_road_point(76.0 if r.id % 2 == 0 else -76.0)), yaw = 0.0, pose = "idle", hidden = true}
+		"meal":
+			var inn := prop.find("tavern")
+			if inn:
+				return {pos = nav.snap(inn.global_transform * Vector3(0.2 + cos(a) * 1.6, 0.4, 3.0 + sin(a) * 1.2)), yaw = a + PI, pose = "idle", hidden = false}
+	# Evenings and meals: around a fire if there is one, otherwise by the well.
+	var c := HomeYard.to_world(data, HomeYard.WELL)
+	var pit := prop.find("campfire")
+	if pit:
+		c = pit.global_position
+	elif world.gameplay.shop.kitchen.stage == "camp":
+		c = world.gameplay.shop.kitchen.stations.fire.global_position
+	return {pos = nav.snap(_ground(c + Vector3(cos(a), 0, sin(a)) * 2.1)), yaw = atan2(-cos(a), -sin(a)), pose = "idle", hidden = false}
 
 
 func _settle_down(r: Resident) -> void:
@@ -277,47 +405,47 @@ func _settle_down(r: Resident) -> void:
 	r.body.face_yaw(r.spot.yaw)
 	r.body.pose = r.spot.pose
 	r.body.visible = not r.spot.hidden
-	if r.plan == "work" and _hired(r):
-		r.body.hold(r.spot.tool)
-	elif r.plan == "work" and JOB_PROP.has(r.job):
-		r.body.hold(JOB_PROP[r.job])
+	r.body.hold(r.spot.get("tool", ""))
 
 
-func _update(dt: float) -> void:
-	_watch_for_beasts()
-	_visitors(dt)
-	var wet := _wet()
-	var gone: Array[Resident] = []
-	for r in residents:
-		if r.body == null or r.body.busy:
-			continue
-		if r.foe or (danger and r.job != "guard"):
-			_face_danger(r, dt)
-			continue
-		if r.job == "visitor":
-			r.leaves_at -= dt
-		var plan := r.wanted_plan(world.env.hour, wet)
-		if plan != r.plan:
-			_choose(r, plan)
-		if r.plan == "work" and _hired(r):
-			_follow_orders(r)
-		if not r.arrived:
-			if not r.body.walking:
-				if r.plan == "leave":
-					gone.append(r)
-				elif r.body.global_position.distance_to(r.spot.pos) < 3.2:
-					_settle_down(r)
-				else:
-					r.body.walk_to(r.spot.pos)
-			else:
-				_open_doors(r.body)
-			continue
-		if r.plan in ["social", "meal"] and r.spot.pose != "hammer":   # Conversation partners take turns.
-			r.body.pose = "talk" if (r.id + int(_clock / 7.0 + r.id * 0.5)) % 2 == 0 else "idle"
-		_errands(r, dt)
-	for r in gone:
-		r.body.queue_free()
-		residents.erase(r)
+func _live(r: Resident) -> void:
+	if r.body.busy:
+		return
+	if danger:
+		if r.plan != "hide":
+			_choose(r, "sleep")
+			r.plan = "hide"
+			r.body.speed_scale = 2.6
+		elif not r.arrived and not r.body.walking:
+			r.body.speed_scale = 1.0
+			_settle_down(r)
+			r.body.pose = "cower"
+		_open_doors(r.body)
+		return
+	r.body.speed_scale = 1.0
+	var plan := r.wanted_plan(world.env.hour)
+	if plan != r.plan:
+		_choose(r, plan)
+	if r.plan == "work":
+		_follow_orders(r)
+	if r.arrived:
+		if r.plan == "leave":
+			_farewell(r)
+		elif r.plan in ["social", "meal"]:   # Whoever sits together takes turns talking.
+			r.body.pose = "talk" if residents.size() > 1 and (r.id + int(_clock / 7.0 + r.id * 0.5)) % 2 == 0 else "idle"
+		return
+	if r.body.walking:
+		_open_doors(r.body)
+	elif r.body.global_position.distance_to(r.spot.pos) < 3.2:
+		_settle_down(r)
+	else:
+		r.body.walk_to(r.spot.pos)
+
+
+func _farewell(r: Resident) -> void:
+	r.body.queue_free()
+	r.worker.resident = null
+	residents.erase(r)
 
 
 ## Hired people go where their work is now and show what they are doing.
@@ -339,133 +467,32 @@ func _follow_orders(r: Resident) -> void:
 		r.body.hold(s.tool)
 
 
-## Short trips away from the workplace: porters and water carriers haul, others stretch their legs.
-func _errands(r: Resident, dt: float) -> void:
-	if (r.plan != "work" and r.plan != "visit") or (r.plan == "work" and _hired(r)):
-		return
-	r.errand -= dt
-	if r.errand > 0.0 or r.job == "guard":
-		return
-	var hauls := r.job in ["porter", "water", "farmer", "trader"]
-	r.errand = randf_range(10.0, 25.0) if hauls else randf_range(50.0, 120.0)
-	r.arrived = false
-	r.body.pose = "idle"
-	if r.job == "visitor":
-		r.line += 1
-		r.spot = _spot(r, "visit")
-	elif r.carrying_back or not hauls:
-		r.carrying_back = false
-		r.body.carrying = ""
-		r.spot = _spot(r, "work")
-	else:
-		var goals := _of_kind("market") + _of_kind("tavern") + _of_kind("warehouse") + _of_kind("workshop")
-		goals = goals.filter(func(p: Dictionary) -> bool: return p.id != r.work.id)
-		if goals.is_empty():
-			return
-		r.carrying_back = true
-		r.body.hold("")
-		r.body.carrying = "sack" if r.job in ["porter", "farmer"] else "basket"
-		var g: Dictionary = goals[randi() % goals.size()]
-		r.spot = {pos = _front(g, 1.8, randf_range(-1.5, 1.5)), yaw = g.yaw + PI, pose = "idle", hidden = false}
-	r.body.walk_to(r.spot.pos)
-
-
 func _open_doors(v: Villager) -> void:
 	for d in _doors:
 		if is_instance_valid(d) and d.global_position.distance_squared_to(v.global_position) < 4.0:
 			d.call("open_for", v)
 
 
-func _visitors(dt: float) -> void:
-	_next_visitor -= dt
-	if _next_visitor > 0.0 or world.env.hour < 8.0 or world.env.hour > 17.0 or danger or _of_kind("market").is_empty():
-		return
-	_next_visitor = randf_range(45.0, 110.0)
-	if residents.filter(func(r: Resident) -> bool: return r.job == "visitor").size() >= MAX_VISITORS + (3 if world.gameplay.property.has("guests") else 0):
-		return
-	var r := Resident.new()
-	_visitor_id += 1
-	r.id = _visitor_id + world.env.day * 100
-	r.job = "visitor"
-	r.role = [&"traveller", &"merchant", &"traveller", &"villager", &"noble"][randi() % 5]
-	r.home = places[0]
-	r.work = places[0]
-	r.leaves_at = randf_range(120.0, 260.0)
-	r.errand = randf_range(20.0, 50.0)
-	residents.append(r)
-	_queue.append(r)
-
-
-# ---------------------------------------------------------------- danger
-
 func _watch_for_beasts() -> void:
 	danger = null
 	for c in world.creatures.creatures:
-		if is_instance_valid(c) and not c.dead and c.def.damage > 0.0 and c.def.radius > 0.25 and Vector2(c.global_position.x - data.settlement.x, c.global_position.z - data.settlement.z).length() < 72.0:
+		if is_instance_valid(c) and not c.dead and c.def.damage > 0.0 and c.def.radius > 0.25 and Vector2(c.global_position.x - data.settlement.x, c.global_position.z - data.settlement.z).length() < 48.0:
 			danger = c
-			break
-	for r in residents:
-		if r.job == "guard" and r.body and r.foe == null and danger and r.plan == "work":
-			r.foe = danger
-			r.body.hold("sword")
-
-
-## Guards run at the beast, everybody else runs home.
-func _face_danger(r: Resident, dt: float) -> void:
-	if r.job != "guard":
-		if r.plan != "hide":
-			_choose(r, "sleep")
-			r.plan = "hide"
-			r.body.speed_scale = 2.8
-		elif not r.arrived and not r.body.walking:
-			r.body.speed_scale = 1.0
-			_settle_down(r)
-			r.body.pose = "cower"
-		_open_doors(r.body)
-		return
-	if r.foe == null or not is_instance_valid(r.foe) or r.foe.dead or danger == null:
-		r.foe = null
-		r.body.speed_scale = 1.0
-		r.plan = ""
-		return
-	r.strike -= dt
-	var gap := r.body.global_position.distance_to(r.foe.global_position) - r.foe.radius()
-	r.body.speed_scale = 3.0
-	if gap > 1.7:
-		r.body.walk_to(r.foe.global_position)
-	else:
-		r.body.stop()
-		r.body.face(r.foe.global_position)
-		if r.strike <= 0.0:
-			r.strike = 1.5
-			r.body.play_gesture("attack1" if randf() < 0.5 else "attack2")
-			r.foe.take_hit(14.0, r.body)
+			return
 
 
 func _talk(player: Player, r: Resident) -> void:
-	r.body.face(player.global_position)
-	if r.body.walking:
-		r.body.stop()
+	var b := r.body
+	b.face(player.global_position)
+	if b.walking:
+		b.stop()
 		r.arrived = false
-	r.body.play_gesture("talk")
-	r.greeted = _clock
-	r.body.busy = true
-	var chart := world.gameplay.chart
-	if danger == null and chart.asked_on != world.env.day and (r.job in ["visitor", "guard", "innkeeper"] or r.line > 1):   # Word of a place, once a day.
-		var news := chart.rumour(Vector2(data.settlement.x, data.settlement.z), 1 if world.gameplay.property.has("guests") and r.job == "visitor" else 0)
-		if news != "":
-			chart.asked_on = world.env.day
-			world.hud.toast("%s: %s" % [r.body.person_name, news])
-			_end_talk(r)
-			return
-	world.hud.toast("%s: %s" % [r.body.person_name, TownTalk.line_for(r, world.env, danger != null)])
-	_end_talk(r)
-
-
-func _end_talk(r: Resident) -> void:
-	await get_tree().create_timer(3.5, false).timeout
-	if r.body:
-		r.body.busy = false
-		r.body.end_gesture()
+	b.play_gesture("talk")
+	b.busy = true
+	world.hud.toast("%s: %s" % [b.person_name, "I heard there is work here. I can start today." if not r.worker.hired() else TownTalk.line_for(r, world.env, danger != null)])
+	await get_tree().create_timer(3.2, false).timeout
+	if is_instance_valid(b):
+		b.busy = false
+		b.end_gesture()
 		if r.arrived:
-			r.body.face_yaw(r.spot.yaw)
+			b.face_yaw(r.spot.yaw)

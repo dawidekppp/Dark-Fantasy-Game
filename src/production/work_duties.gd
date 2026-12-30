@@ -5,6 +5,7 @@ extends RefCounted
 
 const BED_TIME := 13.0             ## Seconds for sowing, watering or harvesting one bed.
 const SHELF_TIME := 4.0
+const BUILD_TIME := 11.0           ## Seconds for what the player does in one stroke.
 ## Gatherers: pieces for one trip of an average hand.
 const FINDS := {
 	timber = {title = "Timber", finds = {log = 5, firewood = 2, resin = 0.7}},
@@ -33,6 +34,7 @@ func work(w: Worker, dt: float, hour: float, skipped: bool) -> void:
 		"carrier": prod.haulage.work(w, dt, skipped)
 		"gatherer": _gather(w, dt, hour, skipped)
 		"cashier": _tend_shop(w, dt, skipped)
+		"builder": _build(w, dt, skipped)
 		"farmer", "gardener": _tend_beds(w, dt, skipped)
 		_: _station(w, dt, skipped)
 
@@ -74,6 +76,20 @@ func _station(w: Worker, dt: float, skipped: bool) -> void:
 	w.learn(0.006)
 	w.act = {}
 	prod.changed.emit()
+
+
+# ---------------------------------------------------------------- building sites
+
+func _build(w: Worker, dt: float, skipped: bool) -> void:
+	var sites := game.property.sites()
+	if sites.is_empty():
+		w.note = "Nothing to build"
+		return
+	w.note = "Building the %s" % String(sites[0].def.title).to_lower()
+	if prod.at_post(w, "site:%d" % sites[0].id, skipped):
+		w.pieces += 1 if randf() < dt / BUILD_TIME else 0
+		sites[0].hammer(dt * w.pace() / BUILD_TIME)
+		w.learn(0.0004 * dt)
 
 
 # ---------------------------------------------------------------- beds
@@ -310,6 +326,13 @@ func post_of(w: Worker) -> Dictionary:
 				"home":
 					return _spot("store:%d" % w.act.n, sites.shop_point("store"), sites.shop_yaw(PI * 0.5), "pickup", "", "sack")
 			return _spot("rest", sites.shop_point("porch", w.id), sites.shop_yaw(0.0), "idle")
+		"builder":
+			var open := game.property.sites()
+			if open.is_empty():
+				return _spot("rest", sites.shop_point("porch", w.id), sites.shop_yaw(0.0), "idle")
+			var r := open[0].outline_here()
+			var foot := open[0].global_transform * Vector3(clampf(-1.0 + w.id % 3, r.position.x, r.end.x), 0, r.end.y + 0.7)
+			return _spot("site:%d" % open[0].id, game.world.data.ground(foot), open[0].rotation.y + PI, "hammer", "hammer")
 		"cashier":
 			if w.act.has("slot"):
 				var f := _fixture(w.act.fixture)

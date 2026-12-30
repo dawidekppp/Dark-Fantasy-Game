@@ -5,7 +5,7 @@ extends RefCounted
 static func doing(w: Worker, game: Gameplay) -> String:
 	var plan := w.plan_at(game.world.env.hour)
 	if plan != "work":
-		return {sleep = "Asleep", meal = "At the inn", social = "Off duty"}.get(plan, "")
+		return {sleep = "Asleep", meal = "Eating", social = "Off duty"}.get(plan, "")
 	return w.note if w.note != "" else "At work"
 
 
@@ -29,7 +29,7 @@ static func works(page: VBoxContainer, game: Gameplay) -> void:
 		var h := _row(page)
 		_text(h, p.def.title, 270, UiKit.GOLD if p.owned else UiKit.DIM, 23)
 		if not p.owned:
-			_text(h, "For lease, %d coins%s" % [int(p.def.lease), "" if game.book.rank() >= int(p.def.rank) else ", needs %s" % ShopBook.RANKS[int(p.def.rank)].to_lower()], 560, UiKit.DIM)
+			_text(h, "Not built yet", 560, UiKit.DIM)
 		else:
 			var crew := game.production.crew_of(p.id)
 			var state: String = "Nobody works here" if crew.is_empty() else ", ".join(crew.map(func(w: Worker) -> String: return "%s: %s" % [w.name.get_slice(" ", 0), doing(w, game).to_lower()]))
@@ -39,14 +39,16 @@ static func works(page: VBoxContainer, game: Gameplay) -> void:
 
 static func staff(page: VBoxContainer, game: Gameplay, wanted: String) -> void:
 	var prod := game.production
-	page.add_child(UiKit.label("%d of %d people, wages %d coins a day, paid every morning." % [prod.staff().size(), prod.staff_limit(), prod.wages()], 21, UiKit.DIM))
+	page.add_child(UiKit.label("%d people, wages %d coins a day, paid every morning. Room for %d: you have %d beds, and your name draws %d." % [prod.staff().size(), prod.wages(), prod.staff_limit(), game.property.beds(), Production.STAFF_MAX[game.book.rank()]], 21, UiKit.DIM))
 	for w in prod.staff():
 		var h := _row(page)
 		_text(h, "%s\n%s, %s" % [w.name, WorksData.trades()[w.trade].title, Worker.skill_name(w.skill()).to_lower()], 270, UiKit.GOLD)
 		h.add_child(GamePanel.bar(w.skill(), UiKit.MOSS, 90))
 		_text(h, "%d a day%s\n%s" % [w.wage(), ", %d days owed" % w.owed if w.owed > 0 else "", doing(w, game)], 460)
 		h.add_child(GamePanel.small_button("Talk", func() -> void: game.ui.open_hire(w), 110))
-	page.add_child(UiKit.label("Villagers who would work for you", 25, UiKit.GOLD, true))
+	page.add_child(UiKit.label("Looking for work today", 25, UiKit.GOLD, true))
+	if prod.applicants.is_empty():
+		page.add_child(UiKit.label("Nobody has asked for work today. People come to a place with a bed for them, and wait by the notice board.", 20, UiKit.DIM))
 	var free: Array = prod.people.values().filter(func(w: Worker) -> bool: return not w.hired())
 	if wanted != "":
 		page.add_child(UiKit.label("Best for: %s" % WorksData.trades()[wanted].title, 20, UiKit.MOSS))

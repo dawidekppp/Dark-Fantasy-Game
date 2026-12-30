@@ -1,7 +1,7 @@
 class_name Haulage
 extends RefCounted
 ## Carriers. Each trip has two ways: walk to a store, load, walk to another store, unload.
-## Stores are named "storage", "delivery", "in:<workplace>" and "out:<workplace>".
+## Stores are named "storage", "delivery", "yard", "in:<workplace>" and "out:<workplace>".
 
 const SPEED := 1.25                ## Metres per second with a load, when nobody watches.
 const LOADING := 5.0
@@ -20,6 +20,7 @@ func store(key: String) -> Inventory:
 	match key:
 		"storage": return game.shop.storage
 		"delivery": return game.shop.delivery
+		"yard": return game.property.yard
 	var p := prod.works[key.get_slice(":", 1)]
 	return p.input if key.begins_with("in:") else p.output
 
@@ -28,6 +29,7 @@ func place(key: String) -> Vector3:
 	match key:
 		"storage": return game.sites.shop_point("store")
 		"delivery": return game.sites.shop_point("crate")
+		"yard": return HomeYard.to_world(game.world.data, Property.PILE + Vector2(0, 2.0))
 	return game.sites.beside(key.get_slice(":", 1), "input" if key.begins_with("in:") else "output")
 
 
@@ -109,6 +111,9 @@ func _next_trip(w: Worker) -> Dictionary:
 			if need.score > urgent and not taken.has("storage>in:%s%s" % [p.id, need.any]) and Workplace.count_part({any = need.any}, [stock]) > 0:
 				urgent = need.score
 				best = _trip("storage", "in:" + p.id, need.any, need.n)
+			elif need.score > urgent and not taken.has("yard>in:%s%s" % [p.id, need.any]) and Workplace.count_part({any = need.any}, [game.property.yard]) > 0:
+				urgent = need.score
+				best = _trip("yard", "in:" + p.id, need.any, need.n)
 	if not game.shop.delivery.stacks.filter(func(s: ItemStack) -> bool: return not s.def().two_handed).is_empty() and urgent < 0.7 and stock.max_bulk - stock.bulk() > 5.0 and not taken.has("delivery>storage[]"):
 		best = _trip("delivery", "storage", [], 0)
 	return best
@@ -163,5 +168,6 @@ static func _hold(w: Worker) -> String:
 func title_of(key: String) -> String:
 	match key:
 		"storage": return "the storeroom"
-		"delivery": return "the porch"
+		"delivery": return "the crate"
+		"yard": return "the building yard"
 	return "the %s" % String(prod.works[key.get_slice(":", 1)].def.title).to_lower()

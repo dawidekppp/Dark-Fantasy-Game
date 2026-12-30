@@ -78,10 +78,12 @@ func _from_village(old: Dictionary) -> Dictionary:
 	for k: String in ["pack", "book", "known", "cooked", "best", "alchemy", "tonics", "tally", "beasts", "seen_beasts", "hands"]:
 		if g.has(k):
 			carried[k] = g[k]
+	if carried.has("book"):
+		carried.book.tier = 1   # They had the larger house already.
 	var works: Dictionary = g.get("production", {}).get("works", {})
 	for k: String in works:
 		if works[k].get("owned", false) and carried.has("book"):
-			carried.book.money = int(carried.book.get("money", 0)) + int(WorksData.works().get(k, {}).get("lease", 0)) * int(works[k].get("level", 1))
+			carried.book.money = int(carried.book.get("money", 0)) + (170 if k != "kitchen" else 0) * int(works[k].get("level", 1))
 	var shop: Dictionary = g.get("shop", {})
 	var goods: Array = []
 	for f: Dictionary in shop.get("fixtures", {}).values():

@@ -31,9 +31,9 @@ def window(g, cx, cy, fixed, w, h, axis='x', panes=4, out=1):
 FRONT = [(-.62, .62, F, F + 2.2), (-4.1, -1.7, F + .85, F + 2.25), (1.7, 4.1, F + .85, F + 2.25)]
 def P2(a, b): return V(a), V(b)
 
-@model
-def building():
-    g = Kit(11); W, D = X1 - X0, Z1 - Z0; cz = (Z0 + Z1) / 2; top = F + H
+UP = 2.75                 # height of the upper storey
+def shop_house(upper):
+    g = Kit(11); W, D = X1 - X0, Z1 - Z0; cz = (Z0 + Z1) / 2; t1 = top = F + H
     # foundation, floor, ceiling
     g.box((0, F / 2 - .75, cz), (W + .5, F + 1.42, D + .5), 'masonry', None, .4)
     for i in range(int(W / .3)):  # boards along z, each its own shade
@@ -71,6 +71,7 @@ def building():
             else: g.beam((xx, y, Z0), (xx, y, Z1), .19, 'planks_dark', .12, bevel=.015)
         for z in (-4.15, -2.8, -.9, 1.5): g.beam((xx, F, z), (xx, top, z), .16, 'planks_dark', .1, bevel=.012)
         g.beam((xx, F + 1.4, 2.0 if sg < 0 else 1.6), (xx, F + .1, 3.7), .13, 'planks_dark', .09); g.beam((xx, F + .1, -.8), (xx, F + 1.3, .1 if sg > 0 else 1.4), .13, 'planks_dark', .09)
+    if upper: top = upper_storey(g, t1, W, cz)
     # upper storey gables (left and right) and the roof, ridge along x
     ov = .5; rise = 3.9; rz = cz; half = D / 2; ridge = top + .1 + rise
     for x, sg in ((X0, -1), (X1, 1)):
@@ -90,7 +91,7 @@ def building():
         g.plane([(X0 - ov, a.y - .02, a.z), (X1 + ov, a.y - .02, a.z), (X1 + ov, b.y - .05, b.z), (X0 - ov, b.y - .05, b.z)][::-1 if s > 0 else 1], 'planks', .5, shade=.45)
     g.beam((X0 - ov - .05, ridge + .14, rz), (X1 + ov + .05, ridge + .14, rz), .26, 'planks_dark', .2)
     # chimney over the hearth, against the left wall
-    g.box((X0 - .45, 3.1, -3.5), (.95, 7.6, 1.6), 'masonry', None, .45, .03); g.box((X0 - .45, 7.75, -3.5), (.72, 1.9, 1.0), 'masonry', None, .45, .03, taper=(.92, .92)); g.box((X0 - .45, 8.72, -3.5), (.9, .16, 1.15), 'masonry', None, .45, .03)
+    u = top - t1; g.box((X0 - .45, 3.1 + u / 2, -3.5), (.95, 7.6 + u, 1.6), 'masonry', None, .45, .03); g.box((X0 - .45, 7.75 + u, -3.5), (.72, 1.9, 1.0), 'masonry', None, .45, .03, taper=(.92, .92)); g.box((X0 - .45, 8.72 + u, -3.5), (.9, .16, 1.15), 'masonry', None, .45, .03)
     # front gable over the door
     gy = top + .15; gw = 1.75; gz = Z1 + .55; gr = 1.9
     g.plane([(-gw, gy, gz), (gw, gy, gz), (0, gy + gr, gz)], 'plaster', .4)
@@ -99,7 +100,7 @@ def building():
             t0, t1 = i / 6, (i + 1.25) / 6; q0 = V((s * (gw + .4) * (1 - t0), gy - .38 + (gr + .5) * t0 + .08, 0)); q1 = V((s * (gw + .4) * (1 - t1), gy - .38 + (gr + .5) * t1 + .03, 0)); zb = lambda y: max(.4, min(3.2, .55 + (y - top + .3) / ((rise + .38) / (half + ov)) + .3))
             a = [(q0.x, q0.y, gz + .3), (q0.x, q0.y, Z1 - zb(q0.y) + .3), (q1.x, q1.y, Z1 - zb(q1.y) + .3), (q1.x, q1.y, gz + .3)]; g.plane(a if s > 0 else a[::-1], 'shingle', .45, shade=random.uniform(.65, 1), two=True)
         g.beam((s * (gw + .4), gy - .38, gz + .26), (0, gy + gr + .14, gz + .26), .2, 'planks_dark', .09); g.beam((s * gw, gy, gz + .03), (s * .85, gy + .95, gz + .03), .13, 'planks_dark', .09)
-        g.beam((s * gw, F + 2.35, Z1 + .12), (s * gw, gy, gz - .02), .14, 'planks_dark')
+        g.beam((s * gw, top - .65, Z1 + .12), (s * gw, gy, gz - .02), .14, 'planks_dark')
     g.beam((-gw - .1, gy, gz + .03), (gw + .1, gy, gz + .03), .2, 'planks_dark', .16); g.beam((0, gy, gz + .04), (0, gy + gr, gz + .04), .14, 'planks_dark', .09); g.box((0, gy - .03, Z1 + .3), (gw * 2, .06, .6), 'planks', shade=.6)
     # porch
     pz = Z1 + 1.95; g.box((0, F - .06, Z1 + 1.05), (W + .1, .1, 1.95), 'planks', None, .5, shade=.8); g.box((0, F / 2 - .4, Z1 + 1.05), (W - .2, F + .5, 1.75), 'masonry', None, .4)
@@ -110,9 +111,9 @@ def building():
     g.beam((-5.35, F + 2.45, pz - .1), (5.35, F + 2.45, pz - .1), .19, 'planks_dark', bevel=.02)
     for l, r in ((X0 - .35, -gw - .1), (gw + .1, X1 + .35), (-gw - .1, gw + .1)):
         for i in range(4):
-            t0, t1 = i / 4, min((i + 1.25) / 4, 1); y0, z0, y1, z1 = F + 2.4, pz + .32, top + .02, Z1 + .1; x = l
+            t0, t1 = i / 4, min((i + 1.25) / 4, 1); y0, z0, y1, z1 = F + 2.4, pz + .32, t1 + .02, Z1 + .1; x = l
             while x < r - .01: w = min(random.uniform(.5, 1.0), r - x); yy = lambda t: y0 + (y1 - y0) * t; q = lambda t: z0 + (z1 - z0) * t; g.plane([(x, yy(t0) + .12, q(t0)), (x + w, yy(t0) + .12, q(t0)), (x + w, yy(t1) + .07, q(t1)), (x, yy(t1) + .07, q(t1))], 'shingle', .45, shade=random.uniform(.6, 1)); x += w
-        g.plane([(l, F + 2.44, pz + .3), (r, F + 2.44, pz + .3), (r, top + .02, Z1 + .1), (l, top + .02, Z1 + .1)][::-1], 'planks', .5, shade=.5)
+        g.plane([(l, F + 2.44, pz + .3), (r, F + 2.44, pz + .3), (r, t1 + .02, Z1 + .1), (l, t1 + .02, Z1 + .1)][::-1], 'planks', .5, shade=.5)
     for a, b in ((-5.1, -2.0), (2.0, 5.1)):
         for y in (.42, .85): g.beam((a, F + y, pz - .1), (b, F + y, pz - .1), .08, 'planks')
         for i in range(1, 6): x = a + (b - a) * i / 6; g.beam((x, F, pz - .1), (x, F + .84, pz - .1), .05, 'planks')
@@ -122,7 +123,147 @@ def building():
     for z in (.22, .62): g.beam((2.0, F + 2.2, pz + z), (2.0, F + 2.05, pz + z), .015, IRON)
     g.box((2.0, F + 1.75, pz + .42), (.05, .6, .62), 'planks_dark', None, .9, .015); g.lathe([(.17, -.03), (.19, -.02), (.19, .02), (.17, .03)], BRASS, 18, (0, 0, 0)) if False else None
     for s in (-1, 1): g.push((2.0 + s * .03, F + 1.76, pz + .42), rotm('Z', -s * pi / 2)); g.lathe([(.18, 0), (.19, .008), (.17, .014), (.155, .01)], BRASS, 20, close=False); g.lathe([(.05, .0), (.055, .012), (.0, .016)], BRASS, 10); g.pop(); [g.beam((2.0 + s * .035, F + 1.76 + math.sin(a) * .05, pz + .42 + math.cos(a) * .05), (2.0 + s * .035, F + 1.76 + math.sin(a) * .15, pz + .42 + math.cos(a) * .15), .014, BRASS) for a in [i * pi / 4 for i in range(8)]]
-    return {'building': (g, (0, 0, 0))}
+    return g
+
+def upper_storey(g, t1, W, cz):
+    """Second floor over the whole house, reached by a stair along the right wall. Returns the new wall top."""
+    y = t1 + .11; top = y + UP; e = T / 2 + .03; DR = (-4.55, -3.45)
+    wall(g, (X0, Z1), (X1, Z1), t1, top + .1, [(-3.6, -2.2, y + .85, y + 2.0), (-.6, .6, y + .85, y + 2.0), (2.2, 3.6, y + .85, y + 2.0)], 'plaster')
+    wall(g, (X0, Z0), (X1, Z0), t1, top + .1, [(-2.9, -1.7, y + .95, y + 1.95), (1.7, 2.9, y + .95, y + 1.95)], 'plaster')
+    wall(g, (X0, Z0), (X0, Z1), t1, top + .1, [(.4, 1.6, y + .95, y + 1.95)], 'plaster', axis='z'); wall(g, (X1, Z0), (X1, Z1), t1, top + .1, [(DR[0], DR[1], y, y + 2.1), (.4, 1.6, y + .95, y + 1.95)], 'plaster', axis='z')
+    for x in (-2.9, 0, 2.9): window(g, x, y + 1.425, Z1, 1.4 if x else 1.2, 1.15, 'x', 4)
+    for x in (-2.3, 2.3): window(g, x, y + 1.45, Z0, 1.2, 1.0, 'x', 3, -1)
+    window(g, 1.0, y + 1.45, X0, 1.2, 1.0, 'z', 3, -1); window(g, 1.0, y + 1.45, X1, 1.2, 1.0, 'z', 3)
+    for i in range(int(W / .3)):
+        x = X0 + .15 + i * .3; g.box((x, y - .025, cz), (.292, .05, Z1 - Z0 - .2), 'planks', None, .6, shade=random.uniform(.62, .85))
+    g.box((0, top + .06, cz), (W, .1, Z1 - Z0), 'planks', None, .5, shade=.55)
+    for i in range(6): g.box((0, top - .1, Z0 + .9 + i * 1.55), (W, .22, .2), 'planks_dark', None, .6, .02)
+    for x in (X0, X1):
+        for z in (Z0, Z1): g.beam((x, t1, z), (x, top + .1, z), .32, 'planks_dark', bevel=.02)
+    for z, sg in ((Z1, 1), (Z0, -1)):
+        zz = z + sg * e
+        for yy in (y, top + .02): g.beam((X0, yy, zz), (X1, yy, zz), .2, 'planks_dark', .12, bevel=.015)
+        for x in ((-4.4, -3.75, -2.05, -.75, .75, 2.05, 3.75, 4.4) if sg > 0 else (-4.2, -3.05, -1.55, 0, 1.55, 3.05, 4.2)): g.beam((x, y, zz), (x, top, zz), .15, 'planks_dark', .1, bevel=.012)
+        for s in (-1, 1): g.beam((s * 5.15, top - .1, zz), (s * 4.4, y + .1, zz), .13, 'planks_dark', .09)
+    for x, sg in ((X0, -1), (X1, 1)):
+        xx = x + sg * e
+        for yy in (y, top + .02): g.beam((xx, yy, Z0 if sg < 0 or yy > y else DR[1]), (xx, yy, Z1), .19, 'planks_dark', .12, bevel=.015)
+        for z in ((-4.7, -3.3, -1.2, .25, 1.75) if sg > 0 else (-4.2, -2.4, -.6, .25, 1.75)): g.beam((xx, y, z), (xx, top, z), .15, 'planks_dark', .1, bevel=.012)
+        g.beam((xx, y + .1, 3.7), (xx, top - .1, 1.8), .13, 'planks_dark', .09); g.beam((xx, top - .1, -3.2), (xx, y + .1, -1.3), .13, 'planks_dark', .09)
+    # stair along the right wall: landing at the door, steps down towards the street
+    sx = X1 + .85; wd = 1.2; n = 16; z0 = -3.2; run = 5.2
+    g.box((sx, y - .05, -4.0), (wd + .1, .08, 1.6), 'planks', None, .6)
+    for i in range(n):
+        t = (i + 1) / (n + 1); g.box((sx, y - .03 - y * t, z0 + run * (i + .5) / n), (wd, .06, run / n + .06), 'planks', None, .7, .006, random.uniform(.75, 1))
+    for s in (-1, 1):
+        x = sx + s * wd / 2; g.beam((x, y - .1, z0), (x, -.15, z0 + run), .22, 'planks_dark', .07)
+        if s > 0:
+            g.beam((x, y + .9, z0), (x, .85, z0 + run), .08, 'planks_dark'); g.beam((x, y + .9, -4.8), (x, y + .9, z0), .08, 'planks_dark')
+            for i in range(9): t = i / 8; g.beam((x, y * (1 - t) - .05, z0 + run * t), (x, y * (1 - t) + .88, z0 + run * t), .06, 'planks_dark')
+        for z in (-4.75, -3.25): g.beam((x, -.4, z), (x, y + (.9 if s > 0 else -.05), z), .14, 'planks_dark', bevel=.012)
+    g.beam((sx - .6, y + .9, -4.8), (sx + .6, y + .9, -4.8), .08, 'planks_dark')
+    return top
+
+@model
+def building(): return {'building': (shop_house(False), (0, 0, 0))}
+@model
+def building_tall(): return {'building_tall': (shop_house(True), (0, 0, 0))}
+
+def shakes(g, x0, x1, eave, ridge, half, n=11):
+    """Two slopes of uneven boards, ridge along x at z=0."""
+    for s in (-1, 1):
+        a, b = V((0, eave, s * half)), V((0, ridge, 0)); d = (b - a) / n; nrm = V((0, abs(d.z), abs(d.y) * s)).normalized()
+        for i in range(n):
+            x = x0
+            while x < x1 - .01:
+                w = min(random.uniform(.4, .85), x1 - x); l = random.uniform(1.15, 1.35); lo = a + d * i + nrm * .08; hi = a + d * (i + l) + nrm * .02; q = [(x, lo.y, lo.z), (x + w, lo.y, lo.z), (x + w, hi.y, hi.z), (x, hi.y, hi.z)]; sh = random.uniform(.55, .95); k = nrm * -.06
+                g.plane(q if s > 0 else q[::-1], 'shingle', .45, shade=sh); g.plane([(x, lo.y + k.y, lo.z + k.z), (x + w, lo.y + k.y, lo.z + k.z), q[1], q[0]][::1 if s > 0 else -1], 'shingle', .45, shade=sh * .5); x += w
+        g.plane([(x0, a.y - .02, a.z), (x1, a.y - .02, a.z), (x1, b.y - .05, b.z), (x0, b.y - .05, b.z)][::-1 if s > 0 else 1], 'planks', .5, shade=.45)
+    g.beam((x0 - .04, ridge + .06, 0), (x1 + .04, ridge + .06, 0), .18, 'planks_dark', .14)
+
+@model
+def hut():  # the first shop: one room, 5 x 5.85, gable to the street
+    g = Kit(61); x0, x1, z0, z1 = -2.5, 2.5, -2.0, Z1; cz = (z0 + z1) / 2; h = 2.45; top = F + h; t = .14; rise = 1.9
+    for x in (-2.35, 0, 2.35):
+        for z in (z0 + .15, cz, z1 - .15): g.box((x, F / 2 - .45, z), (.5, F + .82, .5), 'masonry', None, .6, .04)
+    for z in (z0 + .1, z1 - .1): g.box((0, F - .13, z), (5.1, .2, .2), 'planks_dark', None, .6, .02)
+    for x in (-2.4, 2.4): g.box((x, F - .13, cz), (.2, .2, z1 - z0), 'planks_dark', None, .6, .02)
+    g.box((0, F - .3, cz), (4.9, .5, z1 - z0 - .1), 'planks_dark', None, .5, shade=.35)
+    for i in range(20): g.box((-2.375 + i * .25, F - .02 + random.uniform(-.003, .003), cz), (.243, .05, z1 - z0), 'planks', None, .6, shade=random.uniform(.5, .8))
+    def boards(axis, fixed, a, b, y0, y1, n):   # upright boards, each its own length and shade
+        for i in range(n):
+            u = a + (b - a) * (i + .5) / n; w = abs(b - a) / n - .008; lo = y0 - random.uniform(0, .05); c0 = ((u, (lo + y1) / 2, fixed), (w, y1 - lo, t * random.uniform(.32, .5))) if axis == 'x' else ((fixed, (lo + y1) / 2, u), (t * random.uniform(.32, .5), y1 - lo, w)); g.box(*c0, 'planks', None, .6, .006, random.uniform(.5, .88))
+    boards('z', x0, z0, z1, F - .05, top, 24); boards('z', x1, z0, z1, F - .05, top, 24); boards('x', z0, x0, x1, F - .05, top, 20)
+    boards('x', z1, x0, -2.0, F - .05, top, 2); boards('x', z1, -.62, -.9, F - .05, top, 1); boards('x', z1, -2.0, -.9, F - .05, F + .95, 5); boards('x', z1, -2.0, -.9, F + 1.95, top, 5); boards('x', z1, .62, x1, F - .05, top, 8); boards('x', z1, -.62, .62, F + 2.2, top, 5)
+    q = [(-2.0, F + .95, z1), (-.9, F + .95, z1), (-.9, F + 1.95, z1), (-2.0, F + 1.95, z1)]; g.plane(q, 'shop_glass')
+    for x in (-2.0, -1.45, -.9): g.beam((x, F + .9, z1), (x, F + 2.0, z1), .08 if x != -1.45 else .04, 'planks_dark', .2)
+    for y in (F + .95, F + 1.95): g.beam((-2.1, y, z1), (-.8, y, z1), .08, 'planks_dark', .22)
+    g.beam((-2.0, F + 1.45, z1), (-.9, F + 1.45, z1), .035, 'planks_dark')
+    for s, x in ((-1, -2.0), (1, -.9)):   # shutters stand open
+        g.push((x, F + .95, z1 + .09), rotm('Y', -s * .35)); [g.box((s * (.07 + i * .13), .5, 0), (.12, .98, .03), 'planks', None, .8, .004, random.uniform(.6, .85)) for i in range(4)]; [g.box((s * .26, yy, .025), (.46, .07, .02), 'planks_dark') for yy in (.2, .8)]; g.pop()
+    for x in (x0, x1):
+        for z in (z0, z1): g.beam((x, F - .1, z), (x, top + .05, z), .2, 'planks_dark', bevel=.018)
+        for y in (F + .05, F + 1.25, top - .04): g.beam((x + (.07 if x > 0 else -.07), y, z0), (x + (.07 if x > 0 else -.07), y, z1), .11, 'planks_dark', .07)
+        g.beam((x + (.08 if x > 0 else -.08), F + .1, z0 + .2), (x + (.08 if x > 0 else -.08), top - .1, z0 + 2.2), .1, 'planks_dark', .06)
+    for x in (-.68, .68): g.beam((x, F, z1), (x, F + 2.25, z1), .13, 'planks_dark', .2, bevel=.012)
+    g.beam((-.78, F + 2.26, z1), (.78, F + 2.26, z1), .13, 'planks_dark', .22, bevel=.012)
+    for z in (z0, z1): g.beam((x0 - .12, top + .04, z), (x1 + .12, top + .04, z), .17, 'planks_dark', .19, bevel=.015)
+    for z, sg in ((z1, 1), (z0, -1)):   # gables
+        for i in range(20):
+            x = -2.375 + i * .25; yy = top + rise * (1 - abs(x) / 2.5) + .02; g.box((x, (top + yy) / 2, z), (.242, yy - top, .06), 'planks', None, .6, .004, random.uniform(.5, .85))
+        g.beam((0, top, z + sg * .05), (0, top + rise, z + sg * .05), .14, 'planks_dark', .08)
+    for z in (z0 + 1.0, cz, z1 - 1.2): g.beam((x0, top + .04, z), (x1, top + .04, z), .15, 'planks_dark', .15); [g.beam((s * 2.5, top, z), (0, top + rise, z), .11, 'planks_dark') for s in (-1, 1)]
+    g.push((0, 0, cz), rotm('Y', pi / 2)); L = (z1 - z0) / 2; shakes(g, -L - .75, L + .4, top - .3, top + rise + .06, 2.5 + .42); g.pop()
+    for z in (z1 + .73, z0 - .38):
+        for s in (-1, 1): g.beam((s * 2.94, top - .32, z), (0, top + rise + .1, z), .16, 'planks_dark', .06)
+    for s in (-1, 1): g.beam((s * 2.3, F + 1.75, z1 + .05), (s * 2.3, top + .12, z1 + .62), .1, 'planks_dark')
+    # stoop with two steps and the sign
+    g.box((0, F - .06, z1 + .5), (2.3, .08, .9), 'planks', None, .6, .008, .75); g.box((0, F / 2 - .3, z1 + .45), (2.0, F + .4, .7), 'masonry', None, .5)
+    g.box((0, F - .2, z1 + 1.1), (1.9, .14, .36), 'masonry', None, .5, .03)
+    g.beam((1.75, F + 2.15, z1 + .05), (1.75, F + 2.15, z1 + .7), .045, IRON); [g.beam((1.75, F + 2.15, z1 + z), (1.75, F + 2.0, z1 + z), .014, IRON) for z in (.25, .6)]; g.box((1.75, F + 1.78, z1 + .42), (.045, .44, .5), 'planks_dark', None, .9, .012)
+    for s in (-1, 1): g.push((1.75 + s * .026, F + 1.78, z1 + .42), rotm('Z', -s * pi / 2)); g.lathe([(.12, 0), (.13, .007), (.115, .012), (.1, .008)], BRASS, 16, close=False); g.lathe([(.04, 0), (.044, .01), (0, .013)], BRASS, 9); g.pop()
+    return {'hut': (g, (0, 0, 0))}
+
+@model
+def counter_small():  # 1.6 wide, .6 deep, top at 1.0
+    g = Kit(62)
+    for i in range(3): g.box((0, .975, -.2 + i * .2), (1.66, .045, .195), 'planks', None, .7, .006, random.uniform(.7, .9))
+    for x in (-.72, .72):
+        for z in (-.22, .22): g.beam((x, 0, z), (x, .95, z), .08, 'planks_dark', bevel=.008)
+    for i in range(7): g.box((-.66 + i * .22, .52, .235), (.21, .78, .025), 'planks', None, .7, .004, random.uniform(.5, .85))
+    for y in (.2, .86): g.box((0, y, .26), (1.55, .08, .025), 'planks_dark', None, .8, .005)
+    g.box((0, .45, -.05), (1.46, .03, .4), 'planks', None, .7, .004, .7); g.box((-.4, .57, -.05), (.36, .2, .28), 'planks', None, .8, .01)
+    return {'counter_small': (g, (0, 0, 0))}
+
+@model
+def cookhouse():  # open kitchen shelter: roof on posts, floor of flat stones, solid wall behind the hearth (left)
+    g = Kit(63); w, d = 2.75, 2.35; top = 2.5; rise = 1.75
+    for i in range(9):
+        for j in range(8): g.box((-2.6 + i * .65 + (j % 2) * .15 - .08, -.02, -2.28 + j * .65), (.6 + random.uniform(-.03, .03), .14 + random.uniform(-.006, .006), .6 + random.uniform(-.03, .03)), 'masonry', None, .5, .015, random.uniform(.6, .95))
+    g.box((0, -.2, 0), (5.7, .42, 5.0), 'masonry', None, .5, shade=.5)
+    a = .62   # sloped edge, so that nobody trips
+    q = [(-2.85, .03, -2.5), (2.85, .03, -2.5), (2.85, .03, 2.5), (-2.85, .03, 2.5)]; o = [(-2.85 - a, -.22, -2.5 - a), (2.85 + a, -.22, -2.5 - a), (2.85 + a, -.22, 2.5 + a), (-2.85 - a, -.22, 2.5 + a)]
+    for i in range(4): j = (i + 1) % 4; g.plane([q[i], q[j], o[j], o[i]], 'masonry', .5, shade=.6)
+    wall(g, (-w, -d), (-w, d), -.3, top, [], 'masonry', .3, 'z')
+    for x, z in ((-w, -d), (-w, d), (0, -d), (0, d), (w, -d), (w, d)):
+        g.beam((x, -.3, z), (x, top + .05, z), .2, 'planks_dark', bevel=.02); g.box((x, .1, z), (.32, .24, .32), 'masonry', None, .6, .02)
+        for s in (-1, 1):
+            if abs(x + s * .6) < w: g.beam((x, top - .65, z), (x + s * .6, top, z), .1, 'planks_dark')
+    for z in (-d, d): g.beam((-w - .2, top + .08, z), (w + .2, top + .08, z), .2, 'planks_dark', bevel=.015)
+    for x in (-w, -.95, .95, w):
+        g.beam((x, top + .08, -d), (x, top + .08, d), .17, 'planks_dark', bevel=.012); g.beam((x, top, 0), (x, top + rise, 0), .13, 'planks_dark')
+        for s in (-1, 1): g.beam((x, top + .08, s * d), (x, top + rise + .05, 0), .12, 'planks_dark')
+    for i in range(15): g.box((w - .02, .55, -d + .15 + i * .17), (.03, .75, .15), 'planks', None, .7, .004, random.uniform(.55, .85)) if i < 9 else None
+    shakes(g, -w - .45, w + .45, top - .22, top + rise + .1, d + .55)
+    g.box((-w - .5, 2.5, 0), (.85, 5.6, 1.5), 'masonry', None, .45, .03); g.box((-w - .5, 5.75, 0), (.65, 1.1, .95), 'masonry', None, .45, .03, taper=(.92, .92)); g.box((-w - .5, 6.33, 0), (.8, .14, 1.05), 'masonry', None, .45, .03)
+    return {'cookhouse': (g, (0, 0, 0))}
+
+@model
+def camp_table():  # a board on two stumps for the first kitchen, top at .9
+    g = Kit(64)
+    for x in (-.62, .62): g.lathe([(.23, 0), (.2, .1), (.19, .7), (.2, .86)], 'planks_dark', 12, (x, 0, 0), jitter=.08, seed=x)
+    for i in range(3): g.box((0, .88, -.24 + i * .24), (1.7, .045, .232), 'planks', None, .7, .008, random.uniform(.7, .95))
+    return {'camp_table': (g, (0, 0, 0))}
 
 @model
 def door():
