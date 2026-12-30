@@ -177,12 +177,14 @@ func welcome() -> void:
 
 
 func to_dict() -> Dictionary:
-	return {hold = hold.to_dict(), began = _began}
+	return {hold = hold.to_dict(), began = _began, generator = ExpeditionGenerator.VERSION}
 
 
 func from_dict(d: Dictionary) -> void:
 	hold.from_dict(d.get("hold", {}))
 	hold.max_bulk = HOLD
+	if int(d.get("generator", ExpeditionGenerator.VERSION)) != ExpeditionGenerator.VERSION:
+		Session.arriving = true   # The land was reshaped since: start from the camp again.
 	_began = d.get("began", world.env.day * 24.0 + world.env.hour)
 
 
