@@ -15,7 +15,7 @@ The land now has a furnished village, caves, ruins, farms, camps and wrecks, lin
 | Mountains | Ridge lines, rock layers with cliffs and ledges, talus, passes. Cliff, scree and snow materials follow slope and height |
 | Roads | Three gates, roads to the larger places, bridges fitted to both banks |
 | Vegetation | 51 new models: 12 trees, bushes, ferns, reeds, flowers, mushrooms, fallen trunks, stumps, roots, boulders. Clusters, clearings and undergrowth per biome. All tree crowns redrawn, distant trees re-rendered |
-| Village | 21 enterable buildings: cottages, houses, tavern with kitchen corner and upper floor, smithy, workshop, warehouse, apothecary, barn, granary, chapel, sheds. Market stalls, well, palisade, gatehouses, gardens, graves |
+| Village | 21 enterable buildings, 18 of them with doors (the smithy and two sheds are open): cottages, houses, tavern with kitchen corner and upper floor, smithy, workshop, warehouse, apothecary, barn, granary, chapel, sheds. Market stalls, well, palisade, gatehouses, gardens, graves |
 | Interiors | Furniture placed inside the Blender models. Doors open, close and make a sound. Fires, candles, lamps, chimney smoke. Rooms are dark and lit by windows and flames |
 | Places | 76 per world, 20 kinds: rock, ice and sea caves, temple, hamlet, farmsteads, watchtowers, merchant camps, ruined houses and towers, graveyards, battlefield, swamp huts, giant bones, shipwrecks, shrines, camps |
 | Small finds | Animal tracks per biome, and things left beside the roads: broken wagons, cold camps, graves, milestones, broken walls. Sea stacks off the coast |
@@ -28,7 +28,7 @@ The land now has a furnished village, caves, ruins, farms, camps and wrecks, lin
 |---|---|
 | `compile_check` | 0 failures |
 | `test_world`, seeds 1, 7 and 42 | 0 failures. Same checks as before, on the new terrain and places |
-| `test_places`, seed 7 | 0 failures. Opens every village door and walks in, climbs three stairs, checks one place of each kind, walks into all three kinds of cave, crosses four bridges |
+| `test_places`, seed 7 | 0 failures. Opens the front doors of all 18 closed village buildings and walks in, walks into the smithy, climbs three stairs, checks one place of each kind, walks into all three kinds of cave, crosses four bridges |
 | `test_play` | 0 failures |
 | `bench_walk`: 2 minutes along three roads at sprint speed | Game logic takes 0.5 ms per frame (median), 1.4 ms at worst in 95 % of frames. 9 of 7,200 frames were above 8 ms, the longest 17 ms. Drawing is not included |
 | Screenshots | About 50, on a software renderer: every biome, village by day, dusk and night, interiors, most places, one bridge |
@@ -37,6 +37,7 @@ The land now has a furnished village, caves, ruins, farms, camps and wrecks, lin
 ### Not tested
 
 - **Real Windows and a real graphics card**, so the frame rate is still unknown. At Medium the village square needs 2,500 to 3,400 draw calls and about 4 million triangles, shadows included. The temple in the dark forest is the heaviest spot for triangles, 6.2 million (7.8 before the trees were simplified). Open country needs 600 to 1,800 draw calls.
+- The smithy's store room door, and the doors in hamlets and farmsteads.
 - Interiors in every world: doors were tested in seed 7. The village is the same in all worlds, but the ground around it differs.
 - Sound by ear.
 

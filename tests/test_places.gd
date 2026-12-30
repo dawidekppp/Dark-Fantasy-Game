@@ -84,7 +84,7 @@ func _blockers() -> void:
 func _village() -> void:
 	var p := world.player
 	for place in SettlementBuilder.places(world.data):
-		if place.kind in ["gate", "well", "market", "shop"] or place.id.begins_with("shed"):
+		if place.kind in ["gate", "well", "market", "shop"] or place.id.begins_with("shed"):   # Sheds are open lean-tos without a door.
 			continue
 		await _go(place.door)
 		var opened := 0
