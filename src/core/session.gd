@@ -36,6 +36,11 @@ func to_menu() -> void:
 	get_tree().change_scene_to_file(MENU)
 
 
+## The autoloads leave last, when the game closes.
+func _exit_tree() -> void:
+	Caches.release()
+
+
 # ---------------------------------------------------------------- self test of exported builds
 
 ## `Hollowmere.exe -- --smoke-test` builds a world, plays a moment, saves, loads and writes user://smoke_test.log.

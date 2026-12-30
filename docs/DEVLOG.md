@@ -45,6 +45,7 @@ The land is inhabited. Animals graze, flee and hunt each other, monsters defend 
 
 - Removed creatures stayed in the lists of the living and broke spawning.
 - A villager who fell through a floor kept gaining speed and was thrown out of the map.
+- The game did not close when food had been in the pots and people or creatures were near. Cached meshes and materials are now released first (`src/core/caches.gd`).
 - Residents placed before the walk mesh was ready appeared at the centre of the world.
 
 ## Session 2, 2026-12-30: carrying, shop and cooking (version 0.2.0)
