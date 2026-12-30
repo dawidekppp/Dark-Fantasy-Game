@@ -145,15 +145,25 @@ func _smoke_test() -> void:
 	note.call("shop sold %d pieces for %d coins, cooked %s" % [g.book.today().sold, g.book.today().income, dish.stack.title() if dish.stack else "nothing"])
 	g.ui.open_chronicle("Places")
 	await get_tree().process_frame
-	g.ui.open_board("Village")
+	g.ui.open_board("Contracts")
 	await get_tree().process_frame
 	g.ui.close()
 	world.toggle_map()
 	await get_tree().process_frame
 	world.toggle_map()
-	var boat := g.boats.fetch(g.boats.ids()[0])
-	var wider := g.contracts.offers.size() > 0 and g.outposts.all.size() > 1 and boat.find_children("*", "MeshInstance3D", true, false).size() > 1
-	note.call("%d boats, %d places to trade, %d contracts on the board" % [g.boats.ids().size(), g.outposts.all.size(), g.contracts.offers.size()])
+	# Mark out a sawmill, raise it, and look whether it can be used.
+	g.book.money = 900
+	for id: StringName in Property.catalogue().sawmill.goods:
+		for i in 9:
+			g.property.yard.add(ItemStack.make(id, 10, 0.5))
+	g.ui.open_build()
+	await get_tree().process_frame
+	g.ui.close()
+	var site := g.property.place("sawmill", Vector2(17, -1.5), -0.4)
+	if site:
+		site.hammer(99.0)
+	var wider: bool = g.contracts.offers.size() > 0 and site != null and site.is_finished() and g.production.works.sawmill.owned and site.find_children("*", "MeshInstance3D", true, false).size() > 1
+	note.call("%d buildings raised, %d contracts on the board" % [g.property.built_count(), g.contracts.offers.size()])
 	Input.action_press("move_forward")
 	var from := world.player.global_position
 	var t := Time.get_ticks_msec()

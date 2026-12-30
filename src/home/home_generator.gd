@@ -132,7 +132,7 @@ func _land(w: WorldData) -> void:
 				cells += 1
 			w.height[o] = y
 			w.rim[o] = rm
-			var wild := smoothstep(78.0, 165.0, d + hn * 38.0)
+			var wild := smoothstep(70.0, 125.0, d + hn * 38.0)
 			var rock := smoothstep(25.0, 90.0, rm)
 			var dark := smoothstep(90.0, 230.0, -z + en * 70.0) * wild
 			w.rough[o] = lerpf(lerpf(0.35, 1.5, wild), 9.0, rock)

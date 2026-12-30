@@ -396,6 +396,7 @@ func _new_shop(s: Structure) -> void:
 	game.ui.close()
 	w.player.controls_enabled = false
 	await w.hud.fade(1.0, 0.8, "The old walls come down")
+	var title: String = s.def.title
 	game.book.tier = int(s.def.shop)
 	all.erase(s)
 	s.queue_free()
@@ -407,7 +408,7 @@ func _new_shop(s: Structure) -> void:
 	await get_tree().create_timer(0.5).timeout
 	await w.hud.fade(0.0, 1.2, "")
 	w.player.controls_enabled = true
-	w.hud.announce(s.def.title, "Your shop has grown")
+	w.hud.announce(title, "Your shop has grown")
 	changed.emit()
 	w.save_game(false)
 

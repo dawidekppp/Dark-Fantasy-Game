@@ -17,7 +17,11 @@ func _frames(n: int) -> void:
 		await get_tree().physics_frame
 
 
-func _open() -> void:
+func _open(place := {}) -> void:
+	if world:
+		world.queue_free()
+		await _frames(3)
+	Session.place = place
 	world = (load(Session.WORLD) as PackedScene).instantiate()
 	add_child(world)
 	while not world.ready_to_play:
@@ -42,7 +46,7 @@ func _find(biome: int) -> Vector3:
 		var x := fmod(i * 611.3, 6400.0) - 3200.0
 		var z := fmod(i * 977.7, 6400.0) - 3200.0
 		var h := d.height_at(x, z)
-		if d.biome_at(x, z, h) == biome and h > 2.0 and d.normal_at(x, z, 12.0).y > 0.96 and d.rim_at(x, z) < -300.0 and d.river_at(x, z).x > 60.0 and Vector2(x - d.settlement.x, z - d.settlement.z).length() > 500.0:
+		if d.biome_at(x, z, h) == biome and h > 2.0 and d.normal_at(x, z, 12.0).y > 0.96 and d.rim_at(x, z) < -300.0 and d.river_at(x, z).x > 60.0 and Vector2(x - d.settlement.x, z - d.settlement.z).length() > 250.0:
 			return Vector3(x, h, z)
 	return Vector3.ZERO
 
@@ -62,14 +66,15 @@ func _ready() -> void:
 	SaveManager.erase(SLOT)
 	Session.slot = SLOT
 	Session.world_seed = 7
-	await _open()
 	if _part("town"):
+		await _open()
 		await _town()
 	if _part("wild"):
 		await _wild()
 	if _part("fight"):
 		await _fight()
 	if _part("save"):
+		await _open()
 		await _save()
 	SaveManager.erase(SLOT)
 	print("RESULT %d failures" % _fails)
@@ -127,9 +132,24 @@ func _town() -> void:
 	_expect(world.hud._toast.text.begins_with(who.body.person_name), "talking works: %s" % world.hud._toast.text)
 
 
+## The wildlife lives in the expedition lands; the home land has none.
+func _land(kind: String) -> Dictionary:
+	return {kind = kind, tier = 1, seed = 7, hours = 6.0, name = kind}
+
+
 func _wild() -> void:
-	var eco := world.creatures
 	var seen := {}
+	var most := 0
+	for kind: String in ["temperate", "coast", "swamp", "mountain", "dark"]:
+		await _open(_land(kind))
+		print("    ", kind)
+		most = maxi(most, await _roam(seen))
+	_expect(seen.size() >= 9, "%d species met across the lands" % seen.size())
+	_expect(most <= Ecosystem.LIMIT + 8, "at most %d creatures loaded" % most)
+
+
+func _roam(seen: Dictionary) -> int:
+	var eco := world.creatures
 	var most := 0
 	world.player.god_mode = true
 	for b: int in [0, 1, 2, 3, 4, 5, 6, 7, 8]:
@@ -147,8 +167,7 @@ func _wild() -> void:
 			seen.merge(here)
 			most = maxi(most, eco.creatures.size())
 			print("      biome %d %s: %s" % [b, "night" if night else "day", here])
-	_expect(seen.size() >= 9, "%d species met across the map" % seen.size())
-	_expect(most <= Ecosystem.LIMIT + 8, "at most %d creatures loaded" % most)
+	return most
 
 
 func _clean(at: Vector3) -> void:
@@ -162,6 +181,7 @@ func _clean(at: Vector3) -> void:
 
 
 func _fight() -> void:
+	await _open(_land("temperate"))
 	var eco := world.creatures
 	var p := world.player
 	world.env.hour = 12.0
@@ -250,6 +270,8 @@ func _fight() -> void:
 	await _frames(3)
 	_expect(not p.take_hit(30.0, p.global_position + Vector3(1, 0, 0), "x") and p.health > 99.0, "a dodge avoids the blow")
 	await _frames(60)
+	await _open()   # Falling in the wild ends the trip (test_expedition part=fall); this is about dying at home.
+	p = world.player
 	p.take_hit(500.0, p.global_position + Vector3(1, 0, 0), "Killed by a test")
 	await _frames(400)
 	while world._dying:

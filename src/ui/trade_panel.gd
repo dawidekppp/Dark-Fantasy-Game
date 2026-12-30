@@ -1,6 +1,6 @@
 class_name TradePanel
 extends GamePanel
-## Buying and selling with a trader outside the village, and handing over contract goods.
+## Buying and selling with a trader outside the village.
 
 var outpost: Outpost
 var trader: Villager
@@ -9,13 +9,11 @@ var _sources := HBoxContainer.new()
 var _mine := GamePanel.grid(5)
 var _theirs := GamePanel.grid(5)
 var _deal := UiKit.label("", 20, UiKit.MOSS)
-var _jobs := VBoxContainer.new()
 
 
 func fill() -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 26)
-	body.add_child(_jobs)
 	body.add_child(h)
 	for e: Array in [["Your goods", _mine, _sources], ["For sale", _theirs, null]]:
 		var v := VBoxContainer.new()
@@ -56,18 +54,6 @@ func refresh() -> void:
 		sl.clicked.connect(_buy)
 		sl.hovered.connect(_hover_theirs)
 		_theirs.add_child(sl)
-	GamePanel.clear(_jobs)
-	for c in game.contracts.for_place(outpost.id):
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 16)
-		row.add_child(UiKit.label("Contract: %s" % game.contracts.describe(c), 21, UiKit.GOLD))
-		var b := GamePanel.small_button("Hand over", func() -> void:
-			game.contracts.deliver(c, trader.global_position)
-			trader.play_gesture("nod")
-			refresh(), 150)
-		b.disabled = not game.contracts.can_deliver(c, trader.global_position)
-		row.add_child(b)
-		_jobs.add_child(row)
 
 
 func _hover(slot: ItemSlot, on: bool) -> void:

@@ -3,7 +3,7 @@ extends RefCounted
 ## What the map, the journal and the villagers know about each kind of place. Danger 0 = quiet, 3 = come armed.
 
 const KINDS := {
-	settlement = ["Village", "home", 0, "Home. Your shop stands on the square."],
+	settlement = ["Your land", "home", 0, "Home. Everything here is what you built."],
 	arrival = ["Camp", "home", 0, "The wagon waits here to take you home."],
 	lode = ["Rich spot", "crystal", 0, "More of it in one place than you will find in a day of walking."],
 	hamlet = ["Fishing hamlet", "house", 0, "A few families who live off the sea. They buy what they cannot make."],

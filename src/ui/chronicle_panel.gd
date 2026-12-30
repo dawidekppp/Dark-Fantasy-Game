@@ -35,7 +35,7 @@ func _show_goals() -> void:
 	var g := game.goals
 	var now := g.chapter()
 	if now == Goals.CHAPTERS.size():
-		StaffList._text(_list, "Every goal is done. The shop, the village and the land are yours to shape.", 1000, UiKit.MOSS)
+		StaffList._text(_list, "Every goal is done. The shop and the whole valley are yours to shape.", 1000, UiKit.MOSS)
 	for i in range(mini(now, Goals.CHAPTERS.size() - 1), -1, -1):
 		_list.add_child(UiKit.label("%d.  %s" % [i + 1, Goals.CHAPTERS[i][0]], 27, UiKit.GOLD, true))
 		for e: Array in Goals.CHAPTERS[i][1]:
@@ -61,7 +61,7 @@ func _show_goals() -> void:
 
 func _show_contracts() -> void:
 	if game.contracts.taken.is_empty():
-		StaffList._text(_list, "No contracts taken. They hang on the big board on the village square, east of your shop door.", 1000, UiKit.DIM)
+		StaffList._text(_list, "No contracts taken. They hang on the board by the road, in front of your shop.", 1000, UiKit.DIM)
 	for c in game.contracts.taken:
 		BoardPanel.contract_row(_list, game, c, refresh, false, false)
 	_list.add_child(UiKit.label("%d contracts completed so far." % game.contracts.finished, 20, UiKit.DIM))
