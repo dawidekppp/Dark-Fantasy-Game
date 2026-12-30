@@ -34,6 +34,7 @@ var _quad: ArrayMesh
 var _biomes: Array[BiomeDef]
 var _tree_index: Dictionary[StringName, int] = {}
 var _grass_meshes: Dictionary[StringName, Mesh] = {}
+var _redo: Array[Vector3] = []    ## x, z, radius to build again
 var _clear: Array[Vector3] = []   ## x, z, radius kept free of trees
 
 
@@ -94,6 +95,7 @@ func _process(delta: float) -> void:
 	if _timer <= 0.0:
 		_timer = 0.2
 		refresh()
+		_redo = _redo.filter(func(e: Vector3) -> bool: return not _redo_now(e))
 
 
 func _exit_tree() -> void:
@@ -106,6 +108,53 @@ func refresh() -> void:
 	_ring(_grass, 2, GRASS_CELL, grass_range, func(k: Vector2i) -> void: _grass[k].queue_free(), _build_grass, _finish_grass)
 	for k in _chunks:
 		_update_body(k)
+
+
+## Builds everything around a point again: a tree was felled, a house put up or taken down.
+func redo(c: Vector2, r: float) -> void:
+	_redo.append(Vector3(c.x, c.y, r))
+
+
+func _redo_now(e: Vector3) -> bool:
+	var done_all := true
+	for ring: Array in [[_tiles, 0, TILE, _build_tile, _finish_tile], [_chunks, 1, CHUNK, _build_chunk, _finish_chunk], [_grass, 2, GRASS_CELL, _build_grass, _finish_grass]]:
+		var store: Dictionary = ring[0]
+		var size: float = ring[2]
+		for z in range(floori((e.y - e.z) / size), floori((e.y + e.z) / size) + 1):
+			for x in range(floori((e.x - e.z) / size), floori((e.x + e.z) / size) + 1):
+				if _pending.has(Vector3i(x, z, ring[1])):
+					done_all = false
+	if not done_all:
+		return false   # Older jobs are still running there; ask again soon.
+	for ring: Array in [[_tiles, 0, TILE, _build_tile, _finish_tile], [_chunks, 1, CHUNK, _build_chunk, _finish_chunk], [_grass, 2, GRASS_CELL, _build_grass, _finish_grass]]:
+		var store: Dictionary = ring[0]
+		var size: float = ring[2]
+		for z in range(floori((e.y - e.z) / size), floori((e.y + e.z) / size) + 1):
+			for x in range(floori((e.x - e.z) / size), floori((e.x + e.z) / size) + 1):
+				var k := Vector2i(x, z)
+				if not store.has(k):
+					continue
+				var id := Vector3i(x, z, ring[1])
+				_pending[id] = true
+				_jobs.add(0.0, ring[3].bind(k), func(res: Variant) -> void:
+					_pending.erase(id)
+					if store.has(k):
+						(store[k].node if ring[1] == 1 else store[k]).queue_free()
+						store.erase(k)
+					ring[4].call(res, k))
+	return true
+
+
+## A single tree as a node, for the moment it falls.
+func trees_model(t: Dictionary) -> Node3D:
+	var list := trees_in_chunk(t.chunk)
+	for q in range(0, list.size(), 8):
+		if int(list[q + 7]) == t.slot:
+			var buf := PackedFloat32Array()
+			var c := list[q + 6] * 0.5
+			_put(buf, Transform3D(Basis(Vector3.UP, list[q + 4]).scaled(Vector3.ONE * list[q + 5]), Vector3.ZERO), Color(c, c, c, 1.0))
+			return _multimesh(VegetationLibrary.mesh(VegetationLibrary.TREE_IDS[int(list[q])]), buf, AABB(Vector3(-20, -1, -20), Vector3(40, 45, 40)))
+	return null
 
 
 func _cell_distance(k: Vector2i, size: float) -> float:
@@ -295,6 +344,7 @@ func _build_chunk(k: Vector2i) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([data.world_seed, k.x, k.y, 2])
 	var near_clear := _clear_near(origin.x + 32.0, origin.z + 32.0, 110.0)
+	var floors := Footprints.near(origin.x + 32.0, origin.z + 32.0, 48.0)
 	var centre := data.biome_at(origin.x + 32.0, origin.z + 32.0)
 	for b in _biomes.size():
 		var def := _biomes[b]
@@ -345,7 +395,7 @@ func _build_chunk(k: Vector2i) -> Dictionary:
 				if id == &"reed_a" and y > 0.9:
 					continue
 				var lake := data.lake_at(x, z)
-				if (lake >= 0 and data.lakes[lake].level > y) or _blocked(near_clear, x, z):
+				if (lake >= 0 and data.lakes[lake].level > y) or _blocked(near_clear, x, z) or Footprints.covers(floors, x, z):
 					continue
 				var riv := data.river_at(x, z)
 				if riv.x < riv.z + (0.5 if not solid else 2.0):

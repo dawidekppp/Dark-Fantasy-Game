@@ -15,6 +15,7 @@ uniform sampler2D road_map : filter_linear, repeat_disable;
 uniform vec4 biome_layers[10];   // primary, secondary, secondary amount, accent layer (patches)
 uniform vec3 biome_tint[10] : source_color;
 uniform vec2 settlement;
+uniform float trodden = 1.0;   // How busy the property is: 0 a meadow with a path, 1 a worn yard with gravel in the middle.
 uniform float snow_line = 300.0;
 global uniform float wetness;
 global uniform float snow_cover;
@@ -89,8 +90,8 @@ void fragment() {
 	w[8] += bank * 0.8 * shoal * 0.8;
 	// The village: trampled earth that thins out towards the fence, cobbles of gravel around the well.
 	float td = distance(wpos.xz, settlement);
-	float town = smoothstep(70.0, 20.0, td + (n2.g - 0.5) * 60.0 + (n1.r - 0.5) * 30.0) * 0.8;
-	float square = smoothstep(15.0, 10.0, td + (n2.r - 0.5) * 7.0);
+	float town = smoothstep(70.0, 20.0, td + 34.0 * (1.0 - trodden) + (n2.g - 0.5) * 60.0 + (n1.r - 0.5) * 30.0) * mix(0.3, 0.8, trodden);
+	float square = smoothstep(15.0, 10.0, td + (n2.r - 0.5) * 7.0) * smoothstep(0.35, 0.9, trodden);
 	// Roads.
 	vec2 rd = texture(road_map, (wpos.xz + 4096.0) / 8192.0).rg;
 	float road_d = rd.r * 24.0 + (n2.r - 0.5) * 1.6;

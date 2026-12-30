@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="SpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/creatures/species_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"crab"
+title = "Shore crab"
+models = Array[StringName]([&"crab"])
+temper = 1
+biomes = Dictionary[int, float]({8: 4.00})
+group = Vector2i(2, 5)
+sight = 9.0
+alarm = 1.6
+radius = 0.2
+height = 0.22
+health = 12.0
+turn_rate = 6.0
+swims = true
+damage = 4.0
+reach = 0.5
+strike_time = 0.5
+cooldown = 1.8
+flee_below = 0.9
+chase_time = 3.0
+near_water = true
+altitude = Vector2(-1.2, 4)
+settlement_distance = 60.0
+drops = Dictionary[StringName, Vector3]({
+&"crab_meat": Vector3(1, 1, 1),
+&"crab_shell": Vector3(1, 1, 0.8)
+})

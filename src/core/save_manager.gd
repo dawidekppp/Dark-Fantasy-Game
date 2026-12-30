@@ -4,8 +4,8 @@ extends RefCounted
 ## Writes go to a temporary file first and the previous save is kept as a backup.
 
 const DIR := "user://saves"
-const SLOTS := 5
-const VERSION := 1
+const SLOTS := 8
+const VERSION := 2
 
 
 static func path(slot: int) -> String:
@@ -30,6 +30,18 @@ static func write(slot: int, data: Dictionary) -> Error:
 	return dir.rename(tmp, path(slot))
 
 
+static func picture_path(slot: int) -> String:
+	return "%s/slot_%d.jpg" % [DIR, slot]
+
+
+static func write_picture(slot: int, img: Image) -> void:
+	img.save_jpg(picture_path(slot), 0.8)
+
+
+static func picture(slot: int) -> Image:
+	return Image.load_from_file(picture_path(slot)) if FileAccess.file_exists(picture_path(slot)) else null
+
+
 ## Empty dictionary when the slot is free or unreadable; falls back to the backup copy.
 static func read(slot: int) -> Dictionary:
 	for p: String in [path(slot), path(slot) + ".bak"]:
@@ -41,7 +53,7 @@ static func read(slot: int) -> Dictionary:
 
 
 static func erase(slot: int) -> void:
-	for p: String in [path(slot), path(slot) + ".bak"]:
+	for p: String in [path(slot), path(slot) + ".bak", picture_path(slot)]:
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(p)
 

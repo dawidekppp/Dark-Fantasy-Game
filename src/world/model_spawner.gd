@@ -2,15 +2,15 @@ class_name ModelSpawner
 extends RefCounted
 ## Turns exported models into scene nodes: materials, collision, draw distance. Knows nothing about where things belong.
 
-const FOLDERS: Array[String] = ["places/", "town/", "nature/", ""]
+const FOLDERS: Array[String] = ["places/", "town/", "nature/", "works/", ""]
 const INTERIOR_LAYER := 1 << 9        ## Furniture. The sun and moon skip it when casting shadows (roofs shade it anyway).
 ## Small or flat things the player should not bump into.
 const SOFT: Array[StringName] = [&"candle_lit", &"candelabra", &"chandelier", &"herbs_hang", &"pot_hang", &"mugs", &"books", &"rug_a", &"lantern_hang", &"lantern_wall", &"flowerbox", &"ingots", &"pitchfork",
-	&"bones_human", &"arms_ground", &"crop_cabbage", &"crop_pumpkin", &"cooking_spit", &"basket_a", &"bucket_a", &"paving", &"war_banner"]
+	&"bones_human", &"arms_ground", &"crop_cabbage", &"crop_pumpkin", &"cooking_spit", &"basket_a", &"bucket_a", &"paving", &"war_banner", &"crop_grain", &"crop_flax", &"crop_carrot", &"crop_turnip"]
 ## Furniture and goods that get a cheap convex shape. Everything else collides with its real triangles.
 const CONVEX: Array[StringName] = [&"table_a", &"table_round", &"chair_a", &"stool_a", &"bench_a", &"bed", &"shelf_a", &"bookshelf", &"shelf_jars", &"cupboard", &"wardrobe", &"chest_a", &"bar_counter", &"keg_rack", &"altar", &"pew", &"loom",
 	&"crate_a", &"crate_b", &"barrel_a", &"sack_a", &"planter", &"woodpile", &"hay_bale", &"rack_store", &"anvil", &"quench", &"bellows", &"grindstone", &"weapon_rack", &"workbench", &"coal_pile", &"sawhorse", &"lumber", &"chopping",
-	&"wheel_a", &"trough", &"handcart", &"alchemy_table", &"still", &"cauldron_a", &"fence_wattle", &"fence_rail", &"fence_broken", &"wall_stone", &"wall_broken", &"palisade", &"beehive", &"hayrick", &"grave_a", &"grave_b", &"tomb", &"net_rack", &"fish_rack", &"stake_wall"]
+	&"wheel_a", &"trough", &"handcart", &"alchemy_table", &"still", &"cauldron_a", &"fence_wattle", &"fence_rail", &"fence_broken", &"wall_stone", &"wall_broken", &"palisade", &"beehive", &"hayrick", &"grave_a", &"grave_b", &"tomb", &"net_rack", &"fish_rack", &"stake_wall", &"goods_rack", &"works_board", &"athanor", &"hidebeam"]
 
 static var _paths: Dictionary[StringName, String] = {}
 static var _shapes: Dictionary[Mesh, Shape3D] = {}
