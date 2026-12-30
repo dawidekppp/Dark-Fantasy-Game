@@ -125,11 +125,12 @@ func _terrain_material(tex: Array[ImageTexture]) -> ShaderMaterial:
 	m.set_shader_parameter("biome_a", tex[0])
 	m.set_shader_parameter("biome_b", tex[1])
 	m.set_shader_parameter("aux_map", tex[2])
+	m.set_shader_parameter("road_map", tex[3])
 	m.set_shader_parameter("settlement", Vector2(data.settlement.x, data.settlement.z))
 	var layers: Array[Vector4] = []
 	var tints := PackedColorArray()
 	for b in Biomes.all():
-		layers.append(Vector4(b.ground_primary, b.ground_secondary, b.secondary_amount, 0))
+		layers.append(Vector4(b.ground_primary, b.ground_secondary, b.secondary_amount, b.ground_accent))
 		tints.append(b.ground_tint)
 	m.set_shader_parameter("biome_layers", layers)
 	m.set_shader_parameter("biome_tint", tints)
@@ -282,7 +283,7 @@ func _on_died(reason: String) -> void:
 func snapshot() -> Dictionary:
 	var p := player.global_position
 	return {
-		seed = data.world_seed, playtime = playtime, day = env.day, hour = env.hour, weather = String(env.weather),
+		seed = data.world_seed, generator = WorldGenerator.VERSION, playtime = playtime, day = env.day, hour = env.hour, weather = String(env.weather),
 		player = {x = p.x, y = p.y, z = p.z, yaw = player.facing(), cam_yaw = rig.yaw, cam_pitch = rig.pitch, health = player.health, stamina = player.stamina, breath = player.breath, lantern = player.lantern_on},
 		found = places.found.keys(), biomes = _seen_biomes.keys(), explored = Marshalls.raw_to_base64(world_map.explored.compress(FileAccess.COMPRESSION_DEFLATE)), changes = changes.to_dict(),
 	}
@@ -301,7 +302,11 @@ func save_game(tell: bool) -> void:
 
 func _restore(s: Dictionary) -> void:
 	var p: Dictionary = s.player
-	player.teleport(Vector3(p.x, maxf(p.y, data.height_at(p.x, p.z)) + 0.05, p.z), p.yaw)
+	if int(s.get("generator", 1)) == WorldGenerator.VERSION:
+		player.teleport(Vector3(p.x, maxf(p.y, data.height_at(p.x, p.z)) + 0.05, p.z), p.yaw)
+	else:
+		# The land was reshaped since this save. Everything else carries over, but the old spot may be inside a hill or a lake.
+		player.teleport(SettlementBuilder.spawn_point(data), data.settlement_rot + PI)
 	player.health = p.health
 	player.stamina = p.stamina
 	player.breath = p.breath
@@ -313,7 +318,8 @@ func _restore(s: Dictionary) -> void:
 	env.hour = s.hour
 	env.set_weather(StringName(s.weather), true)
 	for id: String in s.found:
-		places.found[id] = true
+		if int(s.get("generator", 1)) == WorldGenerator.VERSION or id == "settlement":   # Other places moved with the land.
+			places.found[id] = true
 	for b: float in s.biomes:
 		_seen_biomes[int(b)] = true
 	var raw := Marshalls.base64_to_raw(s.explored).decompress(WorldMap.CELLS * WorldMap.CELLS, FileAccess.COMPRESSION_DEFLATE)

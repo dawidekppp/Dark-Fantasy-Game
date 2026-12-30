@@ -9,6 +9,7 @@ title = "The Mourning Sea"
 description = "Deep, cold and occupied."
 ground_primary = 5
 ground_secondary = 3
+ground_accent = 8
 secondary_amount = 0.3
 ground_tint = Color(1.000, 1.000, 1.000, 1)
 tree_density = 0.0

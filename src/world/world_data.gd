@@ -10,9 +10,12 @@ const GRID := 513             ## Macro grid samples per side.
 const SEA_LEVEL := 0.0
 const HASH_CELL := 64.0       ## Spatial hash used for river segments.
 const HASH_N := 128
+const STRATA := 19.0               ## Thickness of the rock layers that form cliff bands.
 const RIVER_BANK := 26.0      ## Distance over which river banks blend into the terrain.
-const SETTLEMENT_FLAT := 46.0
-const SETTLEMENT_BLEND := 60.0
+const SETTLEMENT_FLAT := 74.0
+const SETTLEMENT_BLEND := 80.0
+const ROAD_N := 2048               ## Road distance field, 4 m per texel.
+const ROAD_REACH := 24.0           ## Metres covered by the field on both sides of a road.
 const SEG := 8                ## Floats per river segment: ax az bx bz level_a level_b half_a half_b
 
 enum Biome { GRASSLAND, TEMPERATE, ANCIENT, DARK, SWAMP, MOUNTAIN, FROZEN, WASTELAND, COAST, OCEAN }
@@ -28,6 +31,9 @@ var lakes: Array[Dictionary] = []        ## {level, cells, frozen, cx, cz}
 var rivers: Array[PackedFloat32Array] = []  ## Smoothed polylines: x z level half_width per point.
 var river_prox := PackedByteArray()      ## 0..255 closeness to running water, for ground textures.
 var pois: Array[Dictionary] = []         ## {id, type, name, x, z, rot, scale}
+var roads: Array[PackedVector2Array] = []   ## Smoothed centre lines.
+var bridges: Array[Dictionary] = []      ## {x, z, rot, length, level}
+var road_field := PackedByteArray()      ## RG8: distance to the nearest road (0..255 = 0..ROAD_REACH), signed distance (128 = centre).
 var settlement := Vector3.ZERO
 var settlement_rot := 0.0
 
@@ -140,11 +146,19 @@ func _bspline(t: float) -> Vector4:
 func _finish(x: float, z: float, h: float, r: float) -> float:
 	h += _detail.get_noise_2d(x, z) * r
 	if r > 2.0:
-		h += (_crag.get_noise_2d(x, z) - 0.2) * (r - 2.0) * 1.3
+		var c := _crag.get_noise_2d(x, z)
+		h += (c - 0.2) * (r - 2.0) * 1.3
+		# Hard and soft rock layers: cliffs and ledges that follow the contour lines.
+		var bed := _detail.get_noise_2d(z * 0.13 + 700.0, x * 0.13)
+		var k := clampf((r - 2.4) / 5.0, 0.0, 1.0) * smoothstep(-0.38, 0.4, bed) * 0.62 * (1.0 - smoothstep(13.0, 16.0, r))
+		if k > 0.0:
+			var q := h / (STRATA * (1.0 + 0.45 * sin(h * 0.021))) + c * 0.8 + bed * 2.2
+			var f := q - floorf(q)
+			h += (smoothstep(0.05, 0.5, f) - f) * STRATA * k
 	var dx := x - settlement.x
 	var dz := z - settlement.z
 	var d2 := dx * dx + dz * dz
-	if d2 < 11236.0:
+	if d2 < 23716.0:
 		h = lerpf(settlement.y, h, smoothstep(SETTLEMENT_FLAT, SETTLEMENT_FLAT + SETTLEMENT_BLEND, sqrt(d2)))
 	var hx := int((x + HALF) / HASH_CELL)
 	var hz := int((z + HALF) / HASH_CELL)
@@ -223,6 +237,19 @@ func river_at(x: float, z: float) -> Vector4:
 	return _nearest_segment(_hash[hz * HASH_N + hx], x, z)
 
 
+## Metres to the centre line of the nearest road, at most ROAD_REACH.
+func road_distance_at(x: float, z: float) -> float:
+	if road_field.is_empty():
+		return ROAD_REACH
+	var gx := clampf((x + HALF) / SIZE * ROAD_N - 0.5, 0.0, ROAD_N - 1.001)
+	var gz := clampf((z + HALF) / SIZE * ROAD_N - 0.5, 0.0, ROAD_N - 1.001)
+	var ix := int(gx)
+	var iz := int(gz)
+	var o := (iz * ROAD_N + ix) * 2
+	var row := ROAD_N * 2
+	return lerpf(lerpf(road_field[o], road_field[o + 2], gx - ix), lerpf(road_field[o + row], road_field[o + row + 2], gx - ix), gz - iz) / 255.0 * ROAD_REACH
+
+
 func is_frozen(x: float, z: float) -> bool:
 	return biome_weight(x, z, Biome.FROZEN) > 0.6
 
@@ -268,7 +295,7 @@ func biome_at(x: float, z: float, ground := INF) -> int:
 
 # ---------------------------------------------------------------- textures
 
-## Two RGBA8 weight maps plus an auxiliary map (R river proximity, G rim, B height) used by the terrain shader.
+## Two RGBA8 weight maps, an auxiliary map (R river proximity, G rim, B swamp and lake dampness) and the road field for the terrain shader.
 func build_textures() -> Array[ImageTexture]:
 	var a := PackedByteArray()
 	var b := PackedByteArray()
@@ -283,9 +310,11 @@ func build_textures() -> Array[ImageTexture]:
 		b[d] = biome[s + 4]; b[d + 1] = biome[s + 5]; b[d + 2] = biome[s + 6]; b[d + 3] = biome[s + 7]
 		c[d] = river_prox[i]
 		c[d + 1] = int(clampf(rim[i] / 200.0, 0.0, 1.0) * 255.0)
+		c[d + 2] = 255 if lake_id[i] >= 0 else 0
 		c[d + 3] = 255
 	var res: Array[ImageTexture] = []
 	for bytes: PackedByteArray in [a, b, c]:
 		res.append(ImageTexture.create_from_image(Image.create_from_data(GRID, GRID, false, Image.FORMAT_RGBA8, bytes)))
+	res.append(ImageTexture.create_from_image(Image.create_from_data(ROAD_N, ROAD_N, false, Image.FORMAT_RG8, road_field)))
 	return res
 

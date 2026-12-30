@@ -8,25 +8,30 @@ id = 8
 title = "The Wrack Shore"
 description = "Grey sand, cliffs, and whatever the sea has finished with."
 ground_primary = 5
-ground_secondary = 6
-secondary_amount = 0.2
+ground_secondary = 8
+ground_accent = 8
+secondary_amount = 0.25
 ground_tint = Color(1.000, 1.000, 1.000, 1)
 tree_density = 0.0
 tree_clumping = 0.5
-trees = Dictionary[StringName, float]({
-
-})
-tree_scale = Vector2(0.8, 1.2)
 undergrowth = Dictionary[StringName, float]({
-&"rock_a": 2.5,
-&"rock_b": 1.5,
-&"rock_c": 5.0,
-&"log_a": 0.5
+&"rock_a": 2.4,
+&"rock_b": 1.8,
+&"rock_c": 4.0,
+&"boulder_a": 1.0,
+&"slabs_a": 0.35,
+&"crag_b": 0.13,
+&"driftwood_a": 2.2,
+&"shells_a": 4.0,
+&"pebbles_a": 4.0,
+&"log_a": 0.3
 })
 grass = Dictionary[StringName, float]({
-&"drygrass_a": 1.0
+&"drygrass_a": 3.0,
+&"tallgrass_a": 1.0
 })
-grass_density = 0.1
+tree_scale = Vector2(0.8, 1.2)
+grass_density = 0.14
 grass_tint = Color(1.000, 1.000, 1.000, 1)
 fog_color = Color(0.561, 0.608, 0.635, 1)
 fog_density = 0.0011

@@ -47,7 +47,7 @@ func _shoot(s: Dictionary, out: String) -> void:
 	var y := w.height_at(p.x, p.y)
 	var level := w.water_level_at(p.x, p.y, y)
 	world.player.set_physics_process(false)
-	world.player.teleport(Vector3(p.x, maxf(y, level - 1.3) + 0.05, p.y), float(s.get("face", s.get("yaw", "0"))) + PI)
+	world.player.teleport(Vector3(p.x, maxf(y, level - 1.3) + 0.05 + float(s.get("up", "0")), p.y), float(s.get("face", s.get("yaw", "0"))) + PI)
 	world.rig.yaw = float(s.get("yaw", "0"))
 	world.rig.pitch = float(s.get("pitch", "-0.08"))
 	world.rig._wanted = float(s.get("dist", "4.6"))
@@ -65,7 +65,7 @@ func _shoot(s: Dictionary, out: String) -> void:
 	world.player.visible = not s.has("noplayer")
 	world.player.set_lantern(s.has("lantern"))
 	await world.wait_until_settled()
-	world.player.set_physics_process(true)
+	world.player.set_physics_process(not s.has("up"))
 	for i in int(s.get("wait", "30")):
 		if s.has("walk"):
 			Input.action_press("move_forward")
@@ -108,6 +108,12 @@ func _find(at: String, w: WorldData) -> Vector2:
 		return Vector2(q.x, q.z)
 	if at.contains(","):
 		return Vector2(float(at.get_slice(",", 0)), float(at.get_slice(",", 1)))
+	if at == "bridge":
+		var br := w.bridges[0]
+		return Vector2(br.x, br.z) + Vector2(sin(br.rot), cos(br.rot)) * (br.length * 0.5 + 7.0) + Vector2(4, 3)
+	if at.begins_with("road:"):
+		var line := w.roads[int(at.trim_prefix("road:"))]
+		return line[line.size() / 2]
 	if at.begins_with("poi:"):
 		for p in w.pois:
 			if p.type == at.trim_prefix("poi:"):

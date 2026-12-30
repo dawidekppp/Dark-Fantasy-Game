@@ -8,29 +8,46 @@ id = 0
 title = "Greywind Fields"
 description = "Rolling grass under an open sky. The safest land this side of the wall."
 ground_primary = 0
-ground_secondary = 2
-secondary_amount = 0.16
+ground_secondary = 9
+ground_accent = 9
+secondary_amount = 0.42
 ground_tint = Color(0.860, 0.880, 0.820, 1)
 tree_density = 0.1
 tree_clumping = 0.95
 trees = Dictionary[StringName, float]({
-&"oak_a": 5.0,
-&"oak_b": 6.0,
-&"pine_b": 1.0
+&"oak_a": 3.0,
+&"oak_b": 2.0,
+&"birch_a": 2.5,
+&"birch_b": 2.0,
+&"maple_a": 1.0,
+&"beech_a": 1.0
 })
-tree_scale = Vector2(0.8, 1.2)
+edge_trees = Dictionary[StringName, float]({
+&"sapling_a": 3.0,
+&"birch_b": 1.0
+})
 undergrowth = Dictionary[StringName, float]({
 &"bush_a": 3.0,
-&"rock_c": 2.0,
-&"rock_a": 0.8,
-&"rock_b": 0.4,
-&"log_a": 0.1
+&"bush_berry": 2.5,
+&"bush_rust": 1.2,
+&"rock_a": 1.0,
+&"rock_b": 0.6,
+&"boulder_a": 0.35,
+&"pebbles_a": 1.6,
+&"log_a": 0.1,
+&"branches_a": 0.5,
+&"mushroom_b": 0.6
 })
 grass = Dictionary[StringName, float]({
-&"grass_a": 6.0,
-&"drygrass_a": 3.0,
-&"flower_a": 1.0
+&"grass_a": 4.5,
+&"tallgrass_a": 3.0,
+&"drygrass_a": 1.6,
+&"heather_a": 1.1,
+&"daisy_a": 0.7,
+&"poppy_a": 0.55,
+&"flower_a": 0.6
 })
+tree_scale = Vector2(0.8, 1.2)
 grass_density = 1.0
 grass_tint = Color(1.000, 1.000, 1.000, 1)
 fog_color = Color(0.573, 0.604, 0.620, 1)

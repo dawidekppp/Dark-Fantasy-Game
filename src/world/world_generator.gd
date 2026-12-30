@@ -4,9 +4,10 @@ extends RefCounted
 ##   1. layout: warped biome regions, coast, boundary wall, macro height (threaded)
 ##   2. hydrology: drain, erode along flow lines, drain again, pick lakes, trace rivers
 ##   3. settlement and points of interest
+##   4. roads and bridges between them
 ## The structure (sea south, wall on the other sides, snow behind an inner range) is fixed; the seed moves everything within it.
 
-const VERSION := 1            ## Bump when output changes so cached worlds are rebuilt.
+const VERSION := 2            ## Bump when output changes. Saves store it, so old positions can be moved to safe ground.
 const G := WorldData.GRID
 const CELL := WorldData.CELL
 const HALF := WorldData.HALF
@@ -68,6 +69,8 @@ func generate(world_seed: int, report := Callable()) -> WorldData:
 	var placer := PoiPlacer.new(_w)
 	placer.place_settlement(Vector2(_anchors[0].x, _anchors[0].y) * HALF)
 	placer.place_points_of_interest()
+	_say(report, 0.93, "Wearing down the roads")
+	RoadNetwork.new(_w).build()
 	_say(report, 1.0, "The world is ready")
 	return _w
 
@@ -89,6 +92,7 @@ func _setup(s: int) -> void:
 	var defs := {  # name: [wavelength m, octaves, ridged]
 		warp_x = [2300.0, 4, false], warp_z = [2300.0, 4, false], coast = [1500.0, 4, false], cliff = [1100.0, 2, false], island = [620.0, 3, false],
 		hill = [640.0, 4, false], roll = [230.0, 3, false], ridge = [1500.0, 5, true], mesa = [430.0, 3, false], bog = [130.0, 3, false], rim = [900.0, 5, true], edge = [1300.0, 3, false],
+		range = [2100.0, 2, true], spur = [560.0, 4, true], bend = [900.0, 3, false], tor = [340.0, 2, false],
 	}
 	var i := 0
 	for k: String in defs:
@@ -124,6 +128,10 @@ func _layout_block(block: int) -> void:
 	var bog: FastNoiseLite = _n.bog
 	var rimn: FastNoiseLite = _n.rim
 	var edge: FastNoiseLite = _n.edge
+	var main_range: FastNoiseLite = _n.range
+	var spur: FastNoiseLite = _n.spur
+	var bend: FastNoiseLite = _n.bend
+	var tor: FastNoiseLite = _n.tor
 	var w := PackedFloat32Array()
 	w.resize(WorldData.LAND_BIOMES)
 	var k := 0
@@ -177,10 +185,11 @@ func _layout_block(block: int) -> void:
 				var ramp := smoothstep(20.0, 420.0, c)
 				var rn := roll.get_noise_2d(x, z)
 				var low := w[B.SWAMP]
-				var add := w[B.GRASSLAND] * (15.0 * hn + 5.0 * rn + 4.0)
-				add += w[B.TEMPERATE] * (26.0 * hn + 8.0 * rn + 8.0)
-				add += w[B.ANCIENT] * (34.0 * hn + 9.0 * rn + 14.0)
-				add += w[B.DARK] * (24.0 * hn + 14.0 * rn + 16.0)
+				var knoll := smoothstep(0.30, 0.62, tor.get_noise_2d(x, z))   # scattered steep-sided hills
+				var add := w[B.GRASSLAND] * (21.0 * hn + 6.0 * rn + 7.0 + 13.0 * knoll)
+				add += w[B.TEMPERATE] * (32.0 * hn + 9.0 * rn + 11.0 + 20.0 * knoll)
+				add += w[B.ANCIENT] * (40.0 * hn + 10.0 * rn + 18.0 + 24.0 * knoll)
+				add += w[B.DARK] * (30.0 * hn + 15.0 * rn + 20.0 + 18.0 * knoll)
 				if w[B.WASTELAND] > 0.01:
 					var ms := mesa.get_noise_2d(x, z)
 					add += w[B.WASTELAND] * (22.0 + 10.0 * hn + 30.0 * smoothstep(0.06, 0.13, ms) + 26.0 * smoothstep(0.26, 0.32, ms))
@@ -188,15 +197,21 @@ func _layout_block(block: int) -> void:
 					var gap := 1.0
 					for q in _passes:
 						gap = minf(gap, smoothstep(0.02, 0.13, absf(pu - q)))
-					var rd := clampf(ridge.get_noise_2d(x, z) * 0.5 + 0.5, 0.0, 1.0)
-					add += w[B.MOUNTAIN] * (60.0 + 24.0 * hn + (120.0 + 330.0 * pow(rd, 1.5)) * lerpf(0.05, 1.0, gap))
+					# Long crests that bend, with spurs that only grow where the main range is already high.
+					var bx := x + bend.get_noise_2d(x, z) * 260.0
+					var bz := z * 1.5 + bend.get_noise_2d(z + 900.0, x) * 200.0
+					var crest := clampf(main_range.get_noise_2d(bx, bz) * 0.5 + 0.5, 0.0, 1.0)
+					var rd := clampf(ridge.get_noise_2d(bx, bz) * 0.5 + 0.5, 0.0, 1.0)
+					var sp := clampf(spur.get_noise_2d(bx, bz) * 0.5 + 0.5, 0.0, 1.0)
+					var mass := crest * crest * 0.62 + rd * 0.38
+					add += w[B.MOUNTAIN] * (62.0 + 24.0 * hn + (90.0 + 470.0 * pow(mass, 1.35) + 150.0 * sp * mass) * lerpf(0.05, 1.0, gap))
 				if w[B.FROZEN] > 0.01:
 					add += w[B.FROZEN] * (78.0 + 34.0 * hn + 9.0 * rn)
 				y += add * ramp
 				y = 1.5 + (y - 1.5) * (1.0 - 0.88 * smoothstep(0.12, 0.62, bog_near / wide))
 				var sw := smoothstep(0.15, 0.7, low)
 				y = lerpf(y, 0.55 + 2.3 * bog.get_noise_2d(x, z) + 1.2 * hn, sw)
-				rg = 0.9 * w[0] + 1.3 * w[1] + 1.8 * w[2] + 2.2 * w[3] + 0.7 * w[4] + 11.0 * w[5] + 1.8 * w[6] + 4.0 * w[7]
+				rg = 0.9 * w[0] + 1.3 * w[1] + 1.8 * w[2] + 2.2 * w[3] + 0.7 * w[4] + 11.0 * w[5] + 2.0 * w[6] + 5.5 * w[7]
 				rg = lerpf(0.5, rg, ramp)
 			if rm > -40.0:
 				var climb := clampf(rm / 460.0, 0.0, 1.0)
