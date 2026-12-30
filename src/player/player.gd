@@ -33,6 +33,8 @@ var controls_enabled := true
 var god_mode := false
 var animator: PlayerAnimator
 var combat := PlayerCombat.new()
+var load_factor := 1.0           ## Set by Gameplay: heavy packs, full arms and carts slow the player.
+var arms_full := false
 
 var _rig: CameraRig
 var _model: Node3D
@@ -94,6 +96,11 @@ func teleport(p: Vector3, yaw := 0.0) -> void:
 	_push = Vector3.ZERO
 	_model.rotation.y = yaw
 	reset_physics_interpolation()
+
+
+## Node that turns with the body, for things carried in the arms.
+func hold_model() -> Node3D:
+	return _model
 
 
 func facing() -> float:
@@ -185,9 +192,9 @@ func _physics_process(delta: float) -> void:
 
 func _walk(delta: float, wish: Vector3, depth: float) -> void:
 	var on_floor := is_on_floor()
-	var sprinting := controls_enabled and Input.is_action_pressed("sprint") and not _exhausted and wish.length() > 0.5
+	var sprinting := controls_enabled and Input.is_action_pressed("sprint") and not _exhausted and not arms_full and wish.length() > 0.5
 	var speed := SPRINT if sprinting else (WALK if controls_enabled and Input.is_action_pressed("walk") else RUN)
-	speed *= surface_factor(depth) * combat.move_factor()
+	speed *= surface_factor(depth) * combat.move_factor() * load_factor
 	if sprinting and on_floor:
 		stamina -= delta * 9.0
 	if on_floor:
@@ -336,6 +343,8 @@ func revive(at_health: float) -> void:
 
 
 func _stance() -> String:
+	if arms_full:
+		return "carry_idle"
 	return "ready" if combat.drawn else "idle"
 
 

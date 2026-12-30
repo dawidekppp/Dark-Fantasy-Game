@@ -167,6 +167,12 @@ func _fight() -> void:
 	world.env.hour = 12.0
 	var at := _find(0)
 	await _clean(at)
+	var unknown := []
+	for def: SpeciesDef in Species.all().values():
+		for id: StringName in def.drops:
+			if Items.of(id) == null:
+				unknown.append(id)
+	_expect(unknown.is_empty(), "every creature drop is a real item %s" % str(unknown))
 	# Deer run.
 	var deer := eco.spawn_group(Species.of(&"deer"), at + Vector3(9, 0, 0), 4)
 	await _frames(240)
@@ -199,6 +205,8 @@ func _fight() -> void:
 		var def := Species.of(id)
 		world.env.hour = 1.0 if def.hours == SpeciesDef.Hours.NIGHT or id == &"wolf" else 12.0
 		var g := eco.spawn_group(def, at + Vector3(0.8 if id == &"crab" else def.alarm * 0.45 + 1.5, 0, 0), 3 if id == &"wolf" else 1)
+		if id == &"crab":   # Groups spawn scattered by up to a metre, more than a crab's reach.
+			g.members[0].global_position = p.global_position + Vector3(0.8, 0.1, 0)
 		var t := 0
 		while t < 60 * 30 and p.health > 99.0:
 			await get_tree().physics_frame
@@ -230,8 +238,10 @@ func _fight() -> void:
 	_expect(boar.dead, "a boar dies after %d sword strokes" % swings)
 	await _frames(100)
 	_expect(boar.interact_prompt(p) != "", "carcass offers: %s" % boar.interact_prompt(p))
-	var goods := eco.butcher(boar)
-	_expect(not goods.is_empty(), "carcass yields %s" % str(goods))
+	var before: int = world.gameplay._drops.size()
+	boar.interact(p)
+	await _frames(5)
+	_expect(world.gameplay._drops.size() > before, "butchering leaves %d goods on the ground" % (world.gameplay._drops.size() - before))
 	# Dodging through a blow.
 	p.god_mode = false
 	p.revive(100.0)

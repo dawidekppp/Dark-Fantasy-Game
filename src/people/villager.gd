@@ -14,6 +14,7 @@ var person_name := ""
 var look := {}
 var busy := false
 var data: WorldData                 ## Optional. Keeps feet on the ground where no collision is loaded.
+var ground := Callable()            ## Optional func(global: Vector3) -> float. With it the person follows given points and ignores collision (shop customers).
 var nav_map := RID()                ## Optional. Without it people walk in straight lines.
 var walking := false
 var pose := "idle"                  ## Clip played while standing: idle, sit, hammer, sweep, guard, ...
@@ -194,7 +195,11 @@ func _physics_process(delta: float) -> void:
 	velocity.z = flat.z
 	var cam := get_viewport().get_camera_3d()
 	var near := cam == null or cam.global_position.distance_squared_to(global_position) < 2500.0
-	if near or data == null:
+	if ground.is_valid():
+		var q := global_position + flat * delta
+		q.y = lerpf(q.y, ground.call(q), 1.0 - exp(-delta * 12.0))
+		global_position = q
+	elif near or data == null:
 		velocity.y = 0.0 if is_on_floor() else maxf(velocity.y - GRAVITY * delta, -12.0)
 		if walking or not is_on_floor():
 			move_and_slide()

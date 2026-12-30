@@ -1,0 +1,257 @@
+class_name ShopBook
+extends RefCounted
+## The business behind the counter: money, prices, demand, reputation, upgrades, orders and sales figures. No nodes.
+
+signal changed
+signal ranked_up(rank: int)
+
+const RANKS: Array[String] = ["Unknown stall", "Village shop", "Trusted shop", "Known house", "Renowned house"]
+const RANK_AT: Array[float] = [0.0, 60.0, 180.0, 420.0, 850.0]
+const UPGRADES := {
+	shelf_b = {title = "Second wall shelf", cost = 140, rank = 0, text = "Nine more display places along the left wall."},
+	shelf_c = {title = "Shelf by the window", cost = 320, rank = 1, text = "Nine more display places on the right wall."},
+	pack_2 = {title = "Frame pack", cost = 220, rank = 0, text = "Raises pack space from 60 to 95 litres and eases the load."},
+	pack_3 = {title = "Mule harness pack", cost = 640, rank = 2, needs = "pack_2", text = "Raises pack space to 140 litres and eases the load further."},
+	handcart = {title = "Handcart", cost = 380, rank = 1, text = "Holds 260 litres. Pull it along behind you, but not up steep ground."},
+	storage_2 = {title = "Bigger storeroom", cost = 260, rank = 0, text = "Doubles the storeroom to 800 litres."},
+	knives = {title = "Good steel knives", cost = 180, rank = 0, text = "Cuts forgive small mistakes, so prepared food gets better."},
+	big_pot = {title = "Larger stockpot", cost = 300, rank = 1, text = "Every pot dish gives one more serving."},
+	fittings = {title = "Lamps and fittings", cost = 240, rank = 1, text = "A brighter shop. Customers stay longer and leave happier."},
+}
+
+var money := 120
+var reputation := 0.0
+var is_open := false
+var prices: Dictionary[StringName, int] = {}
+var demand: Dictionary[StringName, float] = {}   ## 1 = normal. Falls when the village has had its fill.
+var upgrades: Dictionary[StringName, bool] = {}
+var days: Array[Dictionary] = []                 ## Newest last: {day, income, sold, visits, buyers, turned, spent}
+var sold: Dictionary[StringName, Dictionary] = {}  ## id -> {n, income}
+var orders: Array[Dictionary] = []               ## {id, name, type, item, n, tier, until, coins, rep}
+var next_order := 1
+var log_lines: Array[String] = []
+var fashion: StringName = &"dish"                ## Food group or category everybody asks for today.
+
+
+func rank() -> int:
+	var r := 0
+	for i in RANK_AT.size():
+		if reputation >= RANK_AT[i]:
+			r = i
+	return r
+
+
+func rank_progress() -> float:
+	var r := rank()
+	return 1.0 if r == RANKS.size() - 1 else inverse_lerp(RANK_AT[r], RANK_AT[r + 1], reputation)
+
+
+func add_reputation(v: float) -> void:
+	var before := rank()
+	reputation = clampf(reputation + v, 0.0, 1000.0)
+	if rank() > before:
+		ranked_up.emit(rank())
+	changed.emit()
+
+
+func has(up: StringName) -> bool:
+	return upgrades.has(up)
+
+
+func can_buy(up: StringName) -> bool:
+	var u: Dictionary = UPGRADES[up]
+	return not has(up) and money >= u.cost and rank() >= u.rank and (not u.has("needs") or has(StringName(u.needs)))
+
+
+func buy_upgrade(up: StringName) -> bool:
+	if not can_buy(up):
+		return false
+	spend(UPGRADES[up].cost)
+	upgrades[up] = true
+	changed.emit()
+	return true
+
+
+func spend(n: int) -> void:
+	money -= n
+	today().spent += n
+	changed.emit()
+
+
+func today() -> Dictionary:
+	if days.is_empty():
+		days.append(_blank(1))
+	return days[-1]
+
+
+static func _blank(day: int) -> Dictionary:
+	return {day = day, income = 0, sold = 0, visits = 0, buyers = 0, turned = 0, spent = 0}
+
+
+func usual_price(id: StringName) -> int:
+	return maxi(roundi(Items.of(id).value), 1)
+
+
+func price(id: StringName) -> int:
+	return prices.get(id, usual_price(id))
+
+
+func set_price(id: StringName, p: int) -> void:
+	prices[id] = clampi(p, 1, 9999)
+	changed.emit()
+
+
+## What one piece of this stack costs the customer. Quality and freshness adjust the price tag.
+func asking(s: ItemStack) -> int:
+	return maxi(roundi(price(s.id) * ItemStack.TIER_VALUE[s.tier()] * s.freshness_factor()), 1)
+
+
+func demand_of(id: StringName) -> float:
+	var d := Items.of(id)
+	var f := 1.3 if fashion in [d.food, d.category] else 1.0
+	return demand.get(id, 1.0) * f
+
+
+## Chance that a customer who wants this accepts the price. ratio 1 = fair.
+func acceptance(s: ItemStack, type: String) -> float:
+	var t: Dictionary = CustomerTypes.all()[type]
+	var ratio := asking(s) / maxf(s.unit_value() * demand_of(s.id), 0.5)
+	var tol: float = t.tolerance + rank() * 0.05
+	return 1.0 - smoothstep(tol * 0.88, tol * 1.45, ratio)
+
+
+## How much a customer wants this stack right now, 0 = not at all.
+func appeal(s: ItemStack, type: String) -> float:
+	var w := CustomerTypes.desire(type, s.def())
+	if w <= 0.0 or s.fresh <= 0.12:
+		return 0.0
+	var taste: float = CustomerTypes.all()[type].taste
+	return w * smoothstep(taste - 0.35, taste + 0.25, s.quality) * demand_of(s.id)
+
+
+func record_sale(s: ItemStack, coins: int, tip := 0) -> void:
+	money += coins + tip
+	var d := today()
+	d.income += coins + tip
+	d.sold += s.count
+	var e: Dictionary = sold.get(s.id, {n = 0, income = 0})
+	e.n += s.count
+	e.income += coins
+	sold[s.id] = e
+	# Dear goods saturate faster than bread.
+	var step := clampf(0.02 + s.def().value / 4000.0, 0.02, 0.12) * s.count
+	demand[s.id] = maxf(demand.get(s.id, 1.0) - step, 0.55)
+	changed.emit()
+
+
+## Result of one visit. mood 0..1
+func record_visit(mood: float, bought: bool) -> void:
+	var d := today()
+	d.visits += 1
+	if bought:
+		d.buyers += 1
+	else:
+		d.turned += 1
+	add_reputation(lerpf(-1.6, 2.4, mood) if bought else lerpf(-1.4, 0.0, mood))
+
+
+func note(text: String) -> void:
+	log_lines.append(text)
+	if log_lines.size() > 40:
+		log_lines.pop_front()
+
+
+func new_day(day: int, rng: RandomNumberGenerator) -> void:
+	today()
+	if days[-1].day < day:
+		days.append(_blank(day))
+	if days.size() > 30:
+		days.pop_front()
+	for id: StringName in demand:
+		demand[id] = move_toward(demand[id], 1.0, 0.14)
+	var groups: Array[StringName] = [&"dish", &"dish", &"herb", &"medicine", &"material", &"mineral", &"animal", &"tool", &"trade", &"mushroom", &"berry"]
+	fashion = groups[rng.randi() % groups.size()]
+	for o: Dictionary in orders.duplicate():
+		if o.until < day:
+			orders.erase(o)
+			add_reputation(-6.0)
+			note("%s waited for %s in vain." % [o.name, Items.of(StringName(o.item)).title.to_lower()])
+	if orders.size() < 1 + rank() and rng.randf() < 0.65:
+		orders.append(_make_order(day, rng))
+
+
+func _make_order(day: int, rng: RandomNumberGenerator) -> Dictionary:
+	var pool: Array[StringName] = [&"meat_stew", &"mushroom_soup", &"bread", &"grilled_fish", &"roast_meat", &"herbal_tea", &"yarrow", &"morel", &"hide", &"iron_ore", &"resin", &"blackberry"]
+	if rank() >= 1:
+		pool.append_array([&"berry_pie", &"meat_pie", &"fish_chowder", &"fenroot", &"copper_ore", &"honeycomb", &"wolf_pelt"] as Array[StringName])
+	if rank() >= 2:
+		pool.append_array([&"berry_venison", &"honey_cake", &"ember_roast", &"moonpetal", &"silver_ore", &"idol"] as Array[StringName])
+	if rank() >= 3:
+		pool.append_array([&"moonpetal_broth", &"nightbell_ragout", &"nightbell", &"frost_crystal", &"rune_tablet"] as Array[StringName])
+	var item := pool[rng.randi() % pool.size()]
+	var def := Items.of(item)
+	var n := clampi(roundi(90.0 / def.value * rng.randf_range(0.6, 1.3)), 1, 8)
+	var tier := (1 + (1 if rng.randf() < 0.35 + rank() * 0.1 else 0)) if def.food in [&"dish", &"drink"] else 0
+	var o := {id = next_order, name = CustomerTypes.random_name(rng), item = String(item), n = n, tier = tier, until = day + rng.randi_range(3, 6),
+		coins = roundi(def.value * n * ItemStack.TIER_VALUE[maxi(tier, 1)] * rng.randf_range(1.45, 1.8)), rep = 8.0 + 3.0 * tier + rank() * 2.0}
+	next_order += 1
+	return o
+
+
+func order_ready(o: Dictionary, inv: Inventory) -> bool:
+	return _order_stacks(o, inv).reduce(func(a: int, s: ItemStack) -> int: return a + s.count, 0) >= int(o.n)
+
+
+func _order_stacks(o: Dictionary, inv: Inventory) -> Array:
+	var l := inv.stacks.filter(func(s: ItemStack) -> bool: return String(s.id) == o.item and s.prep == &"" and s.tier() >= int(o.tier) and s.fresh > 0.3)
+	l.sort_custom(func(a: ItemStack, b: ItemStack) -> bool: return a.quality < b.quality)
+	return l
+
+
+func fulfil(o: Dictionary, inv: Inventory) -> bool:
+	if not order_ready(o, inv):
+		return false
+	var left := int(o.n)
+	for s: ItemStack in _order_stacks(o, inv):
+		if left > 0:
+			var k := mini(left, s.count)
+			inv.take(s, k)
+			left -= k
+	orders.erase(o)
+	money += int(o.coins)
+	today().income += int(o.coins)
+	add_reputation(o.rep)
+	note("Order for %s delivered: %d coins." % [o.name, int(o.coins)])
+	return true
+
+
+func to_dict() -> Dictionary:
+	return {money = money, rep = reputation, open = is_open, prices = prices.duplicate(), demand = demand.duplicate(), upgrades = upgrades.keys(), days = days.duplicate(true), sold = sold.duplicate(true),
+		orders = orders.duplicate(true), next_order = next_order, fashion = String(fashion), log = log_lines.duplicate()}
+
+
+func from_dict(d: Dictionary) -> void:
+	money = int(d.get("money", money))
+	reputation = d.get("rep", 0.0)
+	is_open = d.get("open", false)
+	for k: String in d.get("prices", {}):
+		prices[StringName(k)] = int(d.prices[k])
+	for k: String in d.get("demand", {}):
+		demand[StringName(k)] = d.demand[k]
+	for k: String in d.get("upgrades", []):
+		upgrades[StringName(k)] = true
+	for e: Dictionary in d.get("days", []):
+		var day := _blank(1)
+		for k: String in day:
+			day[k] = int(e.get(k, 0))
+		days.append(day)
+	for k: String in d.get("sold", {}):
+		if Items.has(StringName(k)):
+			sold[StringName(k)] = {n = int(d.sold[k].n), income = int(d.sold[k].income)}
+	for o: Dictionary in d.get("orders", []):
+		if Items.has(StringName(o.item)):
+			orders.append(o)
+	next_order = int(d.get("next_order", 1))
+	fashion = StringName(d.get("fashion", "dish"))
+	log_lines.assign(d.get("log", []))
+	changed.emit()
