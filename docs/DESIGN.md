@@ -98,7 +98,7 @@ The current water already has waves that grow with storms, depth colouring, foam
 
 ## 9. Physical loot and cargo (Built, version 0.2.0)
 
-- `data/items/items.json` holds 122 items (written by `tools/data/make_items.py`), each with its own model and icon. `ItemStack` adds quality, freshness and preparation, `Inventory` adds limits.
+- `data/items/items.json` holds 160 items (written by `tools/data/make_items.py`), each with its own model and icon. `ItemStack` adds quality, freshness and preparation, `Inventory` adds limits.
 - World items are placed by a deterministic rule per chunk, chosen by biome. Taking one records it in `WorldChanges`. Ruins, camps and cabins get chests.
 - Cargo uses **weight and bulk**. Bulk limits what fits, weight slows the player. Very heavy things fill both arms.
 - Everything usable follows one contract: group `interactable`, `interact_prompt(player)` and `interact(player)`, optional `interact_alt*`, `interact_hold`, `interact_at`, `interact_visual`. `Hotspot` implements it for boxes.
@@ -142,11 +142,25 @@ Cooking asks for a list of ingredients. Alchemy asks for a direction.
 
 Rent and prosperity, calculated daily from housing quality, services, supply and safety, are planned.
 
+## 12b. Exploration, trade and tasks (Built, version 0.4.0)
+
+- `PlaceInfo` holds the name, icon, danger and text of every kind of place. `Chart` keeps what the player has heard of, pins and the tracked target. High places reveal the land around them once.
+- Models of the large places come from `tools/blender/landmarks.py`. Stairs need invisible ramps that touch the nose of every step (`ramp()` in `kit.py`).
+- `Boats` places one boat at each landing and hamlet. A boat stays where it was left, with its cargo.
+- `Outposts` puts people and traders into hamlets and merchant camps. Prices follow `Shop.supply_price`.
+- `Contracts` offers supply, hunt and survey tasks, at most two of a kind and four in all. `Projects` are six paid village improvements with a lasting effect. `Goals` are 20 steps in four chapters that explain the game in the order it opens up.
+
+## 12c. Interface, sound and performance (Built, version 0.4.0)
+
+- All windows are `GamePanel`s styled by `UiKit`. Open them only through `GameUi`.
+- `Ambience` fades between music for day, village, night and danger. Handwork has its own sounds from `tools/audio/gen_craft_audio.py`.
+- `FrameKeeper` lowers the render scale when the measured graphics time is too long. The first start guesses a graphics level from the type of card.
+
 ## 13. Saving (Built for the current systems)
 
 Goods, shop and kitchen are saved in the `gameplay` section, with `production`, `alchemy` and `tonics` inside it. Older saves without these parts load and start with nothing leased or hired.
 
-A save holds the seed and the differences: player, time, weather, discoveries, explored map and removed objects. Generated data is never saved, so files stay in the kilobyte range. Files are written to a temporary name first, and the previous save is kept as a backup that loads automatically if the main file is damaged. There are five slots, an autosave every three minutes, and a save on exit.
+A save holds the seed and the differences: player, time, weather, discoveries, explored map and removed objects. Generated data is never saved, so files stay in the kilobyte range. Files are written to a temporary name first, and the previous save is kept as a backup that loads automatically if the main file is damaged. There are eight slots with pictures, an autosave every three minutes, and a save on exit.
 
 **Rule for the future:** any change to generation shifts existing worlds. After the first public build, `WorldGenerator.VERSION` must be stored in saves and old generators kept.
 
@@ -180,10 +194,10 @@ Complexity is relative: S is small, XL is the largest.
 | 4 Shop and economy | L | First shop done. Several settlements with own markets open |
 | 5 Production | M | Ten workplaces, alchemy and workers done. Balance open |
 | 6 Settlement | L | Schedules done. Building placement, rent open |
-| 7 Large world content | XL | Colossal creatures, boats, ocean life |
+| 7 Large world content | XL | Boats done. Colossal creatures, ocean life open |
 | 8 Polish and release | L | Performance range, balancing |
 
-**Postponed on purpose:** boats, building placement, temperature as a survival mechanic, controller support, translation.
+**Postponed on purpose:** building placement, temperature as a survival mechanic, controller support, translation.
 
 ## Architecture
 
@@ -196,6 +210,7 @@ src/gameplay interaction, gathering, loot, fishing, handcart, player goods
 src/shop     building, shelves, customers, the books
 src/cooking  recipes, vessels, kitchen, cutting board
 src/alchemy  potions, reagents, the flask, potion effects
+src/exploration places, map knowledge, boats, traders, contracts
 src/production workplaces, crafts, garden beds, workers, carriers
 src/player   controller, camera, procedural animation
 src/ui       theme, HUD, map, menus

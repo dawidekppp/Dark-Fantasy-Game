@@ -2,6 +2,48 @@
 
 Newest session first.
 
+## Session 4, 2026-12-30: exploration, interface, sound and the whole loop (version 0.4.0, phases E and F)
+
+### Where the game stands
+
+Phase 2 is complete except for what only a person at a real PC can judge. [PHASE2_REPORT.md](PHASE2_REPORT.md) covers all of it.
+
+### Implemented
+
+| Area | What is there |
+|---|---|
+| Places | Ten new kinds, from the ruined castle to boat landings, with loot, dens and lookouts |
+| Travel and map | Rowing boats with a hold, map icons, pins, tracking, rumours, compass marks |
+| Tasks | Contracts, six village projects, 20 goals, journal |
+| Trade | People and traders in hamlets and merchant camps |
+| Interface | Same style everywhere, eight save slots with pictures, settings with key changes and four graphics levels. The orders window became a tab of the board |
+| Sound | Four pieces of music, village murmur, own sounds for handwork, boat and buttons |
+| Performance | Simpler distant models, automatic render scale |
+
+### Tested
+
+| Check | Result |
+|---|---|
+| `test_explore`, `test_loop`, `test_world` (seeds 1 and 7), `test_places`, `test_works`, `test_shop`, `test_beings`, `test_play`, `compile_check` | 0 failures |
+| Screenshots | New places, map, journal, board, pack, trade, menus, settings and save slots, on a software renderer |
+| Windows `.exe` | Exported. In Wine 10, without graphics, it built the world, sold, cooked, set up boats, traders and contracts, opened the journal, board and map, walked, saved and read the save: `SMOKE TEST PASSED` |
+
+### Mistakes found and fixed on the way
+
+- Venom went on hurting the player after death.
+- The stairs of the lighthouse and the castle could not be climbed. The test now walks up both.
+- The board could offer four contracts of the same kind.
+
+### Not tested
+
+- Frame rate, automatic render scale and the first graphics guess on a real card.
+- Sound by ear, a real mouse, balance over many hours.
+
+### Next
+
+1. Dawid plays 0.4.0 and reports F3 numbers, sound and balance.
+2. Large creatures and ocean life, building placement, better animation.
+
 ## Session 3, 2026-12-30: alchemy, production and hired workers (version 0.3.0, phase D)
 
 ### Where the game stands
