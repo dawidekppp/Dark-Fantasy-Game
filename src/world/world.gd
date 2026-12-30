@@ -17,6 +17,10 @@ var hud := Hud.new()
 var world_map := WorldMap.new()
 var pause_menu := PauseMenu.new()
 var ambience := Ambience.new()
+var creatures := Ecosystem.new()
+var townsfolk := Townsfolk.new()
+var combat_view := CombatView.new()
+var gameplay := Gameplay.new()
 var air := AirParticles.new()
 var ready_to_play := false
 var playtime := 0.0
@@ -29,6 +33,7 @@ var _slow_timer := 0.0
 var _autosave := AUTOSAVE_SECONDS
 var _debug := false
 var _dying := false
+var _picture: Image                ## Last view, stored beside the save.
 var _markers: Array[Dictionary] = []
 var _seen_biomes := {}
 
@@ -55,7 +60,7 @@ func _build(map_image: Image) -> void:
 	var tex := data.build_textures()
 	var save := Session.save_data
 	changes.from_dict(save.get("changes", {}))
-	for n: Node in [env, terrain, vegetation, water, places, player, rig, hud, world_map, pause_menu, ambience, air]:
+	for n: Node in [env, terrain, vegetation, water, places, player, rig, hud, world_map, pause_menu, ambience, air, gameplay, creatures, townsfolk, combat_view]:
 		add_child(n)
 	env.setup(data)
 	terrain.setup(data, _terrain_material(tex))
@@ -65,13 +70,25 @@ func _build(map_image: Image) -> void:
 	player.setup(data, rig)
 	player.add_to_group("player")
 	rig.setup(player)
-	world_map.setup(data, map_image, places)
+	gameplay.setup(self)
+	world_map.setup(data, map_image, gameplay.chart, places)
+	world_map.closed.connect(toggle_map)
+	creatures.setup(data, player, env)
+	player.combat.eco = creatures
+	townsfolk.setup(self)
+	combat_view.setup(self)
 	places.discovered.connect(_on_discovered)
 	player.died.connect(_on_died)
 	player.footstep.connect(ambience.step)
 	env.thunder.connect(ambience.thunder)
 	pause_menu.resume_requested.connect(set_paused.bind(false))
 	pause_menu.save_requested.connect(func() -> void: save_game(true))
+	pause_menu.save_to.connect(func(slot: int) -> void:
+		Session.slot = slot
+		save_game(true))
+	pause_menu.load_from.connect(func(slot: int) -> void:
+		get_tree().paused = false
+		Session.load_slot(slot))
 	pause_menu.quit_requested.connect(func() -> void:
 		save_game(false)
 		Session.to_menu())
@@ -83,6 +100,7 @@ func _build(map_image: Image) -> void:
 	if save.is_empty():
 		player.teleport(SettlementBuilder.spawn_point(data), data.settlement_rot + PI)
 		rig.yaw = data.settlement_rot
+		gameplay.start_new()
 	else:
 		_restore(save)
 	rig.snap()
@@ -156,11 +174,11 @@ func _focus_all() -> void:
 	places.set_focus(p)
 	var cam := rig.camera.global_position
 	var under := cam.y < data.water_level_at(cam.x, cam.z, data.height_at(cam.x, cam.z)) - 0.05
-	env.sheltered = not Rooms.at(cam).is_empty()
+	env.sheltered = gameplay.shop.is_inside(cam) or not Rooms.at(cam).is_empty() or gameplay.sites.under_glass(cam)
 	env.set_focus(cam, Biomes.of(maxi(_biome, 0)), under)
 	var room := Rooms.at(p + Vector3(0, 1.0, 0))
-	rig.indoors = not room.is_empty()
-	ambience.room = room.get("kind", &"")
+	rig.indoors = gameplay.shop.is_inside(p) or not room.is_empty()
+	ambience.room = room.get("kind", &"home" if gameplay.shop.is_inside(p) else &"")
 	air.update(cam, _biome, env)
 
 
@@ -178,11 +196,10 @@ func _process(delta: float) -> void:
 	if _slow_timer <= 0.0:
 		_slow_timer = 0.5
 		world_map.reveal(p)
-		_markers.clear()
-		for poi in data.pois:
-			var v := Vector2(poi.x - p.x, poi.z - p.z)
-			if poi.type == "settlement" or (places.found.has(poi.id) and v.length() < 1200.0):
-				_markers.append({angle = atan2(v.x, -v.y), color = UiKit.GOLD if poi.type == "settlement" else UiKit.BONE})
+		_mark_compass(p)
+		ambience.threat = creatures.creatures.any(func(c: Creature) -> bool: return is_instance_valid(c) and not c.dead and c.brain.target == player and c.def.damage > 0.0)
+		var well := Vector2(data.settlement.x - p.x, data.settlement.z - p.z).length()
+		ambience.town = smoothstep(75.0, 25.0, well) * smoothstep(6.5, 8.0, env.hour) * smoothstep(21.5, 19.5, env.hour) if townsfolk.danger == null else 0.0
 		if player.in_current:
 			hud.toast("The open sea drags you back towards land.")
 	var riv := data.river_at(p.x, p.z)
@@ -190,8 +207,24 @@ func _process(delta: float) -> void:
 	ambience.update(delta, env, Biomes.of(_biome).ambience, coast, smoothstep(55.0, 5.0, riv.x), p.y, player.underwater)
 	hud.update_state(player, rig.yaw, env, _markers, _debug_text())
 	_autosave -= delta
-	if _autosave <= 0.0:
+	if _autosave <= 0.0 and Settings.get_value("autosave"):
+		_take_picture()
 		save_game(false)
+
+
+func _mark_compass(p: Vector3) -> void:
+	_markers.clear()
+	for poi in data.pois:
+		var v := Vector2(poi.x - p.x, poi.z - p.z)
+		if poi.type == "settlement" or (gameplay.chart.knows(poi.id) and v.length() < 1200.0):
+			_markers.append({angle = atan2(v.x, -v.y), color = UiKit.GOLD if poi.type == "settlement" else (UiKit.BONE if places.found.has(poi.id) else Color(UiKit.BONE, 0.45)), icon = PlaceInfo.icon(poi.type) if v.length() > 45.0 or poi.type == "settlement" else ""})
+	var goal := gameplay.chart.goal()
+	hud.goal = ""
+	if goal != Vector2.INF:
+		var v := goal - Vector2(p.x, p.z)
+		_markers.append({angle = atan2(v.x, -v.y), color = Color(0.92, 0.36, 0.22), icon = "", goal = true})
+		hud.goal = "%s   %s" % [gameplay.chart.goal_name(), PlaceInfo.distance_text(v.length())]
+	hud.task = gameplay.goals.line() if Settings.get_value("show_goal") else ""
 
 
 ## Names a region once the player has clearly entered it.
@@ -247,6 +280,8 @@ func toggle_map() -> void:
 
 func set_paused(on: bool) -> void:
 	pause_menu.close_settings()
+	if on:
+		_take_picture()   # Before the menu covers the view.
 	pause_menu.info.text = "Day %d, %s. Seed %d. %.1f%% of the map explored." % [env.day, env.clock_text(), data.world_seed, world_map.explored_fraction() * 100.0]
 	pause_menu.visible = on
 	get_tree().paused = on
@@ -268,12 +303,16 @@ func _on_died(reason: String) -> void:
 	await hud.fade(1.0, 1.4, reason)
 	player.set_physics_process(false)
 	player.teleport(SettlementBuilder.spawn_point(data), data.settlement_rot + PI)
-	player.health = 60.0
-	player.stamina = 100.0
-	player.breath = 100.0
-	player.mode = Player.Mode.GROUND
+	var healer := gameplay.projects.has("infirmary")
+	player.seat = null
+	player.revive(100.0 if healer else 60.0)
+	gameplay.tonics.active.clear()   # Venom does not follow anybody home.
+	creatures.clear()
 	rig.snap()
-	env.hour = fmod(env.hour + 7.0, 24.0)
+	var hour := env.hour + (3.0 if healer else 7.0)
+	if hour >= 24.0:
+		env.day += 1
+	env.hour = fmod(hour, 24.0)
 	_focus_all()
 	JobQueue.hurry = true
 	await wait_until_settled()
@@ -282,7 +321,7 @@ func _on_died(reason: String) -> void:
 	await hud.fade(0.0, 1.2, "")
 	player.controls_enabled = true
 	_dying = false
-	hud.toast("Someone dragged you home. Hours have passed.")
+	hud.toast("The healer has already dressed your wounds." if healer else "Someone dragged you home. Hours have passed.")
 
 
 # ---------------------------------------------------------------- saving
@@ -292,8 +331,14 @@ func snapshot() -> Dictionary:
 	return {
 		seed = data.world_seed, generator = WorldGenerator.VERSION, playtime = playtime, day = env.day, hour = env.hour, weather = String(env.weather),
 		player = {x = p.x, y = p.y, z = p.z, yaw = player.facing(), cam_yaw = rig.yaw, cam_pitch = rig.pitch, health = player.health, stamina = player.stamina, breath = player.breath, lantern = player.lantern_on},
-		found = places.found.keys(), biomes = _seen_biomes.keys(), explored = Marshalls.raw_to_base64(world_map.explored.compress(FileAccess.COMPRESSION_DEFLATE)), changes = changes.to_dict(),
+		found = places.found.keys(), biomes = _seen_biomes.keys(), gameplay = gameplay.to_dict(), explored = Marshalls.raw_to_base64(world_map.explored.compress(FileAccess.COMPRESSION_DEFLATE)), changes = changes.to_dict(), creatures = creatures.to_dict(),
 	}
+
+
+func _take_picture() -> void:
+	if DisplayServer.get_name() != "headless" and not get_viewport().disable_3d:
+		_picture = get_viewport().get_texture().get_image()
+		_picture.resize(384, 216, Image.INTERPOLATE_BILINEAR)
 
 
 func save_game(tell: bool) -> void:
@@ -303,7 +348,9 @@ func save_game(tell: bool) -> void:
 	var err := SaveManager.write(Session.slot, snapshot())
 	if err != OK:
 		hud.toast("Saving failed: %s" % error_string(err))
-	elif tell:
+	elif _picture:
+		SaveManager.write_picture(Session.slot, _picture)
+	if err == OK and tell:
 		pause_menu.info.text = "Saved to slot %d." % (Session.slot + 1)
 
 
@@ -324,8 +371,13 @@ func _restore(s: Dictionary) -> void:
 	env.day = int(s.day)
 	env.hour = s.hour
 	env.set_weather(StringName(s.weather), true)
+	creatures.from_dict(s.get("creatures", {}))
+	if s.has("gameplay"):
+		gameplay.from_dict(s.gameplay)
+	else:   # Saves from version 0.1.0 have no shop yet.
+		gameplay.start_new()
 	for id: String in s.found:
-		if int(s.get("generator", 1)) == WorldGenerator.VERSION or id == "settlement":   # Other places moved with the land.
+		if int(s.get("generator", 1)) >= 2 or id == "settlement":   # Places have kept their positions since version 2.
 			places.found[id] = true
 	for b: float in s.biomes:
 		_seen_biomes[int(b)] = true

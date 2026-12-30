@@ -7,7 +7,7 @@ extends RefCounted
 const STEP := 32.0
 const N := 256
 ## Place types that have a road to them. Everything else has to be found on foot.
-const LINKED := ["farmstead", "watchtower", "hamlet", "merchant_camp", "camp", "ruin_arch", "ruin_tower", "shrine", "battlefield", "graveyard"]
+const LINKED := ["farmstead", "watchtower", "hamlet", "merchant_camp", "camp", "ruin_arch", "ruin_tower", "shrine", "battlefield", "graveyard", "castle", "lost_village", "lighthouse", "mine", "aqueduct"]
 const MAX_LINK := 2300.0
 const GATES := [0.62, 2.55, 4.45]   ## Gate directions in the settlement's own space, radians.
 const GATE_RADIUS := 66.0

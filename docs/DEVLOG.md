@@ -2,6 +2,209 @@
 
 Newest session first.
 
+## Session 4, 2026-12-30: exploration, interface, sound and the whole loop (version 0.4.0, phases E and F)
+
+### Where the game stands
+
+Phase 2 is complete except for what only a person at a real PC can judge. [PHASE2_REPORT.md](PHASE2_REPORT.md) covers all of it.
+
+### Implemented
+
+| Area | What is there |
+|---|---|
+| Places | Ten new kinds, from the ruined castle to boat landings, with loot, dens and lookouts |
+| Travel and map | Rowing boats with a hold, map icons, pins, tracking, rumours, compass marks |
+| Tasks | Contracts, six village projects, 20 goals, journal |
+| Trade | People and traders in hamlets and merchant camps |
+| Interface | Same style everywhere, eight save slots with pictures, settings with key changes and four graphics levels. The orders window became a tab of the board |
+| Sound | Four pieces of music, village murmur, own sounds for handwork, boat and buttons |
+| Performance | Simpler distant models, automatic render scale |
+
+### Tested
+
+| Check | Result |
+|---|---|
+| `test_explore`, `test_loop`, `test_world` (seeds 1 and 7), `test_places`, `test_works`, `test_shop`, `test_beings`, `test_play`, `compile_check` | 0 failures |
+| Screenshots | New places, map, journal, board, pack, trade, menus, settings and save slots, on a software renderer |
+| Windows `.exe` | Exported. In Wine 10, without graphics, it built the world, sold, cooked, set up boats, traders and contracts, opened the journal, board and map, walked, saved and read the save: `SMOKE TEST PASSED` |
+
+### Mistakes found and fixed on the way
+
+- Venom went on hurting the player after death.
+- The stairs of the lighthouse and the castle could not be climbed. The test now walks up both.
+- The board could offer four contracts of the same kind.
+
+### Not tested
+
+- Frame rate, automatic render scale and the first graphics guess on a real card.
+- Sound by ear, a real mouse, balance over many hours.
+
+### Next
+
+1. Dawid plays 0.4.0 and reports F3 numbers, sound and balance.
+2. Large creatures and ocean life, building placement, better animation.
+
+## Session 3, 2026-12-30: alchemy, production and hired workers (version 0.3.0, phase D)
+
+### Where the game stands
+
+The shop can grow into a business. The player leases workplaces in the village, works at the benches by hand, brews potions, then hires villagers who take over: they cut, forge, cook, farm, carry and sell. Everything runs through the shop's storeroom.
+
+### Implemented
+
+| Area | What is there |
+|---|---|
+| Alchemy | A bench in the alchemist's tower with mortar, flask, burner and bottles. 44 reagents, 13 potions, discovery by trying or from formula pages, a journal. Potions heal, warm, harden the skin, cure venom and more. The fenmaw's bite is venomous |
+| Workplaces | Kitchen, field, hand mill, sawmill, tannery, weaver, carpenter's workshop, smithy, alchemist's tower, greenhouse. Lease, orders, input and output racks with visible goods, fuel, upkeep, crew, three levels |
+| Chains | For example grain, flour, bread; log, planks, furniture; ore, ingot, nails and tools; hide, leather, boots; flax, linen, clothes; herbs, potions. 31 crafts, 13 crops |
+| Handwork | Hammering glowing iron, sawing, scraping hides, weaving, turning the mill. Quality follows from the hands |
+| Workers | 13 trades. Wage, skill, diligence, hours. They walk to work, carry goods on foot, learn, and leave when unpaid. Hire them by talking (R) |
+| Windows | Orders for each workplace, Works and Staff pages in the ledger, hiring talk, alchemy journal |
+| Models | Sawmill, greenhouse, tannery, garden beds, crops, tools, alchemy gear, 38 goods with icons, made in Blender |
+| Saves | Workplaces, orders, beds, staff, loads under way, flask, journal, potion effects. Saves from before this version load |
+
+### Tested
+
+| Check | Result |
+|---|---|
+| `test_works`: rules, hands, staff, save | 0 failures. Includes several days with a full staff: logs become planks and stools, ore becomes tools, grain is sown and harvested, goods reach the shelves, wages are paid. Carriers are watched moving goods on foot |
+| `test_shop`, `test_beings`, `test_places`, `test_play`, `compile_check` | 0 failures. One world seed |
+| Screenshots | Every workplace, bench and new window looked at, on a software renderer |
+| Windows `.exe` | Exported. In Wine 10, without graphics, it built the world, sold goods, cooked, walked, saved and read the save: `SMOKE TEST PASSED` |
+
+### Not tested
+
+- Real Windows, a real graphics card and the frame rate with a full staff.
+- This Windows build with graphics switched on. The smoke test does not touch alchemy or production, those were tested in the Linux version of the engine.
+- Whether prices, wages and working times feel right over many hours of play.
+- How the handwork feels with a real mouse. It was driven by script.
+
+### Known problems
+
+- Hired people disappear from view while the player works at their bench, so that they do not stand in front of the camera.
+- Handwork and potions reuse existing sounds. There is no saw, loom or grinding sound of its own.
+- Gatherers leave by the gate and come back with goods. What happens in the wild is worked out on paper.
+
+### Files
+
+New: `src/alchemy`, `src/production`, `src/ui/{work_view,craft_view,alchemy_view,works_panel,staff_list,hire_panel,journal_panel}.gd`, `data/alchemy`, `data/production`, `tools/blender/works*.py`, `tests/test_works.*`. Changed: shop, customers, ledger, townsfolk, village layout, saves.
+
+### Not finished
+
+From phase D: nothing is missing. Interface polish, sound, performance work and the test of the whole game loop are phase F.
+
+### Next
+
+1. Dawid plays 0.3.0: frame rate, balance, feel of the handwork.
+2. Phase E: map, more locations. Phase F: interface, audio, performance, full-loop test.
+
+## Session 2, 2026-12-30: creatures, combat and villagers
+
+### Where the game stands
+
+The land is inhabited. Animals graze, flee and hunt each other, monsters defend their ground or wait in ambush, and 22 people live and work in the village. The player has a new model, a sword and a dodge. What a creature leaves behind can be carried home and sold in the shop.
+
+### Implemented
+
+| Area | What is there |
+|---|---|
+| Creatures | 13 species on 14 models (stag and doe share one): red deer, rabbit, goat, wild boar, grey wolf, brown bear, hoarback, fenmaw, the Hollow, ashback, shore crab, raven, gull. One Resource each in `data/creatures` |
+| Behaviour | Herds share alarms and tire when chased. Boar, bear, hoarback and ashback warn before they charge. Wolves stalk, circle and take turns; lantern light keeps them further out. The fenmaw hides until something is close. The Hollow follows at night and stands still while looked at. Birds take off as a flock |
+| Size | Heavy species turn slowly, need room, shake the ground and push the player back |
+| Spawning | Groups follow from world seed, biome, hour, height, water and distance to the village. At most 48 are loaded. Killed animals stay gone for four days |
+| Combat | Left mouse: two-stroke sword combo, double damage from behind on an unaware animal. Right mouse: dodge with a short safe moment. Both cost stamina |
+| Drops | Butcher a carcass with E. All drops are items of the shop's catalogue |
+| Villagers | 9 outfits, 7 heads, hair, beards and hats combined by seed. Smith, farmers, porters, traders, innkeeper, carpenters, guards in two watches; they work, eat, meet and go home, open doors, shelter from rain and answer when spoken to |
+| Visitors | Travellers and merchants enter by a gate, look around and leave. Guards fight beasts inside the walls, others run home |
+| Customers | The shop now uses the villager models |
+| Sound | 48 synthesised creature and combat sounds |
+
+### Tested
+
+`test_beings` (parts `town`, `wild`, `fight`, `save`), `test_play`, `test_shop`, `test_places`, `compile_check`: 0 failures, each on one seed. Screenshots of most species, the village and the player were looked at, on a software renderer.
+
+### Not tested
+
+- Frame rate on a real graphics card, real Windows, and a Windows export of this version.
+- Sound by ear. How the fighting feels in the hand, and its balance.
+- Guards fighting a beast, and people sheltering from rain, have no automated test.
+
+### Known problems
+
+- Everyone in the village shares one skeleton, so builds differ only in height and width.
+- Villagers stand in their homes at night. There is no lying animation.
+- When someone gets stuck on a corner for 3.5 seconds they are moved to the next point of their route.
+- There is no fish, insect swarm or colossal creature. Kraken and Megalodon are left out on purpose until they can be done properly.
+- Bear (22,000 triangles) and hoarback (31,000) have no simpler distant models of their own.
+
+### Mistakes found and fixed on the way
+
+- Removed creatures stayed in the lists of the living and broke spawning.
+- A villager who fell through a floor kept gaining speed and was thrown out of the map.
+- The game did not close when food had been in the pots and people or creatures were near. Cached meshes and materials are now released first (`src/core/caches.gd`).
+- Residents placed before the walk mesh was ready appeared at the centre of the world.
+
+## Session 2, 2026-12-30: carrying, shop and cooking (version 0.2.0)
+
+### Where the game stands
+
+This version also contains the new village and landscape. There is now a loop to play: gather in the wild, carry it home, cook it, put it on a shelf, price it, sell it and buy better gear. Production, alchemy and workers do not exist.
+
+### Implemented
+
+| Area | What is there |
+|---|---|
+| Items | 122 items with own model, icon, value, weight, bulk, rarity, quality and spoiling |
+| Gathering | Herbs, mushrooms, berries, wood, ore and more by biome, fishing, chests at ruins, camps and cabins |
+| Carrying | Pack with litres and kilograms, load slows the player, heavy things in both arms, putting things down in the world, larger packs and a handcart |
+| Shop | Walk-in house with sales room, kitchen and back room, shelves and table with visible goods, storeroom, pantry, cold chest, delivery crate, bed, sign to open and close |
+| Trade | Prices per product, demand that falls and recovers, a daily fashion, 10 customer types with purse and patience, queue, serving or coin box, reputation in 5 ranks, order board, 9 improvements, daily figures |
+| Cooking | Cutting board, bowl, pot, pan and oven worked by hand; fire that needs fuel; stirring, sticking, turning, burning; quality from ingredients, freshness, cuts, timing and care |
+| Recipes | 20, of which 12 are known at the start. The rest are found by trying or on recipe pages |
+| Windows | Pack, storage, shelf, ledger, order board, recipe book, cooking views, all in one style |
+| Saving | Everything above. Version 0.1.0 saves load and get the starting goods |
+
+Models: 122 items and 37 shop and kitchen pieces, all made by `tools/blender/item_models.py` and `shop_models.py`. Eleven new sounds from `tools/audio/gen_shop_audio.py`.
+
+### Tested
+
+| Check | Result |
+|---|---|
+| `compile_check` | 0 failures |
+| `test_play` (older checks) | 0 failures |
+| `test_shop` selling | 0 failures. Six customers walked in, chose, queued, paid and left; none crossed furniture or walls |
+| `test_shop` cooking | 0 failures. All 20 recipes come out right, cutting board and all four vessels open and close |
+| `test_shop` save | 0 failures. Shelves, prices, pot and pack come back, old saves load |
+| Screenshots | Shop outside by day and night, sales room, kitchen, most windows |
+| Windows `.exe` in Wine 10 | Built a world, sold goods, cooked a stew, walked, saved. Without graphics this time |
+
+### Not tested
+
+- Real Windows, a real graphics card, frame rate.
+- Mouse feel of chopping and stirring. The tests call the same functions without a hand on the mouse.
+- Fishing, handcart, sleeping and chests have no automated test yet and were not looked at.
+- Balance of prices, demand and reputation over many days.
+- Sound by ear.
+
+### Placeholders and known problems
+
+- Tools are goods to sell. They do not wear and are not needed for gathering.
+- The pack on the player's back does not change shape when upgraded.
+- When customers are pressed for money, most of them walk past expensive goods. Stock some cheap things.
+
+### Mistakes found and fixed on the way
+
+- The player got stuck on the porch steps and the door sill and could not walk into the shop. The first tests had placed the player inside. A test now walks in, out and into the kitchen.
+- The use prompt vanished at random beside walls, because the search for things in reach returned only wall triangles. Some house doors did not open. `test_places` found it.
+- Item icons were white squares, because drawing by hand does not keep a texture loaded.
+- Lamp and fire light turned every wall orange. The rooms now get daylight from the windows too.
+- Customers walked straight to goods they could never pay for.
+
+### Next
+
+1. Merge the creature and villager work and run all tests again. The new village and landscape are already in.
+2. Alchemy, production chains and workers on top of the kitchen and shop code.
+
 ## Session 2, 2026-12-30: world detail, buildings and atmosphere (version 0.2.0, phase A)
 
 ### Where the game stands
@@ -16,7 +219,7 @@ The land now has a furnished village, caves, ruins, farms, camps and wrecks, lin
 | Roads | Three gates, roads to the larger places, bridges fitted to both banks |
 | Vegetation | 51 new models: 12 trees, bushes, ferns, reeds, flowers, mushrooms, fallen trunks, stumps, roots, boulders. Clusters, clearings and undergrowth per biome. All tree crowns redrawn, distant trees re-rendered |
 | Village | 21 enterable buildings, 18 of them with doors (the smithy and two sheds are open): cottages, houses, tavern with kitchen corner and upper floor, smithy, workshop, warehouse, apothecary, barn, granary, chapel, sheds. Market stalls, well, palisade, gatehouses, gardens, graves |
-| Interiors | Furniture placed inside the Blender models. Doors open and close with E and make a sound (`door_reach.gd`, which removes itself once the shop branch brings its full interaction system). Fires, candles, lamps, chimney smoke. Rooms are dark and lit by windows and flames |
+| Interiors | Furniture placed inside the Blender models. Doors open, close and make a sound. Fires, candles, lamps, chimney smoke. Rooms are dark and lit by windows and flames |
 | Places | 76 per world, 20 kinds: rock, ice and sea caves, temple, hamlet, farmsteads, watchtowers, merchant camps, ruined houses and towers, graveyards, battlefield, swamp huts, giant bones, shipwrecks, shrines, camps |
 | Small finds | Animal tracks per biome, and things left beside the roads: broken wagons, cold camps, graves, milestones, broken walls. Sea stacks off the coast |
 | Light and weather | Longer dusk, readable nights, dawn mist, northern lights, rain splashes, wet ground, leaves, ash, snow and fireflies in the air, surf on the beaches. No rain indoors |
