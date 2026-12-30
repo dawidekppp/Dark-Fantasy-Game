@@ -2,6 +2,66 @@
 
 Newest session first.
 
+## Session 2, 2026-12-30: carrying, shop and cooking (version 0.2.0)
+
+### Where the game stands
+
+There is now a loop to play: gather in the wild, carry it home, cook it, put it on a shelf, price it, sell it and buy better gear. The village still has no residents of its own, there are no creatures yet, and production, alchemy and workers do not exist.
+
+### Implemented
+
+| Area | What is there |
+|---|---|
+| Items | 122 items with own model, icon, value, weight, bulk, rarity, quality and spoiling |
+| Gathering | Herbs, mushrooms, berries, wood, ore and more by biome, fishing, chests at ruins, camps and cabins |
+| Carrying | Pack with litres and kilograms, load slows the player, heavy things in both arms, putting things down in the world, larger packs and a handcart |
+| Shop | Walk-in house with sales room, kitchen and back room, shelves and table with visible goods, storeroom, pantry, cold chest, delivery crate, bed, sign to open and close |
+| Trade | Prices per product, demand that falls and recovers, a daily fashion, 10 customer types with purse and patience, queue, serving or coin box, reputation in 5 ranks, order board, 9 improvements, daily figures |
+| Cooking | Cutting board, bowl, pot, pan and oven worked by hand; fire that needs fuel; stirring, sticking, turning, burning; quality from ingredients, freshness, cuts, timing and care |
+| Recipes | 20, of which 12 are known at the start. The rest are found by trying or on recipe pages |
+| Windows | Pack, storage, shelf, ledger, order board, recipe book, cooking views, all in one style |
+| Saving | Everything above. Version 0.1.0 saves load and get the starting goods |
+
+Models: 122 items and 37 shop and kitchen pieces, all made by `tools/blender/item_models.py` and `shop_models.py`. Eleven new sounds from `tools/audio/gen_shop_audio.py`.
+
+### Tested
+
+| Check | Result |
+|---|---|
+| `compile_check` | 0 failures |
+| `test_play` (older checks) | 0 failures |
+| `test_shop` selling | 0 failures. Six customers walked in, chose, queued, paid and left; none crossed furniture or walls |
+| `test_shop` cooking | 0 failures. All 20 recipes come out right, cutting board and all four vessels open and close |
+| `test_shop` save | 0 failures. Shelves, prices, pot and pack come back, old saves load |
+| Screenshots | Shop outside by day and night, sales room, kitchen, most windows |
+| Windows `.exe` in Wine 10 | Built a world, sold goods, cooked a stew, walked, saved. Without graphics this time |
+
+### Not tested
+
+- Real Windows, a real graphics card, frame rate.
+- Mouse feel of chopping and stirring. The tests call the same functions without a hand on the mouse.
+- Fishing, handcart, sleeping and chests have no automated test yet and were not looked at.
+- Balance of prices, demand and reputation over many days.
+- Sound by ear.
+
+### Placeholders and known problems
+
+- Customers use a simple hooded figure. They switch to the villager models by themselves once those are merged.
+- Tools are goods to sell. They do not wear and are not needed for gathering.
+- The pack on the player's back does not change shape when upgraded.
+- When customers are pressed for money, most of them walk past expensive goods. Stock some cheap things.
+
+### Mistakes found and fixed on the way
+
+- Item icons were white squares, because drawing by hand does not keep a texture loaded.
+- Lamp and fire light turned every wall orange. The rooms now get daylight from the windows too.
+- Customers walked straight to goods they could never pay for.
+
+### Next
+
+1. Merge the world, creature and villager work and run all tests again.
+2. Alchemy, production chains and workers on top of the kitchen and shop code.
+
 ## Session 1, 2026-12-30: design document and Milestone 1 (version 0.1.0)
 
 ### Where the game stands
