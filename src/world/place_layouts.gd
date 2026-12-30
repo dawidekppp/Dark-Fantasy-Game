@@ -287,8 +287,8 @@ func _temple() -> void:
 
 
 func _giant_bones() -> void:
-	_b.put(&"giant_skull", 0.0, 9.0, 0.15, {size = 1.25, sink = 0.35, reach = 1300.0})
-	_b.put(&"giant_ribs", 0.4, 3.0, S + 0.05, {size = 1.15, sink = 0.3, reach = 1300.0})
+	_b.put(&"giant_skull", 0.6, 9.5, 0.2, {size = 1.9, sink = 0.7, reach = 1300.0})
+	_b.put(&"giant_ribs", 0.0, 2.0, 0.05, {size = 1.15, sink = 0.3, reach = 1300.0})
 	_scatter([&"bones_a", &"bones_human"], 7, 6.0, 15.0)
 	_b.put(&"arms_ground", 3.4, 13.0, 0.8)
 	_b.put(&"campfire_cold", -5.4, 10.5)

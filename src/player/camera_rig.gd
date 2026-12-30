@@ -6,6 +6,7 @@ var yaw := 0.0
 var pitch := -0.12
 var distance := 4.6
 var camera := Camera3D.new()
+var indoors := false      ## Set by World: rooms are small, so the camera moves in close.
 var _arm := SpringArm3D.new()
 var _target: Node3D
 var _wanted := 4.6
@@ -54,7 +55,7 @@ func _process(delta: float) -> void:
 	_smooth = Vector3(p.x, lerpf(_smooth.y, p.y, 1.0 - exp(-delta * 14.0)), p.z)
 	global_position = _smooth + Vector3(0, 1.55, 0)
 	rotation = Vector3(pitch, yaw, 0)
-	distance = lerpf(distance, _wanted, 1.0 - exp(-delta * 8.0))
+	distance = lerpf(distance, minf(_wanted, 2.3) if indoors else _wanted, 1.0 - exp(-delta * (5.0 if indoors else 8.0)))
 	_arm.position = Vector3(0.42 * clampf(distance / 4.0, 0.4, 1.0), 0.12, 0)
 	_arm.spring_length = distance
 	var v := Vector2((_target as CharacterBody3D).velocity.x, (_target as CharacterBody3D).velocity.z).length()

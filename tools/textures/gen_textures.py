@@ -5,7 +5,7 @@ All ground textures tile. Ground layers are packed into 2x6 atlases that Godot i
   ground_albedo.png  RGB = albedo (sRGB), A = height used for height-blending
   ground_normal.png  RG = normal (OpenGL), B = roughness, A = ambient occlusion
 """
-import sys, os
+import math, sys, os
 from multiprocessing import Pool
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -333,10 +333,10 @@ def finish(im, path, size):
     Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA').save(path)
 def shade(c, k): return tuple(int(np.clip(v * 255 * k, 0, 255)) for v in c) + (255,)
 
-def leafpoly(d, x, y, ang, L, W, c, r):
+def leafpoly(d, x, y, ang, L, W, c, r, lum=1.0):
     u = np.linspace(0, 1, 9); w = np.sin(u * np.pi) ** .8 * (1 - .3 * u) * W / 2; ca, sa = np.cos(ang), np.sin(ang)
     P = [(x + ca * L * t - sa * q, y + sa * L * t + ca * q) for t, q in zip(u, w)]; Q = [(x + ca * L * t + sa * q, y + sa * L * t - ca * q) for t, q in zip(u, w)]
-    k = r.uniform(.6, 1.15); M = [(x + ca * L * t, y + sa * L * t) for t in u]
+    k = r.uniform(.68, 1.12) * lum; M = [(x + ca * L * t, y + sa * L * t) for t in u]
     d.polygon(P + M[::-1], fill=shade(c, k)); d.polygon(Q + M[::-1], fill=shade(c, k * .8)); d.line(M, fill=shade(c, k * .6), width=2)
 
 def branch_card(kind, out):
@@ -356,13 +356,13 @@ def branch_card(kind, out):
             if kind == 'snowneedle' and (depth > 0 or i > 1):
                 for _ in range(3):
                     x0, y0 = px + (qx - px) * r.random() + r.uniform(-14, 14), py + (qy - py) * r.random() + r.uniform(-14, 14); q = r.uniform(12, 30); d.ellipse([x0 - q, y0 - q * .7, x0 + q, y0 + q * .7], fill=shade(rgb('d5dce4'), r.uniform(.8, 1.05)))
-            big = {'broad': (52, 92, 28, 44, 3), 'broad_dark': (52, 92, 28, 44, 3), 'rust': (52, 92, 28, 44, 3), 'birch': (34, 56, 24, 36, 4), 'thorn': (24, 46, 10, 18, 2), 'scrub': (30, 60, 8, 14, 5)}.get(kind)
+            big = {'broad': (40, 72, 21, 34, 2), 'broad_dark': (42, 76, 22, 35, 2), 'rust': (40, 74, 22, 35, 2), 'birch': (30, 50, 21, 31, 2), 'thorn': (24, 46, 10, 18, 2), 'scrub': (30, 60, 8, 14, 5)}.get(kind)
             if big and depth > 0:
                 for _ in range(big[4]):
-                    s = r.choice([-1, 1]); leafpoly(d, qx, qy, ang + s * r.uniform(.3, 1.4), r.uniform(big[0], big[1]), r.uniform(big[2], big[3]), base[r.integers(len(base))], r)
+                    s = r.choice([-1, 1]); leafpoly(d, qx, qy, ang + s * r.uniform(.3, 1.4), r.uniform(big[0], big[1]), r.uniform(big[2], big[3]), base[r.integers(len(base))], r, .52 + .62 * min(1, math.hypot(qx - S / 2, (qy - S * .72) * .8) / (S * .46)))
             if depth < (2 if 'needle' not in kind else 1) and i > 0:
                 for s in (-1, 1):
-                    if r.random() < {'needle': .95, 'snowneedle': .95, 'dead': .34, 'thorn': .6}.get(kind, .7): twig(qx, qy, ang + s * r.uniform(.55, .95), L * r.uniform(.32, .52) * (1.25 - i / steps), w * .55, depth + 1)
+                    if r.random() < {'needle': .95, 'snowneedle': .95, 'dead': .34, 'thorn': .6, 'scrub': .7}.get(kind, .22 if depth else .26): twig(qx, qy, ang + s * r.uniform(.55, .95), L * (r.uniform(.32, .52) if kind in ('needle', 'snowneedle', 'dead', 'thorn', 'scrub') else r.uniform(.42, .62)) * (1.25 - i / steps), w * .55, depth + 1)
             px, py = qx, qy
     twig(S / 2, S - 6, -np.pi / 2, S * .82, 15, 0)
     finish(im, f'{out}/card_{kind}.png', (512, 512))
@@ -447,6 +447,21 @@ def plant_card(kind, out):
                     for s2 in (-1, 1): leafpoly(d, px, py, a2 + s2 * 1.0, l, 13, P[r.integers(3)], r)
     finish(im, f'{out}/card_{kind}.png', (512, 512))
 
+def tracks_card(kind, out):
+    """Foot prints pressed into the ground, 4 m long and 1 m wide: dark hollows with a lit rim. kind: paw, hoof or claw."""
+    W, H = 512, 2048; h = np.zeros((H, W)); r = rng(sum(map(ord, kind))); yy, xx = np.mgrid[0:H, 0:W]
+    def dent(x, y, a, b, ang=0., k=1.):
+        ca, sa = np.cos(ang), np.sin(ang); u, v = (xx - x) * ca + (yy - y) * sa, -(xx - x) * sa + (yy - y) * ca; q = (u / a) ** 2 + (v / b) ** 2; np.maximum(h, np.clip(1.25 - q, 0, 1) * k, out=h)
+    for i in range(8 if kind != 'claw' else 4):
+        s = 1 if i % 2 else -1; x = W / 2 + s * (52 if kind != 'claw' else 120) + r.uniform(-14, 14); y = H * (i + .5) / (8 if kind != 'claw' else 4) + r.uniform(-16, 16); t = r.uniform(-.12, .12)
+        if kind == 'paw': dent(x, y + 14, 30, 24, t); [dent(x + dx, y + dy, 11, 15, t) for dx, dy in ((-30, -16), (-11, -34), (11, -34), (30, -16))]
+        elif kind == 'hoof': [dent(x + q * 13, y, 11, 27, q * .12) for q in (-1, 1)]
+        else: dent(x, y + 40, 62, 74, t); [dent(x + dx, y + dy, 17, 52, dx * .007) for dx, dy in ((-62, -40), (0, -70), (62, -40))]; [dent(x + dx * 1.18, y + dy - 58, 7, 24, dx * .007) for dx, dy in ((-62, -40), (0, -70), (62, -40))]
+    h = ndi.gaussian_filter(h, 2.5); fade = np.clip(np.minimum(yy, H - yy) / 260, 0, 1); edge = np.clip(ndi.gaussian_filter(h, 9) - h, 0, 1); a = np.clip(h * .62 + edge * .5, 0, 1) * fade
+    c = np.zeros((H, W, 4)); c[..., :3] = np.array([26, 20, 15]) * h[..., None] + np.array([150, 138, 118]) * np.clip(edge * 2, 0, 1)[..., None]; c[..., 3] = a * 255
+    Image.fromarray(np.clip(c, 0, 255).astype(np.uint8), 'RGBA').resize((256, 1024), Image.LANCZOS).save(f'{out}/card_{kind}.png')
+TRACKS = ('paw', 'hoof', 'claw')
+
 def pack_ground(L, out):
     for j, name in enumerate(('ground_albedo', 'ground_normal')):
         im = np.concatenate([np.concatenate([L[r * 2][j], L[r * 2 + 1][j]], 1) for r in range(len(L) // 2)], 0)
@@ -461,14 +476,15 @@ def main():
     if only:
         with Pool(4) as p:
             j = [p.apply_async(obj_tex, ((k, out),)) for k in OBJ if k in only] + [p.apply_async(branch_card, (k, out)) for k in BRANCH if k in only] + [p.apply_async(plant_card, (k, out)) for k in PLANT if k in only]
+            j += [p.apply_async(tracks_card, (k, out)) for k in TRACKS if k in only]
             if 'ground' in only: pack_ground(p.map(ground_layer, range(len(GROUND)), chunksize=1), out)
             [x.get() for x in j]
         return
     with Pool(4) as p:
         o = p.map_async(obj_tex, [(k, out) for k in OBJ])
         b = p.starmap_async(branch_card, [(k, out) for k in BRANCH])
-        c = p.starmap_async(plant_card, [(k, out) for k in PLANT])
-        L = p.map(ground_layer, range(len(GROUND)), chunksize=1); o.get(); b.get(); c.get()
+        c = p.starmap_async(plant_card, [(k, out) for k in PLANT]); t = p.starmap_async(tracks_card, [(k, out) for k in TRACKS])
+        L = p.map(ground_layer, range(len(GROUND)), chunksize=1); o.get(); b.get(); c.get(); t.get()
     pack_ground(L, out)
     n = [fft_noise(400 + i, 256, 1.6, lo=2) for i in range(2)]
     Image.fromarray((normal_from_height(n[0], 9) * 255).astype(np.uint8)).save(f'{out}/water_normal.png')

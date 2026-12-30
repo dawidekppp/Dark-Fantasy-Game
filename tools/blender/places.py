@@ -150,10 +150,10 @@ def log_cabin(roofless=False):
     if not roofless: socket('candle_lit', (.7, -.9, F + .78)); socket('rug_a', (.2, .6, F + .012), 0)
     socket('room', (0, 0, F + 1.6), 0, (W, D, 3.4)); return g
 # ------------------------------------------------------------------ caves: rock shells with a real interior
-def cave(mat='rock', L=26.0, seed=1, W=4.0, H=3.6, ice=False):
+def cave(mat='rock', L=26.0, seed=1, W=4.8, H=3.9, ice=False):
     """A tunnel (front at -Y) that opens into a chamber, inside an irregular rock mass. One closed shell: outside faces out, tunnel faces in."""
-    g = Geo(); nu, nv = 44, 52; ctr = lambda t: V((math.sin(t * 3.4 + seed) * 2.6 * min(1, t * 2.5) - math.sin(seed) * 0, -L / 2 + L * t, 0)); off = ctr(0).x
-    C = lambda t: ctr(t) - V((off, 0, 0)); wid = lambda t: W * (.78 + .22 * math.cos(t * 9)) * (1 + 1.25 * math.exp(-((t - .72) / .17) ** 2)); hei = lambda t: H * (1 + .85 * math.exp(-((t - .72) / .19) ** 2)) * (1.06 if t < .06 else 1)
+    g = Geo(); nu, nv = 44, 52; ctr = lambda t: V((1.3 * math.sin(min(t, .74) / .74 * pi) * (1 if seed < 2 else -1), -L / 2 + L * t, 0)); off = 0
+    C = lambda t: ctr(t) - V((off, 0, 0)); wid = lambda t: W * (.86 + .14 * math.cos(t * 9)) * (1 + .5 * math.exp(-(t / .07) ** 2)) * (1 + 1.25 * math.exp(-((t - .72) / .17) ** 2)); hei = lambda t: H * (1 + .85 * math.exp(-((t - .72) / .19) ** 2)) * (1 + .35 * math.exp(-(t / .08) ** 2))
     end = lambda t: math.sqrt(max(0, 1 - max(0, (t - .86) / .14) ** 2))
     def inner(t, a): c = C(t); w, h = wid(t) / 2 * end(t), hei(t) * end(t) ** .6; ca, sa = math.cos(a), math.sin(a); r = 1 + .22 * fbm(V((ca * 1.4 + seed, sa * 1.4, t * L * .32)), 3); return c + V((ca * w * r, 0, max(-.35, sa * h * r)))
     def outer(t, a): c = C(t); w, h = wid(t) / 2 + 2.6 + 1.6 * math.sin(t * pi), hei(t) + 1.9 + 2.2 * math.sin(t * pi); ca, sa = math.cos(a), math.sin(a); n1 = fbm(V((ca * 1.1 + seed * 3, sa * 1.1, t * L * .14)), 4); r = 1 + .34 * n1 + .07 * abs(noise.noise(V((ca * 5, sa * 5, t * 14)))); k = 1 if t < .9 else math.sqrt(max(.0, 1 - ((t - .9) / .1) ** 2)); return c + V((ca * w * r * (.35 + .65 * k), 2.4 * n1 - (1.4 if t == 0 else 0) * max(0, sa) + (t > .9) * 2.2 * (t - .9) / .1, -1.4 + max(0, sa) * (h * r + 1.4) * (.2 + .8 * k)))
@@ -162,23 +162,23 @@ def cave(mat='rock', L=26.0, seed=1, W=4.0, H=3.6, ice=False):
         vs = [fn(i / nu, a) for i in range(nu + 1) for a in A]; m = nv + 1; fs = []
         for i in range(nu):
             for j in range(nv): f = (i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j); fs.append(f if flip else f[::-1])
-        fs = [f[::-1] for f in fs]; g.add(vs, fs, [[uv(vs[k]) for k in f] for f in fs], mat)
-    a, b = [inner(0, x) for x in A], [outer(0, x) for x in A]; m = nv + 1; fs = [(j, j + 1, m + j + 1, m + j) for j in range(nv)]; g.add(a + b, fs, [[uv((a + b)[k]) for k in f] for f in fs], mat); back = [outer(1, x) for x in A]; g.add(back, [tuple(range(m))], [[uv(p) for p in back]], mat)
+        g.add(vs, fs, [[uv(vs[k]) for k in f] for f in fs], mat)
+    a, b = [inner(0, x) for x in A], [outer(0, x) for x in A]; m = nv + 1; fs = [(m + j, m + j + 1, j + 1, j) for j in range(nv)]; g.add(a + b, fs, [[uv((a + b)[k]) for k in f] for f in fs], mat); back = [outer(1, x) for x in A][::-1]; g.add(back, [tuple(range(m))], [[uv(p) for p in back]], mat)
     for i in range(17 if not ice else 34):   # stalactites and stalagmites
         t = rnd(.1, .92); an = rnd(.6, 2.5); p = inner(t, an); l = rnd(.4, 1.5) * (1.4 if ice else 1); r = rnd(.08, .2); mm = 'ice_block' if ice else mat; g.tube([p + Z * .25, p - Z * l * .5, p - Z * l], [r * 1.5, r * .7, .01], mm, 6)
         if i % 3 == 0 and abs(p.x - C(t).x) > .9: g.tube([V((p.x, p.y, -.3)), V((p.x, p.y, l * .35)), V((p.x, p.y, l * .7))], [r * 2, r, .01], mm, 6)
     for i in range(20): t = rnd(-.02, 1.0); s = random.choice((-1, 1)); q = rnd(.5, 1.6); c = C(max(0, min(1, t))); put(g, rock(seed * 100 + i, (q, q * .9, q * .75), 12, 2, mat), c + V((s * (wid(t) / 2 + 3.0 + rnd(0, 2.6)), rnd(-1.5, 1.5), q * .2)), rz(rnd(0, 6)))
     for i in range(12): t = rnd(.25, .95); s = random.choice((-1, 1)); q = rnd(.2, .5); put(g, rock(seed * 200 + i, (q, q, q * .7), 9, 1, 'ice_block' if ice else mat), C(t) + V((s * wid(t) * .42 * end(t), 0, q * .2)), rz(rnd(0, 6)))
-    ch = C(.72); sc = lambda x, y, z=0: ch + V((x, y, z)); socket('room', C(.72) + Z * 2.4, 0, (wid(.72) + 1, L * .52, hei(.72) + 1.5)); socket('room', C(.24) + Z * 1.6, 0, (W + 1.6, L * .34, H + 1.6)); return g, C, sc, wid
+    ch = C(.72); sc = lambda x, y, z=0: ch + V((x, y, z)); socket('room', C(.72) + Z * 2.4, 0, (wid(.72) + 1, L * .52, hei(.72) + 1.5)); socket('room', C(.25) + Z * 1.7, 0, (W + 2.6, L * .42, H + 2.4)); return g, C, sc, wid
 def cave_rock():
     g, C, sc, w = cave('rock', 27, 1.3)
-    for t in (.14, .3, .46): c = C(t); [beam(g, c + V((s * 1.45, 0, -.2)), c + V((s * 1.25, 0, 2.75)), .2, 'planks_dark') for s in (-1, 1)]; beam(g, c + V((-1.6, 0, 2.8)), c + V((1.6, 0, 2.8)), .22, 'planks_dark')
+    for t in (.14, .3, .46): c = C(t); [beam(g, c + V((s * 1.6, 0, -.2)), c + V((s * 1.45, 0, 2.75)), .2, 'planks_dark') for s in (-1, 1)]; beam(g, c + V((-1.85, 0, 2.8)), c + V((1.85, 0, 2.8)), .22, 'planks_dark')
     for w_, p, a in (('campfire', sc(.2, .5), 0), ('bones_human', sc(-1.8, 1.6), 1), ('crate_a', sc(2.4, -.8), .3), ('barrel_a', sc(2.7, .4), 0), ('chest_a', sc(1.2, 3.0), -.3), ('lantern_wall', C(.3) + V((-1.2, -.12, 1.9)), 0), ('coal_pile', sc(-2.6, -1.0), 0), ('bucket_a', sc(1.7, -1.6), 0)): socket(w_, p, a)
     return g
 def cave_ice():
-    g, C, sc, w = cave('rock_snow', 28, 2.2, 4.4, 3.9, True); [g.tube([sc(x, y, -.4), sc(x + rnd(-.3, .3), y, h * .6), sc(x + rnd(-.5, .5), y + rnd(-.3, .3), h)], [r, r * .75, .02], 'ice_block', 6) for x, y, h, r in ((2.6, 1.0, 2.6, .5), (3.1, -.3, 1.7, .4), (-2.9, 2.0, 2.9, .55), (-2.4, -1.4, 1.5, .35), (.6, 3.2, 2.2, .5), (-3.3, .5, 1.3, .3))]; socket('light_ice', sc(0, .8, 2.6)); socket('light_ice', C(.3) + Z * 2.2); socket('bones_human', sc(1.0, -1.4), .5); socket('chest_a', sc(-1.0, 2.8), .2); return g
+    g, C, sc, w = cave('rock_snow', 28, 2.2, 5.0, 4.2, True); [g.tube([sc(x, y, -.4), sc(x + rnd(-.3, .3), y, h * .6), sc(x + rnd(-.5, .5), y + rnd(-.3, .3), h)], [r, r * .75, .02], 'ice_block', 6) for x, y, h, r in ((2.6, 1.0, 2.6, .5), (3.1, -.3, 1.7, .4), (-2.9, 2.0, 2.9, .55), (-2.4, -1.4, 1.5, .35), (.6, 3.2, 2.2, .5), (-3.3, .5, 1.3, .3))]; socket('light_ice', sc(0, .8, 2.6)); socket('light_ice', C(.3) + Z * 2.2); socket('bones_human', sc(1.0, -1.4), .5); socket('chest_a', sc(-1.0, 2.8), .2); return g
 def cave_sea():
-    g, C, sc, w = cave('rock', 25, 3.1, 5.0, 4.0)
+    g, C, sc, w = cave('rock', 25, 3.1, 5.6, 4.4)
     for w_, p, a in (('boat_broken', sc(-1.4, .4, .05), .5), ('barrel_a', sc(2.5, .6), 0), ('barrel_a', sc(3.0, -.2), 0), ('crate_a', sc(2.4, 1.8), .3), ('crate_a', sc(2.5, 1.7, .72), .6), ('net_rack', sc(.4, 3.0), .1), ('chest_a', sc(3.1, 2.4), -1.2), ('lantern_wall', C(.42) + V((-1.7, 0, 1.9)), 0), ('sack_a', sc(1.8, 2.7), 0)): socket(w_, p, a)
     return g
 # ------------------------------------------------------------------ remains

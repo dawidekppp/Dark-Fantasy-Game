@@ -66,8 +66,11 @@ void fragment() {
 	float fn = texture(noise_tex, wpos.xz * 0.22 + n.xy * 0.08).r * 0.6 + texture(noise_tex, wpos.xz * 0.07 - wind_time * 0.01).g * 0.4;
 	float foam = 0.0;
 	if (is_ocean) {
-		float shore = smoothstep(1.5, 0.0, depth + sin(wind_time * 0.7 + fn * 5.0) * 0.35);
-		foam = shore * smoothstep(0.40, 0.62, fn) * (1.0 - swamp);
+		// Two lines of surf roll in; behind them only torn streaks are left.
+		float roll = fract(depth * 0.55 + wind_time * 0.16 + fn * 0.35);
+		float lines = smoothstep(0.55, 0.95, roll) * smoothstep(1.0, 0.95, roll) * smoothstep(1.9, 0.5, depth);
+		float lace = smoothstep(0.7, 0.0, depth) * smoothstep(0.50, 0.68, fn) * 0.7;
+		foam = max(lines * smoothstep(0.30, 0.60, fn), lace) * smoothstep(0.0, 0.10, depth) * (1.0 - swamp) * 0.85;
 		foam = max(foam, smoothstep(0.55, 1.5, crest) * smoothstep(0.5, 0.75, fn) * storminess);
 	} else if (is_river) {
 		float rapid = smoothstep(0.04, 0.45, slope);

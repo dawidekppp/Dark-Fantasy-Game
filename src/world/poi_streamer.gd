@@ -14,10 +14,12 @@ var _live: Dictionary[String, Node3D] = {}
 var _work: Array[PlaceBuilder] = []
 var _focus := Vector2.ZERO
 var _timer := 0.0
+var _wayside: Array[Dictionary] = []
 
 
 func setup(world: WorldData) -> void:
 	data = world
+	_wayside = Wayside.plan(world)
 
 
 func set_focus(p: Vector3) -> void:
@@ -56,6 +58,8 @@ func refresh() -> void:
 	for i in data.bridges.size():
 		var b := data.bridges[i]
 		_stream("bridge_%d" % i, _focus.distance_to(Vector2(b.x, b.z)), LOAD_RANGE, _build_bridge.bind(b))
+	for w in _wayside:
+		_stream(w.id, _focus.distance_to(Vector2(w.x, w.z)), w.reach, _build_wayside.bind(w))
 	_work.sort_custom(func(a: PlaceBuilder, b: PlaceBuilder) -> bool: return a.origin.distance_squared_to(_focus) < b.origin.distance_squared_to(_focus))
 
 
@@ -81,6 +85,13 @@ func _build(root: Node3D, p: Dictionary) -> void:
 		var l := PlaceLayouts.new(b)
 		b.layout = l
 		l.build(p.type)
+	_work.append(b)
+
+
+func _build_wayside(root: Node3D, w: Dictionary) -> void:
+	var b := PlaceBuilder.new(data, root, w.x, w.z, w.rot, hash([data.world_seed, w.id]))
+	b.lived_in = false
+	Wayside.build(b, w.kind)
 	_work.append(b)
 
 

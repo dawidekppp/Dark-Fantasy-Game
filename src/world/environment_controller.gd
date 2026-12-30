@@ -30,7 +30,10 @@ var _sun := DirectionalLight3D.new()
 var _moon := DirectionalLight3D.new()
 var _env := Environment.new()
 var _sky_mat := ShaderMaterial.new()
+var sheltered := false           ## Camera is under a roof: no rain or snow is drawn there.
 var _rain: GPUParticles3D
+var _splash: GPUParticles3D
+var _ground := GPUParticlesCollisionHeightField3D.new()
 var _snow: GPUParticles3D
 var _mood := {fog = Color(0.5, 0.55, 0.6), density = 0.0006, height_fog = 0.0, tint = Color.WHITE, energy = 1.0, temp = 12.0}
 var _mood_ready := false
@@ -97,7 +100,8 @@ func setup(world: WorldData) -> void:
 	_moon.light_color = Color(0.62, 0.74, 1.0)
 	_rain = _particles(5200, 0.75, Vector2(0.014, 0.75), Vector3(0, -21, 0), Color(0.72, 0.78, 0.85, 0.24), false)
 	_snow = _particles(5200, 5.0, Vector2(0.045, 0.045), Vector3(0, -2.4, 0), Color(0.93, 0.95, 1.0, 0.85), true)
-	for n: String in ["window", "lamp_glow", "lantern_glow"]:
+	_setup_splashes()
+	for n: String in ["glass", "window", "lamp_glow", "lantern_glow"]:
 		_glow_mats.append(MaterialLibrary.get_material(n))
 	Settings.changed.connect(_apply_quality)
 	_apply_quality()
@@ -115,6 +119,26 @@ func _apply_quality() -> void:
 	_sun.directional_shadow_max_distance = q.shadows
 	_moon.directional_shadow_max_distance = q.shadows * 0.7
 	RenderingServer.global_shader_parameter_set("tree_mesh_distance", q.trees)
+
+
+## Rain lands on roofs and ground: a height field around the camera stops the drops and each one leaves a small splash.
+func _setup_splashes() -> void:
+	_ground.size = Vector3(44, 40, 44)
+	_ground.resolution = GPUParticlesCollisionHeightField3D.RESOLUTION_256
+	_ground.update_mode = GPUParticlesCollisionHeightField3D.UPDATE_MODE_WHEN_MOVED
+	_ground.follow_camera_enabled = true
+	_ground.visible = false
+	add_child(_ground)
+	_splash = _particles(900, 0.22, Vector2(0.09, 0.05), Vector3(0, 0.25, 0), Color(0.8, 0.86, 0.9, 0.34), false)
+	(_splash.draw_pass_1.material as StandardMaterial3D).albedo_texture = Effects.soft_dot()
+	(_splash.process_material as ParticleProcessMaterial).emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_POINT
+	_splash.emitting = true
+	var pm := _rain.process_material as ParticleProcessMaterial
+	pm.collision_mode = ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT
+	pm.sub_emitter_mode = ParticleProcessMaterial.SUB_EMITTER_AT_COLLISION
+	pm.sub_emitter_amount_at_collision = 1
+	(_snow.process_material as ParticleProcessMaterial).collision_mode = ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT
+	_rain.sub_emitter = _rain.get_path_to(_splash)
 
 
 func _particles(amount: int, life: float, size: Vector2, velocity: Vector3, color: Color, flutter: bool) -> GPUParticles3D:
@@ -244,7 +268,7 @@ func _update_light(delta: float) -> void:
 	_sun.light_color = Color(1.0, 0.60, 0.36).lerp(Color(1.0, 0.94, 0.85), smoothstep(0.0, 0.42, e)) * _mood.tint
 	_sun.light_energy = 2.1 * smoothstep(-0.02, 0.14, e) * state.dim * _mood.energy
 	_sun.visible = _sun.light_energy > 0.01
-	_moon.light_energy = 0.30 * night * smoothstep(0.0, 0.2, moon_dir.y) * lerpf(0.25, 1.0, state.dim)
+	_moon.light_energy = 0.52 * night * smoothstep(0.0, 0.2, moon_dir.y) * lerpf(0.25, 1.0, state.dim)
 	_moon.visible = _moon.light_energy > 0.005 and not _sun.visible
 	_flash = move_toward(_flash, 0.0, delta * 5.0)
 	if state.storm > 0.75 and state.rain > 0.5 and temperature > 0.0:
@@ -272,6 +296,7 @@ func _update_light(delta: float) -> void:
 	_sky_mat.set_shader_parameter("coverage", state.cloud)
 	_sky_mat.set_shader_parameter("cloud_time", _wind_time * 1.6)
 	_sky_mat.set_shader_parameter("flash", _flash)
+	_sky_mat.set_shader_parameter("aurora", night * (1.0 - grey) * clampf((2.0 - _mood.temp) / 8.0, 0.0, 1.0))
 	_sky_mat.set_shader_parameter("haze", clampf((density - 0.0012) * 95.0, 0.0, 0.96))
 	_sky_mat.set_shader_parameter("haze_color", haze)
 	_sky_mat.set_shader_parameter("cloud_lit", Color(0.17, 0.20, 0.26).lerp(Color(0.90, 0.90, 0.89), daylight).lerp(Color(0.95, 0.62, 0.45), dusk * 0.6) * lerpf(1.0, 0.72, grey))
@@ -279,7 +304,7 @@ func _update_light(delta: float) -> void:
 	# Half from the sky picture, half an even fill, so the ground under dense trees stays readable by day.
 	_env.ambient_light_color = horizon.lerp(zenith, 0.35)
 	_env.ambient_light_sky_contribution = lerpf(1.0, 0.5, daylight)
-	_env.ambient_light_energy = lerpf(1.25, 3.0, daylight) * lerpf(1.0, _mood.energy, 0.4)
+	_env.ambient_light_energy = lerpf(2.6, 3.0, daylight) * lerpf(1.0, _mood.energy, 0.4)
 	if _underwater:
 		_env.fog_light_color = Color(0.05, 0.13, 0.14) * lerpf(0.2, 1.0, daylight)
 		_env.fog_density = 0.085
@@ -290,14 +315,17 @@ func _update_light(delta: float) -> void:
 		_env.fog_light_energy = 1.0 + _flash * 0.6
 		_env.fog_density = density
 		_env.fog_height = 7.0
-		_env.fog_height_density = _mood.height_fog * (0.5 + night * 0.4 + clampf(state.fog * 60.0, 0.0, 0.6))
+		var dawn := smoothstep(3.5, 5.8, hour) * smoothstep(9.2, 6.6, hour)   # Mist lies in the hollows until the sun has climbed.
+		_env.fog_height_density = (_mood.height_fog + dawn * 0.012 * (1.0 - state.wind * 0.6)) * (0.5 + night * 0.4 + dawn * 0.8 + clampf(state.fog * 60.0, 0.0, 0.6))
 		_env.fog_sky_affect = 0.0
 	_env.volumetric_fog_density = clampf(density * 1.6, 0.0015, 0.02)
 	_env.volumetric_fog_albedo = Color(0.9, 0.92, 0.95)
 	var lamps := smoothstep(0.12, -0.06, e)
 	lamps = maxf(lamps, smoothstep(0.5, 0.25, state.dim) * 0.6)
-	_glow_mats[0].emission_energy_multiplier = lamps * 1.7
-	_glow_mats[1].emission_energy_multiplier = lamps * 6.0
+	_glow_mats[0].emission_energy_multiplier = lamps * 0.45 * (0.25 if sheltered else 1.0)   # Panes; from inside they stay dark.
+	_glow_mats[1].emission_energy_multiplier = lamps * 1.7
+	_glow_mats[2].emission_energy_multiplier = lamps * 6.0
+	Rooms.set_daylight(daylight * lerpf(0.45, 1.0, state.dim))
 	for l: Light3D in get_tree().get_nodes_in_group("night_lights"):
 		l.light_energy = l.get_meta("energy") * lamps
 		l.visible = lamps > 0.02
@@ -309,13 +337,19 @@ func _update_precipitation(delta: float) -> void:
 	_rain.global_position = _focus + Vector3(0, 9, 0)
 	_snow.global_position = _focus + Vector3(0, 5, 0)
 	var amount: float = state.rain
-	_rain.emitting = amount > 0.05 and not cold and not _underwater
-	_snow.emitting = amount > 0.05 and cold and not _underwater
+	_rain.emitting = amount > 0.05 and not cold and not _underwater and not sheltered
+	_snow.emitting = amount > 0.05 and cold and not _underwater and not sheltered
+	_ground.visible = amount > 0.05 and Settings.preset().ssao
+	_ground.global_position = Vector3(_focus.x, _focus.y, _focus.z)
+	_splash.global_position = _focus
 	_rain.amount_ratio = clampf(amount, 0.05, 1.0)
 	_snow.amount_ratio = clampf(amount, 0.05, 1.0)
-	_rain.visible = not _underwater
+	_rain.visible = not _underwater and not sheltered
+	_snow.visible = not sheltered
 	var wind: Vector3 = Vector3(0.8, 0, 0.6) * state.wind
+	Effects.set_wind(wind)
 	(_rain.process_material as ParticleProcessMaterial).direction = (Vector3.DOWN * 21.0 + wind * 6.0).normalized()
 	(_snow.process_material as ParticleProcessMaterial).gravity = wind * 5.5
-	_wet = move_toward(_wet, 1.0 if _rain.emitting else 0.0, delta * (0.05 if _rain.emitting else 0.012))
+	var raining := amount > 0.05 and not cold
+	_wet = move_toward(_wet, 1.0 if raining else 0.0, delta * (0.05 if raining else 0.012))
 	_snow_cover = move_toward(_snow_cover, 1.0 if cold else 0.0, delta * 0.15)
