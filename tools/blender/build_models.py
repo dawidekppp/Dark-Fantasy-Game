@@ -7,78 +7,9 @@ from mathutils import Vector, Matrix, noise, Quaternion
 OUT = sys.argv[sys.argv.index('--') + 1]; os.makedirs(OUT, exist_ok=True)
 V = Vector; pi = math.pi
 
-class Geo:
-    def __init__(s): s.v, s.f, s.uv, s.m, s.w, s.mats, s.smooth = [], [], [], [], [], [], []
-    def mat(s, n):
-        if n not in s.mats: s.mats.append(n)
-        return s.mats.index(n)
-    def add(s, verts, faces, uvs, mat, smooth=True, weights=None):
-        o = len(s.v); s.v += [V(p) for p in verts]; mi = s.mat(mat)
-        s.w += weights if weights else [None] * len(verts)
-        for f, u in zip(faces, uvs): s.f.append([o + i for i in f]); s.uv.append(u); s.m.append(mi); s.smooth.append(smooth)
-    def tube(s, pts, rad, mat, sides=8, vscale=.5, cap=False, uscale=1.0, weights=None):
-        """Tapered tube along pts with parallel-transported frames."""
-        vs, fs, us, L = [], [], [], 0; t = (pts[1] - pts[0]).normalized(); n = t.orthogonal().normalized(); lens = []
-        for i, p in enumerate(pts):
-            t2 = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized(); n = (t.rotation_difference(t2) @ n).normalized(); t = t2; b = t.cross(n)
-            if i: L += (p - pts[i - 1]).length
-            lens.append(L)
-            for k in range(sides): a = 2 * pi * k / sides; vs.append(p + (n * math.cos(a) + b * math.sin(a)) * rad[i])
-        for i in range(len(pts) - 1):
-            for k in range(sides):
-                k2 = (k + 1) % sides; fs.append((i * sides + k, i * sides + k2, (i + 1) * sides + k2, (i + 1) * sides + k))
-                u0, u1 = k / sides * uscale, (k + 1) / sides * uscale; us.append([(u0, lens[i] * vscale), (u1, lens[i] * vscale), (u1, lens[i + 1] * vscale), (u0, lens[i + 1] * vscale)])
-        if cap:
-            for e in (0, len(pts) - 1):
-                idx = [e * sides + k for k in range(sides)]; fs.append(idx[::-1] if e == 0 else idx); us.append([(.5 + .3 * math.cos(2 * pi * k / sides), .5 + .3 * math.sin(2 * pi * k / sides)) for k in range(sides)])
-        s.add(vs, fs, us, mat, True, [weights] * len(vs) if weights else None)
-    def card(s, base, d, up, L, W, mat, droop=0.0, segs=2):
-        """Bent alpha card growing from base along d; up is the card normal."""
-        d = d.normalized(); side = d.cross(up).normalized(); vs, fs, us = [], [], []
-        for i in range(segs + 1):
-            t = i / segs; c = base + d * L * t - V((0, 0, 1)) * droop * L * t * t
-            vs += [c - side * W / 2, c + side * W / 2]
-            if i: fs.append((2 * i - 2, 2 * i - 1, 2 * i + 1, 2 * i)); t0 = (i - 1) / segs; us.append([(0, t0), (1, t0), (1, t), (0, t)])
-        s.add(vs, fs, us, mat)
-    def box(s, c, size, mat, rot=None, uvs=1.0, weights=None, taper=1.0):
-        c, h = V(c), V(size) / 2; vs = []
-        for z in (-1, 1):
-            for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
-                k = taper if z > 0 else 1.0; p = V((x * h.x * k, y * h.y * k, z * h.z)); vs.append((rot @ p if rot else p) + c)
-        q = [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
-        dims = [(size[0], size[1])] * 2 + [(size[0], size[2]), (size[1], size[2])] * 2; ou, ov = random.random(), random.random()
-        us = []
-        for a, b in dims:
-            a, b = a * uvs, b * uvs; f = [(ou, ov), (ou + a, ov), (ou + a, ov + b), (ou, ov + b)]
-            if mat == 'planks' and a > b * 1.5: f = [(ou, ov), (ou, ov + a), (ou + b, ov + a), (ou + b, ov)]  # grain follows length
-            us.append(f)
-        s.add(vs, q, us, mat, False, [weights] * 8 if weights else None)
-    def quad(s, p, mat, uvs=1.0, thick=0.0):
-        p = [V(x) for x in p]; n = (p[1] - p[0]).cross(p[3] - p[0]).normalized(); a, b = (p[1] - p[0]).length * uvs, (p[3] - p[0]).length * uvs
-        a2 = (p[2] - p[3]).length * uvs; o = (a - a2) / 2; u = [(0, 0), (a, 0), (o + a2, b), (o, b)]
-        s.add(p, [(0, 1, 2, 3)], [u], mat, False)
-        if thick:
-            q = [x - n * thick for x in p]; s.add(q, [(3, 2, 1, 0)], [u[::-1]], mat, False)
-            for i in range(4): j = (i + 1) % 4; l = (p[j] - p[i]).length * uvs; s.add([p[j], p[i], q[i], q[j]], [(0, 1, 2, 3)], [[(0, 0), (l, 0), (l, thick * uvs), (0, thick * uvs)]], mat, False)
-    def build(s, name, arm=None):
-        me = bpy.data.meshes.new(name); me.from_pydata(s.v, [], s.f); ul = me.uv_layers.new(name='UVMap'); k = 0
-        for p, u in zip(me.polygons, s.uv):
-            for c in u: ul.data[k].uv = c; k += 1
-        for m in s.mats: me.materials.append(bpy.data.materials.get(m) or bpy.data.materials.new(m))
-        for p, mi, sm in zip(me.polygons, s.m, s.smooth): p.material_index = mi; p.use_smooth = sm
-        ob = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(ob)
-        if arm:
-            for i, w in enumerate(s.w):
-                for b, x in (w or {'hips': 1}).items():
-                    if x > 0: (ob.vertex_groups.get(b) or ob.vertex_groups.new(name=b)).add([i], x, 'ADD')
-            ob.parent = arm; ob.modifiers.new('Armature', 'ARMATURE').object = arm
-        return ob
-
-def clear():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-def export(name):
-    bpy.ops.export_scene.gltf(filepath=f'{OUT}/{name}.glb', export_format='GLB', export_animations=False, export_yup=True, export_apply=False)
-    print('MODEL', name, sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == 'MESH' for p in o.data.polygons), 'tris')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from kit import Geo, clear, export as _export
+def export(name): _export(OUT, name)
 
 # ------------------------------------------------------------------ trees
 def pine(seed, H, spread, whorls, dead_low=.18, lean=.0):

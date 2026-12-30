@@ -7,7 +7,7 @@ const JOBS := ["smith", "farmer", "porter", "trader", "innkeeper", "carpenter", 
 const JOB_PLACE := {smith = "smithy", farmer = "farm", porter = "warehouse", trader = "market", innkeeper = "tavern", carpenter = "workshop", guard = "gate", water = "well"}
 const JOB_POSE := {smith = "hammer", farmer = "fork", trader = "idle", innkeeper = "sweep", carpenter = "hammer", guard = "guard", water = "idle", porter = "idle", idler = "idle"}
 const JOB_PROP := {smith = "hammer", farmer = "fork", innkeeper = "broom", carpenter = "hammer", guard = "spear"}
-const ACTIVE := 150.0
+const ACTIVE := 190.0
 const MAX_VISITORS := 3
 
 var world: World
@@ -56,7 +56,7 @@ func _process(delta: float) -> void:
 func _set_active(on: bool) -> void:
 	if on:
 		_root = _find_root()
-		if _root == null or _building:
+		if _root == null or _building or not world.places.is_settled():
 			return
 		active = true
 		if not nav.map.is_valid():
@@ -64,6 +64,8 @@ func _set_active(on: bool) -> void:
 			_find_places()
 			nav.bake(data, _root)
 			await nav.ready_to_walk
+			for i in 3:   # The walk mesh becomes usable after the next physics steps.
+				await get_tree().physics_frame
 			_building = false
 			_settle()
 		_doors.clear()
@@ -129,6 +131,9 @@ func _settle() -> void:
 		r.role = {smith = &"worker", farmer = &"villager", porter = &"worker", trader = &"merchant", carpenter = &"worker", guard = &"guard"}.get(r.job, &"villager")
 		r.home = homes[i % homes.size()]
 		var fitting := _of_kind(JOB_PLACE.get(r.job, "well"))
+		if r.job == "carpenter":
+			var shops := fitting.filter(func(p: Dictionary) -> bool: return String(p.id).begins_with("workshop"))
+			fitting = shops if not shops.is_empty() else fitting
 		if fitting.is_empty():
 			fitting = _of_kind("market") + _of_kind("well")
 		r.work = fitting[(i / 2 if r.job == "guard" else i) % fitting.size()] if not fitting.is_empty() else r.home
@@ -204,10 +209,9 @@ func _spot(r: Resident, plan: String) -> Dictionary:
 			if r.job == "guard":
 				return {pos = _front(r.work, 0.8, 2.6 if r.id % 4 < 2 else -2.6), yaw = r.work.yaw, pose = pose, hidden = false}
 			if r.job == "farmer":
-				var a := r.id * 1.9
-				return {pos = nav.snap(_ground(r.work.pos + Vector3(cos(a), 0, sin(a)) * (4.0 + r.id % 3))), yaw = a, pose = pose, hidden = false}
-			if r.job == "innkeeper" and r.work.has("inside"):
-				return {pos = nav.snap(r.work.inside), yaw = r.work.yaw, pose = pose, hidden = false}
+				return {pos = _front(r.work, 4.0 + r.id % 3, side * 1.8), yaw = r.id * 1.9, pose = pose, hidden = false}
+			if r.job in ["innkeeper", "smith", "carpenter"] and r.work.has("inside"):
+				return {pos = nav.snap(r.work.inside + Vector3(cos(r.work.yaw), 0, -sin(r.work.yaw)) * 0.8 * (r.id % 2)), yaw = r.work.yaw + (0.0 if r.job == "innkeeper" else PI), pose = pose, hidden = false}
 			return {pos = _front(r.work, 1.5, side * 0.9), yaw = r.work.yaw + PI * (1.0 if pose == "hammer" else 0.0), pose = pose, hidden = false}
 		"meal", "shelter":
 			var inns := _of_kind("tavern")
@@ -238,7 +242,7 @@ func _spot(r: Resident, plan: String) -> Dictionary:
 func _road_end(n: int) -> Vector3:
 	var gates := _of_kind("gate")
 	if not gates.is_empty():
-		return _front(gates[n % gates.size()], 14.0)
+		return _front(gates[n % gates.size()], 22.0)
 	var a := data.settlement_rot + (PI * 0.5 if n % 2 == 0 else -PI * 0.5)
 	return nav.snap(_ground(data.settlement + Vector3(sin(a), 0, cos(a)) * 52.0))
 
@@ -272,7 +276,7 @@ func _update(dt: float) -> void:
 			if not r.body.walking:
 				if r.plan == "leave":
 					gone.append(r)
-				elif r.body.global_position.distance_to(r.spot.pos) < 2.0:
+				elif r.body.global_position.distance_to(r.spot.pos) < 3.2:
 					_settle_down(r)
 				else:
 					r.body.walk_to(r.spot.pos)
@@ -349,7 +353,7 @@ func _visitors(dt: float) -> void:
 func _watch_for_beasts() -> void:
 	danger = null
 	for c in world.creatures.creatures:
-		if is_instance_valid(c) and not c.dead and c.def.damage > 0.0 and c.def.radius > 0.25 and Vector2(c.global_position.x - data.settlement.x, c.global_position.z - data.settlement.z).length() < 58.0:
+		if is_instance_valid(c) and not c.dead and c.def.damage > 0.0 and c.def.radius > 0.25 and Vector2(c.global_position.x - data.settlement.x, c.global_position.z - data.settlement.z).length() < 72.0:
 			danger = c
 			break
 	for r in residents:

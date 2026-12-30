@@ -1,15 +1,17 @@
 class_name PoiStreamer
 extends Node3D
-## Builds points of interest when the player gets near and reports first visits.
+## Builds points of interest and bridges when the player gets near, a little every frame, and reports first visits.
 
 signal discovered(poi: Dictionary)
 
 const LOAD_RANGE := 750.0
 const FIND_RANGE := 42.0
+const BUDGET_USEC := 2500
 
 var data: WorldData
 var found: Dictionary[String, bool] = {}
 var _live: Dictionary[String, Node3D] = {}
+var _work: Array[PlaceBuilder] = []
 var _focus := Vector2.ZERO
 var _timer := 0.0
 
@@ -22,71 +24,85 @@ func set_focus(p: Vector3) -> void:
 	_focus = Vector2(p.x, p.z)
 
 
+## False while something close by is still being put together.
+func is_settled() -> bool:
+	for b in _work:
+		if b.origin.distance_to(_focus) < 220.0:
+			return false
+	return _timer > 0.0 or not _live.is_empty()
+
+
 func _process(delta: float) -> void:
-	_timer -= delta
-	if data == null or _timer > 0.0:
+	if data == null:
 		return
-	_timer = 0.4
-	refresh()
+	_timer -= delta
+	if _timer <= 0.0:
+		_timer = 0.4
+		refresh()
+	var until := Time.get_ticks_usec() + (30000 if JobQueue.hurry else BUDGET_USEC)
+	while not _work.is_empty() and Time.get_ticks_usec() < until:
+		_work[0].work(until)
+		if _work[0].is_done():
+			_work.pop_front()
 
 
 func refresh() -> void:
 	for p in data.pois:
 		var d := _focus.distance_to(Vector2(p.x, p.z))
-		if d < LOAD_RANGE and not _live.has(p.id):
-			_live[p.id] = _build(p)
-			add_child(_live[p.id])
-		elif d > LOAD_RANGE + 120.0 and _live.has(p.id):
-			_live[p.id].queue_free()
-			_live.erase(p.id)
+		_stream(p.id, d, LOAD_RANGE, _build.bind(p))
 		if d < (60.0 if p.type == "settlement" else FIND_RANGE) and not found.has(p.id):
 			found[p.id] = true
 			discovered.emit(p)
+	for i in data.bridges.size():
+		var b := data.bridges[i]
+		_stream("bridge_%d" % i, _focus.distance_to(Vector2(b.x, b.z)), LOAD_RANGE, _build_bridge.bind(b))
+	_work.sort_custom(func(a: PlaceBuilder, b: PlaceBuilder) -> bool: return a.origin.distance_squared_to(_focus) < b.origin.distance_squared_to(_focus))
 
 
-func _build(p: Dictionary) -> Node3D:
-	var root := Node3D.new()
-	root.name = p.id
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([data.world_seed, p.id])
-	match p.type:
-		"settlement":
-			SettlementBuilder.new(data, root).build()
-		"stone_circle":
-			var n := rng.randi_range(7, 10)
-			for i in n:
-				if rng.randf() < 0.14:
-					continue
-				var a: float = p.rot + i * TAU / n
-				var tilt := Basis(Vector3(cos(a), 0, sin(a)), rng.randf_range(-0.16, 0.16))
-				spawn(root, data, &"monolith", p.x + cos(a) * 9.0, p.z + sin(a) * 9.0, -a, rng.randf_range(1.0, 1.7), 0.5, tilt)
-			spawn(root, data, &"rock_b", p.x, p.z, p.rot, 1.4, 0.7)
-		"shipwreck":
-			spawn(root, data, &"shipwreck", p.x, p.z, p.rot, 1.0, 1.1, Basis(Vector3(cos(p.rot), 0, -sin(p.rot)), 0.12))
-		_:
-			spawn(root, data, StringName(p.type), p.x, p.z, p.rot, 1.0, 0.15)
-	return root
+func _stream(id: String, d: float, reach: float, build: Callable) -> void:
+	if d < reach and not _live.has(id):
+		var root := Node3D.new()
+		root.name = id
+		_live[id] = root
+		add_child(root)
+		build.call(root)
+	elif d > reach + 120.0 and _live.has(id):
+		var root := _live[id]
+		_work = _work.filter(func(b: PlaceBuilder) -> bool: return b.root != root)
+		root.queue_free()
+		_live.erase(id)
 
 
-## Instances a model on the ground with trimesh collision.
-static func spawn(parent: Node3D, world: WorldData, id: StringName, x: float, z: float, yaw: float, size := 1.0, sink := 0.0, tilt := Basis.IDENTITY) -> Node3D:
-	var node: Node3D = (load("res://assets/models/%s.glb" % id) as PackedScene).instantiate()
-	MaterialLibrary.apply(node)
-	node.transform = Transform3D(tilt * Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size), Vector3(x, world.height_at(x, z) - sink, z))
-	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
-		mi.visibility_range_end = 1400.0
-		var body := StaticBody3D.new()
-		var cs := CollisionShape3D.new()
-		cs.shape = _trimesh(mi.mesh)
-		body.add_child(cs)
-		mi.add_child(body)
-	parent.add_child(node)
-	return node
+func _build(root: Node3D, p: Dictionary) -> void:
+	var b := PlaceBuilder.new(data, root, p.x, p.z, p.rot, hash([data.world_seed, p.id]))
+	if p.type == "settlement":
+		SettlementBuilder.new(b).build()
+	else:
+		var l := PlaceLayouts.new(b)
+		b.layout = l
+		l.build(p.type)
+	_work.append(b)
 
 
-static var _shapes: Dictionary[Mesh, Shape3D] = {}
-
-static func _trimesh(m: Mesh) -> Shape3D:
-	if not _shapes.has(m):
-		_shapes[m] = m.create_trimesh_shape()
-	return _shapes[m]
+## Fits a bridge to the banks: walks out from the middle of the river until the ground is above the flood line.
+func _build_bridge(root: Node3D, br: Dictionary) -> void:
+	var dir := Vector2(sin(br.rot), cos(br.rot))
+	var mid := Vector2(br.x, br.z)
+	var ends := PackedFloat32Array([0.0, 0.0])
+	for k in 2:
+		var s := 1.0 if k == 1 else -1.0
+		var d := 2.0
+		while d < 24.0 and data.height_at(mid.x + dir.x * s * d, mid.y + dir.y * s * d) < br.level + 1.25:
+			d += 0.5
+		ends[k] = s * d
+	var length := ends[1] - ends[0]
+	mid += dir * (ends[0] + ends[1]) * 0.5
+	var pick := 10
+	for l: int in [16, 24, 36]:
+		if length > l * 0.82 / 1.0 and absf(length - l) < absf(length - pick):
+			pick = l
+	var a := data.height_at(mid.x - dir.x * length * 0.5, mid.y - dir.y * length * 0.5)
+	var c := data.height_at(mid.x + dir.x * length * 0.5, mid.y + dir.y * length * 0.5)
+	var tilt := Basis(Vector3(dir.y, 0, -dir.x), -atan2(c - a, length))
+	var t := Transform3D(tilt * Basis(Vector3.UP, br.rot).scaled(Vector3(1, 1, (length + 1.6) / pick)), Vector3(mid.x, (a + c) * 0.5 + 0.05, mid.y))
+	ModelSpawner.spawn(root, StringName("bridge_%d" % pick), t, 900.0)

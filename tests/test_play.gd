@@ -58,7 +58,7 @@ func _movement() -> void:
 	var p := world.player
 	var res := {}
 	for mode: String in ["walk", "run", "sprint"]:
-		await _go(world.data.settlement.x + 42.0, world.data.settlement.z + 10.0)
+		await _go(world.data.settlement.x + 300.0, world.data.settlement.z)
 		p.stamina = 100.0
 		if mode != "run":
 			Input.action_press(mode)

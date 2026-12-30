@@ -5,8 +5,8 @@ extends RefCounted
 
 signal ready_to_walk
 
-const HALF := 66.0
-const CELL := 0.2
+const HALF := 90.0
+const CELL := 0.15
 
 var map := RID()
 var baked := false
@@ -18,14 +18,15 @@ func bake(data: WorldData, root: Node3D) -> void:
 	map = NavigationServer3D.map_create()
 	NavigationServer3D.map_set_cell_size(map, CELL)
 	NavigationServer3D.map_set_cell_height(map, CELL)
+	NavigationServer3D.map_set_use_async_iterations(map, false)
 	NavigationServer3D.map_set_active(map, true)
 	_region = NavigationServer3D.region_create()
 	NavigationServer3D.region_set_map(_region, map)
 	_mesh.cell_size = CELL
 	_mesh.cell_height = CELL
-	_mesh.agent_radius = 0.4
+	_mesh.agent_radius = 0.3
 	_mesh.agent_height = 1.8
-	_mesh.agent_max_climb = 0.4
+	_mesh.agent_max_climb = 0.46
 	_mesh.agent_max_slope = 42.0
 	_mesh.region_min_size = 6.0
 	var c := data.settlement
@@ -85,7 +86,8 @@ func _on_baked() -> void:
 
 ## Nearest walkable point on the ground around p.
 func snap(p: Vector3) -> Vector3:
-	return NavigationServer3D.map_get_closest_point(map, p) if baked else p
+	var q := NavigationServer3D.map_get_closest_point(map, p) if baked else p
+	return q if q.distance_to(p) < 6.0 else p
 
 
 func free_map() -> void:

@@ -174,10 +174,11 @@ func _move(delta: float) -> void:
 	var v := forward() * speed
 	var floating := (depth > def.height * 0.65) or (def.swims and depth > 0.9)
 	if _near and not floating:
-		velocity = Vector3(v.x, 0.0 if is_on_floor() else velocity.y - GRAVITY * delta, v.z)
+		velocity = Vector3(v.x, 0.0 if is_on_floor() else maxf(velocity.y - GRAVITY * delta, -25.0), v.z)
 		move_and_slide()
 		if global_position.y < ground - 0.5:
 			global_position.y = ground + 0.05
+			velocity = Vector3.ZERO
 	else:
 		p += v * delta
 		ground = data.height_at(p.x, p.z)

@@ -31,6 +31,8 @@ var _goal := Vector3.ZERO
 var _yaw := 0.0
 var _want_yaw := 0.0
 var _stuck := 0.0
+var _closest := INF                 ## Best distance to the current corner so far, and how long ago that was.
+var _no_gain := 0.0
 var _seen := true
 var _gesture := ""
 var _last := Vector3.ZERO
@@ -113,6 +115,8 @@ func walk_to(point: Vector3) -> void:
 		_path = PackedVector3Array([global_position, point])
 	_step = 1
 	_stuck = 0.0
+	_closest = INF
+	_no_gain = 0.0
 	walking = true
 
 
@@ -191,14 +195,15 @@ func _physics_process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	var near := cam == null or cam.global_position.distance_squared_to(global_position) < 2500.0
 	if near or data == null:
-		velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
+		velocity.y = 0.0 if is_on_floor() else maxf(velocity.y - GRAVITY * delta, -12.0)
 		if walking or not is_on_floor():
 			move_and_slide()
 		if data and global_position.y < data.height_at(global_position.x, global_position.z) - 0.6:
 			global_position.y = data.height_at(global_position.x, global_position.z) + 0.05
+			velocity = Vector3.ZERO
 	elif walking:
 		var p := global_position + flat * delta
-		global_position = Vector3(p.x, maxf(data.height_at(p.x, p.z), p.y - 3.0 * delta), p.z)
+		global_position = Vector3(p.x, maxf(data.height_at(p.x, p.z), move_toward(p.y, _path[mini(_step, _path.size() - 1)].y, delta)), p.z)
 	var before := _yaw
 	_yaw = lerp_angle(_yaw, _want_yaw, 1.0 - exp(-delta * 7.0))
 	_model.rotation.y = _yaw
@@ -212,6 +217,8 @@ func _follow(delta: float) -> Vector3:
 	to.y = 0.0
 	while to.length() < (0.45 if _step < _path.size() - 1 else 0.12):
 		_step += 1
+		_closest = INF
+		_no_gain = 0.0
 		if _step >= _path.size():
 			walking = false
 			arrived.emit()
@@ -225,8 +232,13 @@ func _follow(delta: float) -> Vector3:
 	var dir := to.normalized()
 	if _stuck > 0.6:
 		dir = dir.rotated(Vector3.UP, 1.1 if look_seed % 2 == 0 else -1.1)
-	if _stuck > 3.0:
+	_no_gain += delta
+	if to.length() < _closest - 0.05:
+		_closest = to.length()
+		_no_gain = 0.0
+	if _no_gain > 3.5:
 		_stuck = 0.0
+		_no_gain = 0.0
 		global_position = _path[_step] + Vector3(0, 0.1, 0)
 	_want_yaw = atan2(dir.x, dir.z)
 	return dir * walk_speed() * clampf(1.2 - absf(angle_difference(_yaw, _want_yaw)) * 0.7, 0.15, 1.0)

@@ -3,15 +3,36 @@ extends RefCounted
 ## Chooses the settlement site and scatters points of interest where the terrain suits them.
 
 const B := WorldData.Biome
-## type: [count, minimum spacing, max slope (normal.y), allowed biomes, name parts]
+## type: [count, minimum spacing, min normal.y over 7 m, allowed biomes, names]. Order matters: early types get first pick.
 const TYPES := {
+	hamlet = [2, 1800.0, 0.965, [B.GRASSLAND, B.TEMPERATE, B.COAST], ["Saltmere", "Gullhythe", "Netmend", "Wrackford"]],
+	temple = [2, 1500.0, 0.95, [B.ANCIENT, B.WASTELAND, B.DARK], ["Temple of the Sunken Eye", "The Hollow Choir", "Sanctum of Roots", "House of the Last Vigil"]],
+	giant_bones = [2, 1600.0, 0.94, [B.WASTELAND, B.FROZEN, B.SWAMP], ["The Fallen Titan", "Ribs of the Old One", "Whalebone Field", "The Long Skull"]],
+	cave_rock = [4, 900.0, 0.90, [B.MOUNTAIN, B.TEMPERATE, B.WASTELAND], ["Echo Hollow", "The Bear's Throat", "Gravemouth", "Miner's Folly", "The Low Door", "Cinder Cave"]],
+	cave_ice = [2, 900.0, 0.92, [B.FROZEN], ["The Blue Throat", "Rimeheart Cave", "Winter's Mouth"]],
+	cave_sea = [2, 1200.0, 0.92, [B.COAST], ["Smuggler's Gullet", "The Brine Door", "Drowned Hollow"]],
+	farmstead = [4, 700.0, 0.965, [B.GRASSLAND], ["Barrow Farm", "The Widow's Acre", "Hollin Farm", "Blackfurrow", "Rook Farm", "The Lost Tithe"]],
+	watchtower = [5, 1000.0, 0.94, [B.GRASSLAND, B.TEMPERATE, B.MOUNTAIN, B.WASTELAND, B.FROZEN], ["North Watch", "Crow's Post", "Lantern Watch", "Old Sentinel", "Far Beacon", "Hale's Lookout"]],
+	merchant_camp = [3, 1400.0, 0.96, [B.GRASSLAND, B.TEMPERATE, B.WASTELAND], ["Crossroads Camp", "The Pedlars' Rest", "Tin Kettle Camp", "Caravan Halt"]],
 	ruin_tower = [5, 700.0, 0.93, [B.GRASSLAND, B.TEMPERATE, B.DARK, B.WASTELAND, B.FROZEN], ["Broken Watch", "Hollow Tower", "Raven's Keep", "The Last Beacon", "Gallows Spire", "Widow's Watch"]],
-	ruin_arch = [6, 650.0, 0.92, [B.TEMPERATE, B.ANCIENT, B.DARK, B.WASTELAND, B.GRASSLAND], ["Fallen Gate", "Pilgrim's Arch", "Gate of Ash", "The Severed Wall", "Old Toll Gate", "Kingless Gate", "Moss Gate"]],
+	ruin_arch = [5, 650.0, 0.92, [B.TEMPERATE, B.ANCIENT, B.DARK, B.WASTELAND, B.GRASSLAND], ["Fallen Gate", "Pilgrim's Arch", "Gate of Ash", "The Severed Wall", "Old Toll Gate", "Kingless Gate", "Moss Gate"]],
 	stone_circle = [5, 800.0, 0.95, [B.ANCIENT, B.GRASSLAND, B.DARK, B.FROZEN, B.SWAMP], ["The Listening Stones", "Nine Sisters", "Hag's Ring", "Stones of the Drowned", "Winter Circle", "The Silent Court"]],
-	ruin_cabin = [8, 500.0, 0.94, [B.TEMPERATE, B.DARK, B.ANCIENT, B.FROZEN, B.SWAMP], ["Trapper's Rest", "Abandoned Cabin", "Charburner's Hut", "The Empty Hearth", "Witchwood Cabin", "Rotting Lodge", "Hunter's Folly", "Last Shelter", "Collapsed Hut"]],
-	camp = [8, 500.0, 0.95, [B.GRASSLAND, B.TEMPERATE, B.WASTELAND, B.FROZEN, B.DARK], ["Cold Camp", "Deserted Camp", "Pedlar's Camp", "Ashen Firepit", "Lost Expedition", "Prospector's Camp", "Lonely Camp", "Forsaken Camp", "Scout's Camp"]],
+	graveyard = [3, 1100.0, 0.955, [B.DARK, B.TEMPERATE, B.GRASSLAND], ["Potter's Rest", "The Quiet Rows", "Gallowmere Graves", "Mothers' Field"]],
+	battlefield = [2, 1500.0, 0.955, [B.GRASSLAND, B.WASTELAND, B.DARK], ["The Red Furrow", "Field of Broken Oaths", "Last Stand Ridge"]],
+	swamp_hut = [4, 500.0, 0.96, [B.SWAMP], ["Leech Gatherer's Hut", "The Stilted House", "Mother Sedge", "Drowned Homestead", "Eel Trapper's"]],
+	ruin_cabin = [5, 500.0, 0.94, [B.TEMPERATE, B.DARK, B.ANCIENT, B.FROZEN], ["Trapper's Rest", "Abandoned Cabin", "Charburner's Hut", "The Empty Hearth", "Witchwood Cabin", "Rotting Lodge", "Hunter's Folly", "Last Shelter", "Collapsed Hut"]],
+	ruin_house = [5, 600.0, 0.95, [B.TEMPERATE, B.DARK, B.GRASSLAND, B.WASTELAND], ["The Burned House", "Emptied Homestead", "Old Miller's House", "Three Chimneys", "The Door That Stands", "Gutted Hall"]],
+	shrine = [6, 600.0, 0.94, [B.GRASSLAND, B.TEMPERATE, B.MOUNTAIN, B.DARK, B.WASTELAND], ["Wayfarer's Shrine", "Shrine of Small Mercies", "The Weeping Stone", "Candle Shrine", "Shrine of the Road", "The Kneeling Saint", "Hunter's Shrine"]],
+	camp = [7, 500.0, 0.95, [B.GRASSLAND, B.TEMPERATE, B.WASTELAND, B.FROZEN, B.DARK, B.MOUNTAIN], ["Cold Camp", "Deserted Camp", "Pedlar's Camp", "Ashen Firepit", "Lost Expedition", "Prospector's Camp", "Lonely Camp", "Forsaken Camp", "Scout's Camp"]],
 	shipwreck = [3, 900.0, 0.90, [B.COAST], ["Wreck of the Marrow", "The Drowned Maiden", "Wreck of the Pale Gull", "Broken Keel"]],
 }
+## Radius around a place that stays free of trees.
+const CLEARING := {settlement = 92.0, hamlet = 46.0, temple = 30.0, giant_bones = 24.0, farmstead = 40.0, merchant_camp = 24.0, ruin_tower = 15.0, stone_circle = 16.0, ruin_arch = 13.0, shipwreck = 16.0,
+	graveyard = 20.0, battlefield = 26.0, cave_rock = 24.0, cave_ice = 24.0, cave_sea = 24.0, watchtower = 13.0, swamp_hut = 11.0, ruin_house = 12.0}
+
+## Ground levelled for buildings: flat radius, then the width over which it blends into the land.
+const PADS := {hamlet = Vector2(30, 24), temple = Vector2(19, 18), giant_bones = Vector2(9, 14), farmstead = Vector2(28, 24), merchant_camp = Vector2(13, 12), ruin_tower = Vector2(7, 9), watchtower = Vector2(7, 9), stone_circle = Vector2(10, 12),
+	graveyard = Vector2(13, 12), ruin_house = Vector2(6.5, 9), ruin_cabin = Vector2(5, 8), camp = Vector2(5, 7), shrine = Vector2(2.5, 5), ruin_arch = Vector2(7, 9), cave_rock = Vector2(16, 16), cave_ice = Vector2(16, 16), cave_sea = Vector2(15, 14)}
 
 var _w: WorldData
 var _rng := RandomNumberGenerator.new()
@@ -63,7 +84,7 @@ func place_points_of_interest() -> void:
 		var def: Array = TYPES[type]
 		var names: Array = def[4].duplicate()
 		var placed := 0
-		for attempt in 2600:
+		for attempt in 5000:
 			if placed >= def[0]:
 				break
 			var x := _rng.randf_range(-3700.0, 3700.0)
@@ -76,19 +97,46 @@ func place_points_of_interest() -> void:
 			if type == "shipwreck":
 				if h < 0.2 or h > 1.6 or Vector2(x, z).distance_to(Vector2(_w.settlement.x, _w.settlement.z)) < 300.0:
 					continue
-			elif h < 1.2:
+			elif type == "cave_sea":
+				if h < 1.4 or h > 3.1 or _w.height_at(x, z + 70.0) > 0.0:
+					continue
+			elif type == "swamp_hut":
+				if h < -0.5 or h > 0.9:
+					continue
+			elif type == "hamlet":
+				# Close to the sea, but on dry level ground.
+				if h < 3.2 or h > 12.0 or _w.height_at(x, z + 190.0) > 0.0 or _spread(x, z, 26.0) > 2.6:
+					continue
+			elif h < 3.0:
+				continue
+			if Vector2(x - _w.settlement.x, z - _w.settlement.z).length() < 330.0:
 				continue
 			if _w.normal_at(x, z, 7.0).y < def[2] or not _far_enough(x, z, type, def[1]):
 				continue
 			var n := _rng.randi() % names.size()
-			_w.pois.append({id = "%s_%d" % [type, placed], type = type, name = names[n], x = x, z = z, rot = _rng.randf() * TAU})
+			var rot := _rng.randf() * TAU
+			if type.begins_with("cave") or type == "hamlet":   # Entrances face downhill, hamlets face the sea.
+				var fall := _w.normal_at(x, z, 14.0)
+				rot = atan2(fall.x, fall.z) if type != "hamlet" else 0.0
+			_w.pois.append({id = "%s_%d" % [type, placed], type = type, name = names[n], x = x, z = z, rot = rot})
 			names.remove_at(n)
 			placed += 1
 
 
+## Height difference on a circle around a point.
+func _spread(x: float, z: float, r: float) -> float:
+	var lo := INF
+	var hi := -INF
+	for i in 8:
+		var h := _w.height_at(x + cos(i * TAU / 8.0) * r, z + sin(i * TAU / 8.0) * r)
+		lo = minf(lo, h)
+		hi = maxf(hi, h)
+	return hi - lo
+
+
 func _far_enough(x: float, z: float, type: String, spacing: float) -> bool:
 	for p in _w.pois:
-		var need := spacing if p.type == type else 260.0
+		var need := spacing if p.type == type else 230.0
 		if Vector2(p.x - x, p.z - z).length_squared() < need * need:
 			return false
 	return true

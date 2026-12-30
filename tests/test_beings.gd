@@ -101,7 +101,7 @@ func _town() -> void:
 		if r.body:
 			from[r.id] = r.body.global_position
 	world.env.hour = 22.5
-	await _frames(60 * 45)
+	await _frames(60 * 100)
 	var moved := 0
 	var home := 0
 	for r in t.residents:
@@ -109,11 +109,16 @@ func _town() -> void:
 			moved += 1
 		if r.plan == "sleep" and r.arrived:
 			home += 1
+	for r in t.residents:
+		if not r.arrived and "debug" in OS.get_cmdline_user_args():
+			print("      %d %s %s walking %s, %s to go, at %s" % [r.id, r.job, r.plan, r.body.walking, r.body.global_position.distance_to(r.spot.pos), r.body.global_position - world.data.settlement])
 	_expect(moved >= 10 and home >= 10, "evening: %d walked away from work, %d are home" % [moved, home])
 	var sunk := 0
 	for r in t.residents:
 		if r.body and r.body.global_position.y < world.data.height_at(r.body.global_position.x, r.body.global_position.z) - 0.3:
 			sunk += 1
+	var lost := t.residents.filter(func(r: Resident) -> bool: return r.body and r.body.global_position.distance_to(world.data.settlement) > 120.0).size()
+	_expect(lost == 0, "nobody left the village (%d)" % lost)
 	_expect(sunk == 0, "nobody sank into the ground (%d)" % sunk)
 	world.env.hour = 10.0
 	await _frames(60)

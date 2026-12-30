@@ -9,28 +9,37 @@ title = "The Pale Reach"
 description = "Snow over ice over water of unknown depth. Storms come down without warning."
 ground_primary = 4
 ground_secondary = 4
-secondary_amount = 0.0
+ground_accent = 4
+secondary_amount = 0
 ground_tint = Color(1.000, 1.000, 1.000, 1)
 tree_density = 0.3
 tree_clumping = 0.75
 trees = Dictionary[StringName, float]({
-&"pine_a": 5.0,
-&"pine_b": 5.0,
-&"pine_c": 2.0,
-&"dead_a": 1.0
+&"pine_snow_a": 4.0,
+&"pine_snow_b": 4.0,
+&"dead_a": 0.5,
+&"dead_b": 0.5
 })
-tree_scale = Vector2(0.8, 1.2)
+edge_trees = Dictionary[StringName, float]({
+&"pine_snow_b": 3.0,
+&"sapling_pine": 1.0
+})
 undergrowth = Dictionary[StringName, float]({
-&"rock_a": 2.0,
-&"rock_b": 2.5,
-&"bush_dead": 2.0,
-&"log_a": 0.8,
-&"crag_a": 0.25
+&"rock_snow_a": 3.0,
+&"boulder_a": 0.5,
+&"ice_a": 0.8,
+&"bush_dead": 1.5,
+&"log_a": 0.6,
+&"branches_a": 1.0,
+&"crag_b": 0.12,
+&"bones_a": 0.25,
+&"stump_a": 0.5
 })
 grass = Dictionary[StringName, float]({
 &"drygrass_a": 1.0
 })
-grass_density = 0.06
+tree_scale = Vector2(0.8, 1.2)
+grass_density = 0.07
 grass_tint = Color(1.000, 1.000, 1.000, 1)
 fog_color = Color(0.706, 0.749, 0.792, 1)
 fog_density = 0.0016

@@ -30,8 +30,8 @@ void vertex() {
 	float nz = 1.0 - UV2.y;
 	blend = pow(vec3(nx, sqrt(max(0.0, 1.0 - nx * nx - nz * nz)), nz), vec3(4.0));
 	paint = COLOR.rgb * COLOR.rgb;
-	if (tint_slot == 1) paint *= tint_a.rgb;
-	else if (tint_slot == 2) paint *= tint_b.rgb;
+	if (tint_slot == 1) paint *= tint_a.rgb * 1.7;
+	else if (tint_slot == 2) paint *= tint_b.rgb * 1.7;
 	else if (tint_slot == 3) paint *= tint_skin.rgb;
 	else if (tint_slot == 4) paint *= tint_hair.rgb;
 }
