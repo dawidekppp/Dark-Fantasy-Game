@@ -2,6 +2,50 @@
 
 Newest session first.
 
+## Session 5, 2026-12-30: the isolated property (version 0.5.0)
+
+### Where the game stands
+
+The village is gone from the start of the game. The player owns a hut on empty land in a closed valley and builds everything else. Expeditions (PR 5) are joined in. The village's models, people, navigation and workplaces are reused.
+
+### Implemented
+
+| Area | What is there |
+|---|---|
+| Land | Closed valley with road, brook, pond and woods; two land purchases |
+| Shop | Hut, house, house with an upper floor. Goods stay when it grows |
+| Building | 40 kinds: place, turn, move, tear down for half the price, raise by hand or through a hired builder |
+| Timber | Every tree around the land can be felled |
+| Kitchen | Pot and board at the campfire, then a cookhouse with pan, oven and bowl |
+| People | Travellers who pass, look, ask or buy; applicants once there is a bed; workers at the workplaces that were built |
+| Tasks | Five goal chapters and a notice board written for the property |
+| Saving | Home, carried goods and expedition apart. Saves up to 0.4.0 keep money, goods and upgrades |
+
+### Tested
+
+| Check | Result |
+|---|---|
+| `test_home` land, build, people, save | 0 failures |
+| `test_expedition`, `test_shop` selling, cooking, save, `test_works` rules, hands, staff, save | 0 failures |
+| Windows `.exe` | In Wine 10 without graphics: world, sale, cooking, one sawmill raised, walk, save: `SMOKE TEST PASSED` |
+| Screenshots | Start, planning, building site, grown property, upper floor, on a software renderer |
+
+### Not tested
+
+- Frame rate on a real card, mouse feel of the planning view, sound by ear.
+- Balance: how long it takes from hut to house has not been played through.
+- `test_places` still walks the old village and was not adapted. `test_loop` and the village parts of `test_explore` were removed, `test_beings` part=town is out of date.
+
+### Known problems
+
+- Placed buildings stand on level ground only, and rooms cannot be added to a building one by one. The shop grows in three fixed sizes.
+- Workers' houses have beds, but no furniture you can arrange yourself.
+
+### Next
+
+1. Play the first hours for balance.
+2. Furniture and shelves placed freely inside the shop.
+
 ## Session 4, 2026-12-30: exploration, interface, sound and the whole loop (version 0.4.0, phases E and F)
 
 ### Where the game stands

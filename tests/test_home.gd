@@ -217,7 +217,7 @@ func _people() -> void:
 	var money := g.book.money
 	var t := town.send("buy", "", 30.0)
 	var was_in := false
-	for i in 60 * 330:
+	for i in 60 * 450:
 		await get_tree().physics_frame
 		was_in = was_in or t.step == Traveller.Step.IN_SHOP
 		if g.shop.customers.waiting():

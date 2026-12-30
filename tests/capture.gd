@@ -179,6 +179,30 @@ func _shoot(s: Dictionary, out: String) -> void:
 				v.grind(1.6)
 			for i in 60:
 				await get_tree().process_frame
+	if s.has("ghost"):   # ghost=sawmill@17,-1.5,-20 in the planning view
+		var v := world.gameplay.ui.station as BuildView
+		var n := String(s.ghost).get_slice("@", 1).split_floats(",")
+		world.gameplay.set_meta("fixed_ghost", true)
+		world.gameplay.book.money = 900
+		for id: StringName in [&"log", &"nails", &"plank", &"clay"]:
+			for i in 4:
+				world.gameplay.property.yard.add(ItemStack.make(id, 10, 0.5))
+		v.choose(String(s.ghost).get_slice("@", 0))
+		v.at = Vector2(n[0], n[1])
+		v.yaw = deg_to_rad(n[2])
+		v._update_ghost()
+		v.refresh()
+	if s.has("people"):   # people=x,z,yaw,aim+...: travellers standing in shop coordinates
+		var i := 0
+		for e in String(s.people).split("+"):
+			var n := e.split_floats(",")
+			var b := Villager.create(40 + i * 7, &"villager" if i % 2 == 0 else &"traveller")
+			world.add_child(b)
+			b.data = w
+			b.place(w.ground(world.gameplay.shop.to_global(Vector3(n[0], 0, n[1]))), deg_to_rad(n[2]))
+			i += 1
+		for k in 20:
+			await get_tree().process_frame
 	world.gameplay.ui.visible = s.has("hud") or s.has("ui") or s.has("trade") or s.has("wagon")
 	if s.has("cam"):   # Free camera in shop coordinates: cam=x,y,z,tx,ty,tz
 		var c: PackedFloat64Array = String(s.cam).split_floats(",")

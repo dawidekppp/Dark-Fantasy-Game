@@ -4,6 +4,18 @@ Godot 4.7 (Forward+), GDScript only, Windows PC. This document answers the 15 qu
 
 Sections marked **Built** describe code that exists. Sections marked **Planned** are decisions for later milestones, not claims about the current game.
 
+> **Since version 0.5.0 the game has no village and no connected open world.** Section 0 describes the property and wins over older sections where they differ.
+
+## 0. The property (Built, version 0.5.0)
+
+- **Two uses of one scene.** `World` runs either at home (`HomeGenerator`, a closed valley that is the same for a seed) or on an expedition (`ExpeditionRun`). The save has three parts: what you carry, home, and the running expedition. Home is not touched while you are away.
+- **Start.** A hut with a counter and two shelves, a campfire with a pot and a board, a well, a signpost, a notice board and 60 coins.
+- **Building.** `Property` holds the land, the building timber and every `Structure`. The catalogue is `data/home/buildings.json`. `BuildView` shows the land from above. A new thing needs an entry there and a model. The steps are: pay, mark out, hammer (or hire a builder), use.
+- **Shop tiers.** Hut, house, house with an upper floor. `ShopLayout` knows the solid parts, shelves and queue of each.
+- **What a building does.** `works` opens a workplace of `works.json`, `beds` lets people stay, `storage` widens the store, `charm` brings more travellers, `effect` names a rule such as cheaper supplies.
+- **People.** `Townsfolk` puts travellers on the road. They pass, look, ask for goods or come in. How many come depends on rank, charm, guests, prices and stock. Workers come only when there is a bed.
+- **Ground.** The grass around the hut wears down to earth and gravel as buildings are added (`trodden` in the terrain shader).
+
 ## 1. Identity
 
 A shopkeeper's game set in a world that does not care about shopkeepers. The shop gives every trip a purpose, and the land decides what the shop can become. The player is a hooded trader with a pack, not a chosen hero. Most large creatures should be watched, avoided or planned around rather than fought.
