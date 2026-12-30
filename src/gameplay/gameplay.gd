@@ -91,14 +91,14 @@ func _exit_tree() -> void:
 			n.free()
 
 
-## A new game starts with a little of everything, so the first evening already has something to do.
+## A new game starts with next to nothing: enough for one pot of stew and two rows on a shelf.
 func start_new() -> void:
-	for e: Array in [[&"rabbit_meat", 2], [&"greycap", 4], [&"carrot", 4], [&"wild_onion", 3], [&"sage", 2], [&"egg", 6], [&"flour", 4], [&"water", 3], [&"salt", 2], [&"grain", 4]]:
+	for e: Array in [[&"rabbit_meat", 2], [&"greycap", 3], [&"carrot", 4], [&"wild_onion", 2], [&"egg", 3], [&"water", 3], [&"salt", 1]]:
 		shop.pantry.add(ItemStack.make(e[0], e[1], 0.5))
-	for e: Array in [[&"firewood", 6], [&"candle", 6], [&"rope", 2], [&"bandage", 4], [&"lantern_oil", 3]]:
+	for e: Array in [[&"firewood", 4], [&"candle", 2], [&"bandage", 2], [&"lantern_oil", 1]]:
 		shop.storage.add(ItemStack.make(e[0], e[1], 0.45))
 	shop.fixtures[0].put(0, ItemStack.make(&"candle", 4, 0.45))
-	shop.fixtures[0].put(4, ItemStack.make(&"bread", 3, 0.5))
+	shop.fixtures[0].put(4, ItemStack.make(&"apple", 3, 0.5))
 	book.new_day(1, rng)
 	contracts.morning(1)
 

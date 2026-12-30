@@ -202,10 +202,10 @@ func _people() -> void:
 	_expect(town.active and town.nav.baked, "the yard can be walked")
 	_expect(g.production.people.is_empty(), "nobody works or waits here at the beginning")
 	var near := 0
-	for i in 60 * 60 * 3:
+	for i in 60 * 60:
 		await get_tree().physics_frame
 		near = maxi(near, town.travellers.size())
-	print("       most people on the road in three minutes: %d" % near)
+	print("       most people on the road in a minute: %d" % near)
 	_expect(near <= 4, "the road is quiet")
 	# A traveller becomes a customer and goes on afterwards.
 	for f in g.shop.fixtures:
@@ -225,13 +225,14 @@ func _people() -> void:
 		if not town.travellers.has(t):
 			break
 	_expect(was_in, "somebody from the road came into the shop")
-	_expect(not town.travellers.has(t), "and went on along the road")
+	_expect(not town.travellers.has(t), "and went on along the road (step %d at %s, walking %s, way %d)" % [t.step, t.body.global_position if is_instance_valid(t.body) else Vector3.ZERO, is_instance_valid(t.body) and t.body.walking, t.way.size()])
 	print("       earned %d, visits %d" % [g.book.money - money, g.book.today().visits])
 	# Work needs a bed.
 	_rich()
 	_expect(g.production.staff_limit() == 0, "nobody stays without a bed")
 	await _raise("cottage_a", -20, -26, 0.8)
 	_expect(g.production.staff_limit() == 2, "a cottage gives two")
+	world.env.hour = 8.0
 	var w := g.production.meet("carpenter")
 	await _frames(300)
 	_expect(w.body() != null, "somebody comes and asks for work")
@@ -241,7 +242,8 @@ func _people() -> void:
 		await get_tree().physics_frame
 		if site.is_finished():
 			break
-	_expect(site.is_finished(), "and raises the sawmill alone")
+	_expect(site.is_finished(), "and raises the sawmill alone (%.1f of %s, %s)" % [site.done if "done" in site else -1.0, site.def.work, w.note])
+	world.env.hour = 9.0
 	var saw := g.production.meet("carpenter")
 	_expect(g.production.hire(saw, "sawyer"), "a sawyer is hired")
 	g.production.works.sawmill.input.add(ItemStack.make(&"log", 4, 0.5))

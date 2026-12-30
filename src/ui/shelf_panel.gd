@@ -113,7 +113,7 @@ func _show_price() -> void:
 	l.custom_minimum_size.x = 380
 	_price_box.add_child(l)
 	var d := book.demand_of(s.id)
-	_price_box.add_child(UiKit.label("Demand: %s" % ("high today" if d > 1.12 else ("normal" if d > 0.88 else ("falling" if d > 0.7 else "the village has enough"))), 20, UiKit.DIM))
+	_price_box.add_child(UiKit.label("Demand: %s" % ("high today" if d > 1.12 else ("normal" if d > 0.88 else ("falling" if d > 0.7 else "people have enough"))), 20, UiKit.DIM))
 	_price_box.add_child(GamePanel.small_button("Take all back", func() -> void:
 		fixture.take_back(fixture.focus)
 		refresh()))

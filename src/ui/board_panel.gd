@@ -53,7 +53,7 @@ func _show_contracts() -> void:
 static func contract_row(page_box: Control, g: Gameplay, c: Dictionary, redo: Callable, offer := false, at_board := true) -> void:
 	var h := StaffList._row(page_box)
 	var ic := MarkIcon.new()
-	ic.what = {supply = "house", hunt = "swords", survey = "tower"}[c.kind]
+	ic.what = {supply = "house", hunt = "swords", fetch = "crystal"}[c.kind]
 	h.add_child(ic)
 	var v := VBoxContainer.new()
 	v.custom_minimum_size.x = 640
@@ -74,11 +74,12 @@ static func contract_row(page_box: Control, g: Gameplay, c: Dictionary, redo: Ca
 			g.contracts.claim(c)
 			redo.call(), 130))
 	else:
-		if c.has("place"):
-			var on: bool = g.chart.target.get("place", "") == c.place
-			h.add_child(GamePanel.small_button("On compass" if on else "Track", func() -> void:
-				g.chart.track_place(c.place)
-				redo.call(), 130))
+		if c.has("item") and at_board:
+			var give := GamePanel.small_button("Hand over", func() -> void:
+				g.contracts.deliver(c)
+				redo.call(), 130)
+			give.disabled = not g.contracts.can_deliver(c)
+			h.add_child(give)
 		if not c.done:
 			h.add_child(GamePanel.small_button("Give up", func() -> void:
 				g.contracts.drop(c)

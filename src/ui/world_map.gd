@@ -64,7 +64,7 @@ func setup(data: WorldData, image: Image, chart: Chart, poi: PoiStreamer) -> voi
 	row.add_theme_constant_override("separation", 6)
 	v.add_child(row)
 	row.add_child(GamePanel.small_button("To me", _canvas.center_on_player))
-	row.add_child(GamePanel.small_button("Village", func() -> void: _canvas.center_on(Vector2(data.settlement.x, data.settlement.z))))
+	row.add_child(GamePanel.small_button("Home", func() -> void: _canvas.center_on(Vector2(data.settlement.x, data.settlement.z))))
 	row.add_child(GamePanel.small_button("Legend", func() -> void: _legend.visible = not _legend.visible))
 	row.add_child(GamePanel.small_button("Close  M", func() -> void: closed.emit()))
 	_legend.visible = false
