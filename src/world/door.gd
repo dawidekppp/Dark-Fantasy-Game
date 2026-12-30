@@ -40,6 +40,7 @@ static func hang(socket: Node3D, id: StringName) -> Door:
 	cs.shape = shape
 	cs.position = Vector3(d._side * d.width * 0.5, box.get_center().y, 0)
 	d.add_child(cs)
+	d.collision_layer = 1 | Hotspot.LAYER
 	d.add_to_group("interactable")
 	d.add_to_group("doors")
 	d._sound.bus = "Ambience"

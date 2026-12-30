@@ -116,20 +116,35 @@ The current water already has waves that grow with storms, depth colouring, foam
 - `data/cooking/recipes.json` holds the dishes. `Recipes.find` picks the most demanding recipe that the contents satisfy, `Recipes.finish` turns ingredients, freshness, cuts, timing and care into a quality. Unknown mixes become pottage or something burnt.
 - `KitchenVessel` is the rule side (pot, pan, oven, bowl), `Kitchen` the visible side, `StationView` the hands-on view, `Chopping` the cutting board. A new station for alchemy or crafting can reuse all four with its own recipe file.
 
-## 11. Production and automation (Planned, milestone 5)
+## 10c. Alchemy (Built, version 0.3.0)
 
-A building is a set of recipe slots with input and output storage. Manual work and hired work use the same queue, so automation means assigning a person, not switching systems. Goods between buildings are carried by a transport worker who can be seen walking. If nobody carries, output piles up. Production continues while the player is away, computed from elapsed time.
+Cooking asks for a list of ingredients. Alchemy asks for a direction.
 
-## 12. Residents and workers (Daily routines built, hiring and rent planned)
+- Every reagent (`data/alchemy/reagents.json`, 44) is an arrow on three axes: life or venom, ember or frost, stone or dream. A potion (`potions.json`, 13) forms when the sum in the flask points its way, is strong enough, sits in the right base (water, clear spirit, tallow) and keeps the right heat long enough. Many mixtures lead to the same bottle, and unwanted pulls lower the quality.
+- By hand: grind in the mortar (an unground reagent gives away less than half), add, set the flame, watch colour and bubbles, bottle in time. `Alchemy` holds the rules, `Flask` the state, `LabBench` what is visible, `AlchemyView` the hands.
+- `AlchemyBook` holds what the player has found out. Potions are discovered by trying, or from formula pages found in chests.
+- `Tonics` applies what a potion does to the player, and venom.
 
-- **Near:** a walking character following a daily schedule.
-- **Far:** a record that is advanced once per in-game hour.
+## 11. Production and automation (Built, version 0.3.0)
 
-Both read the same schedule, so a resident is wherever they should be when the player arrives. Rent and prosperity are calculated daily from housing quality, services, supply and safety.
+- `data/production/works.json` describes ten workplaces: kitchen, field, hand mill, sawmill, tannery, weaver, workshop, smithy, alchemist's tower, greenhouse. All but the kitchen are leased; each has input and output storage, orders, upkeep, crew size and three levels. `crafts.json` holds what they make, `crops.json` what grows.
+- **One queue.** An order can be made by hand (`CraftView` with the rules in `HandWork`) or by a hired person from the same material, so automation means hiring somebody, not another system.
+- **Nothing teleports.** Hired carriers (`Haulage`) fetch material from the storeroom and bring finished goods back. Near the player they walk with the load and it changes hands only at the rack. Far away the same trip costs the time the walk would take. Without a carrier the output rack fills up and work stops, or the player carries.
+- `Production` owns the places and the staff, moves time forward in steps of five seconds and pays wages and upkeep each morning. `WorkDuties` is what each trade does, `WorkSites` the positions, hotspots, visible goods and plants.
+- **To add a product:** an entry in `crafts.json` and an item in `tools/data/make_items.py`. **To add a workplace:** an entry in `works.json` with its positions in building coordinates.
+
+## 12. Residents and workers (Routines and hiring built, rent planned)
+
+- **Near:** a walking character following a daily schedule. **Far:** a record. Both read the same schedule.
+- Every villager except the innkeeper and the guards can be asked to work with R. A `Worker` has skill per trade, diligence, a wage and working hours. Skill grows with practice, sets speed and quality, and raises the wage. How many people the shop can employ depends on its reputation: 2, 4, 7, 10, 15.
+- Trades (`trades.json`): cook, shopkeeper, carrier, gatherer, farmer, gardener, miller, sawyer, tanner, weaver, carpenter, smith, alchemist. A cook only makes mastered dishes, an alchemist only known potions.
+- Unpaid people leave on the second morning. A place without upkeep stays closed.
+
+Rent and prosperity, calculated daily from housing quality, services, supply and safety, are planned.
 
 ## 13. Saving (Built for the current systems)
 
-Goods, shop and kitchen are saved in the `gameplay` section. Saves without it (version 0.1.0) get the starting goods.
+Goods, shop and kitchen are saved in the `gameplay` section, with `production`, `alchemy` and `tonics` inside it. Older saves without these parts load and start with nothing leased or hired.
 
 A save holds the seed and the differences: player, time, weather, discoveries, explored map and removed objects. Generated data is never saved, so files stay in the kilobyte range. Files are written to a temporary name first, and the previous save is kept as a backup that loads automatically if the main file is damaged. There are five slots, an autosave every three minutes, and a save on exit.
 
@@ -163,8 +178,8 @@ Complexity is relative: S is small, XL is the largest.
 | 2 Exploration and loot | M | Loot, packs and handcart done. Caves open |
 | 3 Creatures | L | Animation and models |
 | 4 Shop and economy | L | First shop done. Several settlements with own markets open |
-| 5 Production | M | Interface clarity |
-| 6 Settlement | L | Building placement, schedules |
+| 5 Production | M | Ten workplaces, alchemy and workers done. Balance open |
+| 6 Settlement | L | Schedules done. Building placement, rent open |
 | 7 Large world content | XL | Colossal creatures, boats, ocean life |
 | 8 Polish and release | L | Performance range, balancing |
 
@@ -180,6 +195,8 @@ src/items    stacks and inventories
 src/gameplay interaction, gathering, loot, fishing, handcart, player goods
 src/shop     building, shelves, customers, the books
 src/cooking  recipes, vessels, kitchen, cutting board
+src/alchemy  potions, reagents, the flask, potion effects
+src/production workplaces, crafts, garden beds, workers, carriers
 src/player   controller, camera, procedural animation
 src/ui       theme, HUD, map, menus
 data/        .tres resources, edited without touching code
