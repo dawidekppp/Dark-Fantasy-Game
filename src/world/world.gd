@@ -306,6 +306,7 @@ func _on_died(reason: String) -> void:
 	var healer := gameplay.projects.has("infirmary")
 	player.seat = null
 	player.revive(100.0 if healer else 60.0)
+	gameplay.tonics.active.clear()   # Venom does not follow anybody home.
 	creatures.clear()
 	rig.snap()
 	var hour := env.hour + (3.0 if healer else 7.0)

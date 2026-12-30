@@ -28,7 +28,8 @@ def castle_keep(g, W=13.0, H=13.5, t=1.3):
     for a, b in ((p[0], p[1] - V((0, 1.0, 0))), (p[1] - V((1.0, 0, 0)), p[2] + V((1.0, 0, 0))), (p[2] - V((0, 1.0, 0)), p[3])):
         d = b - a; flat = V((d.x, d.y, 0)); n = max(3, round(d.z / .2)); yaw = math.atan2(flat.y, flat.x)
         for k in range(n): zt = a.z + d.z * (k + 1) / n; c = a + flat * (k + .5) / n; g.box((c.x, c.y, zt - .3), (flat.length / n + .03, 1.45, .6), 'ancientstone', rz(yaw), .5)
-        ramp(a - flat.normalized() * .35 - Z * .02, a + V((0, 0, .08)), 1.5); ramp(a + V((0, 0, .06)), b + Z * .02, 1.5)
+        up = d.z / n + .02; e = a + flat * (n - 1) / n; f = flat.normalized()     # the ramp touches the nose of every step
+        ramp(a - f * .95 - Z * .02, a + Z * up, 1.5); ramp(a + Z * up, V((e.x, e.y, b.z + .02)), 1.5); ramp(V((e.x, e.y, b.z + .02)), b + f * .3, 1.5)
     for q in (p[1], p[2]): g.box((q.x, q.y, q.z - .3), (2.0, 2.0, .6), 'ancientstone', None, .5)
     boards(g, (-i + 1.0, -i + .2, 7.56), (4.2, 1.9, .1), 9, 'planks', 'x', .02, .01); [beam(g, (-h + .3, y, 7.38), (-i + 3.2, y, 7.38), .22, 'planks_dark') for y in (-i - .5, -i + .9)]
     for y in (-2.2, 2.2): g.box((h - t * .5, y, 5.6), (t + .3, .7, 1.8), 'ancient_dark', None, .5)
@@ -100,12 +101,16 @@ def lighthouse(g, R=3.2, H=13.0):
         if k % 3 == 0: q = pt(k + .5, .72); g.box((q.x, q.y, q.z + .55), (.08, .08, 1.1), 'iron')
         if k % 6 == 0 and k > 3: q = pt(k + .5, .3); beam(g, (math.cos(a) * (R - .3), math.sin(a) * (R - .3), q.z - 1.2), (q.x, q.y, q.z - .15), .22, 'planks_dark')
     g.tube([pt(k, .72) + Z * 1.1 for k in range(0, m + 1, 2)], [.035] * (m // 2 + 1), 'iron', 6)
-    for k in range(0, m, 2): ramp(pt(k) + Z * (.04 if k else -.12), pt(min(k + 2, m)) + Z * .04, 1.6)
-    s = pt(0); tn = V((-math.sin(a0), math.cos(a0), 0)); ramp(s - tn * 1.0 - Z * .28, s + Z * .04, 1.8)
+    up = H / m; nose = lambda k: pt(k) + Z * (up + (.02 if k < m - 1 else 0))
+    for k in range(m - 1): ramp(nose(k), nose(k + 1), 1.5)
+    ramp(nose(m - 1), pt(m), 1.5)
+    s = pt(0); tn = V((-math.sin(a0), math.cos(a0), 0)); ramp(s - tn * 1.7 - Z * .3, s + Z * (up + .02), 1.8)
     G = R + 1.6
-    for i in range(20): a = 2 * pi * i / 20; g.box((math.cos(a) * G / 2, math.sin(a) * G / 2, H - .08), (G, 2 * pi * G / 20 * .52, .16), 'planks', rz(a), .5)
-    lathe(g, (0, 0, H - .22), [(0, 0), (G - .1, .001), (G, .05), (G, .22), (0, .2201)], 'ancientstone', 24, 8)
-    aa = a0 + turn; free = lambda a: abs((a - aa + .25 + pi) % (2 * pi) - pi) > .42
+    aa = a0 + turn; free = lambda a: (aa - a) % (2 * pi) > 1.72     # the floor is open where the stair comes up
+    for i in range(48):
+        a = 2 * pi * (i + .5) / 48; r0, r1 = .9, (G if free(a) else R - .25); mid = (r0 + r1) / 2
+        g.box((math.cos(a) * mid, math.sin(a) * mid, H - .11), (r1 - r0, 2 * pi * r1 / 48 + .02, .22), 'planks' if i % 2 else 'planks_dark', rz(a), .5)
+    lathe(g, (0, 0, H - .23), [(0, 0), (1.5, .001), (1.5, .23), (0, .2301)], 'ancientstone', 24, 8)
     P = [i * 2 * pi / 28 for i in range(29)]; [g.box((math.cos(a) * (G - .12), math.sin(a) * (G - .12), H + .55), (.07, .07, 1.1), 'iron') for a in P if free(a)]
     for a, b in zip(P, P[1:]): free(a) and free(b) and [g.tube([V((math.cos(x) * (G - .12), math.sin(x) * (G - .12), H + z)) for x in (a, b)], [.03] * 2, 'iron', 5) for z in (.55, 1.08)]
     for i in range(8): a = i * pi / 4 + .2; beam(g, (math.cos(a) * 1.5, math.sin(a) * 1.5, H), (math.cos(a) * 1.5, math.sin(a) * 1.5, H + 2.3), .14, 'iron'); g.box((math.cos(a + pi / 8) * 1.38, math.sin(a + pi / 8) * 1.38, H + 1.5), (.02, 1.02, 1.5), 'shop_glass', rz(a + pi / 8)); g.box((math.cos(a + pi / 8) * 1.4, math.sin(a + pi / 8) * 1.4, H + .4), (.12, 1.1, .75), 'ancientstone', rz(a + pi / 8), .5)

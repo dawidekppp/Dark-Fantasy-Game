@@ -272,6 +272,14 @@ func _places() -> void:
 	await _frames(90)
 	_expect(world.player.global_position.y > world.data.height_at(p.x, p.z) + 9.0, "the gallery carries the player")
 	_expect(g.chart.viewed.has(p.id) and g.chart.heard.size() > known, "the view from the lighthouse marks %d places" % (g.chart.heard.size() - known))
+	# On foot up the outer stair of the lighthouse and the stair inside the castle's keep (points in Blender coordinates).
+	var spiral := []
+	for k in range(0, 63, 3):
+		var a := -PI * 0.5 + TAU * 1.22 * k / 62.0
+		spiral.append(Vector3(cos(a) * 3.82, sin(a) * 3.82, 13.0 * k / 62.0))
+	await _stair(p, "lighthouse", Vector3(-1.5, -3.9, 0.3), spiral, 12.0)
+	await _stair(_poi("castle"), "castle_keep", Vector3(5.1, -4.6, 0.4), [Vector3(5.1, 5.0, 3.0), Vector3(-5.0, 5.1, 5.6), Vector3(-5.1, -4.4, 7.6)], 6.6)
+	_expect(g.chart.viewed.has(_poi("castle").id), "the wall walk of the castle gives a wide view")
 	for type: String in ["castle", "mine", "lab_ruin", "great_tree", "nest", "crystals", "lost_village", "aqueduct", "landing"]:
 		p = _poi(type)
 		var c := Vector2(p.x, p.z)
@@ -279,3 +287,20 @@ func _places() -> void:
 		await _go(Vector3(start.x, world.data.height_at(start.x, start.y) + 0.3, start.y))
 		var best := await _walk(Vector3(p.x, 0, p.z), 12.0)
 		_expect(world.places.found.has(p.id), "%s found on foot, came within %.1f m" % [p.name, best])
+
+
+func _stair(p: Dictionary, model: String, foot: Vector3, way: Array, rise: float) -> void:
+	await _go(Vector3(p.x, world.data.height_at(p.x, p.z) + 0.5, p.z + 20.0))
+	await _frames(20)
+	var t: Transform3D = (world.places._live[p.id].find_child(model + "*", true, false) as Node3D).global_transform
+	var at := func(b: Vector3) -> Vector3: return t * Vector3(b.x, b.z, -b.y)
+	await _go(at.call(foot))
+	await _frames(20)
+	var y := world.player.global_position.y
+	for b: Vector3 in way:
+		await _walk(at.call(b), 4.0)
+	var got := world.player.global_position.y - y
+	if got < rise:
+		await _blockers()
+	_expect(got >= rise, "%s: walked %.1f m up the stair" % [model, got])
+	await _frames(60)

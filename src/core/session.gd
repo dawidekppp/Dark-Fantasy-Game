@@ -79,6 +79,18 @@ func _smoke_test() -> void:
 	var dish: Dictionary = g.shop.kitchen.serve("pot")
 	var trade: bool = g.book.today().sold > 0 and dish.stack != null and dish.stack.id == &"meat_stew" and Items.icon(&"bread") != null
 	note.call("shop sold %d pieces for %d coins, cooked %s" % [g.book.today().sold, g.book.today().income, dish.stack.title() if dish.stack else "nothing"])
+	g.projects.finish("market")
+	g.ui.open_chronicle("Places")
+	await get_tree().process_frame
+	g.ui.open_board("Village")
+	await get_tree().process_frame
+	g.ui.close()
+	world.toggle_map()
+	await get_tree().process_frame
+	world.toggle_map()
+	var boat := g.boats.fetch(g.boats.ids()[0])
+	var wider := g.contracts.offers.size() > 0 and g.outposts.all.size() > 1 and boat.find_children("*", "MeshInstance3D", true, false).size() > 1 and g.projects.has("market")
+	note.call("%d boats, %d places to trade, %d contracts on the board" % [g.boats.ids().size(), g.outposts.all.size(), g.contracts.offers.size()])
 	Input.action_press("move_forward")
 	var from := world.player.global_position
 	var t := Time.get_ticks_msec()
@@ -96,6 +108,6 @@ func _smoke_test() -> void:
 	var readable := int(SaveManager.read(SLOT).get("seed", -1)) == 1
 	note.call("save readable: %s" % readable)
 	SaveManager.erase(SLOT)
-	var passed := readable and trade and walked > 4.0
+	var passed := readable and trade and wider and walked > 4.0
 	note.call("SMOKE TEST PASSED" if passed else "SMOKE TEST FAILED")
 	get_tree().quit(0 if passed else 1)

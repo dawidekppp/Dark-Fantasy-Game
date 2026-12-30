@@ -10,7 +10,7 @@ const ALL := {
 	market = {title = "Covered market", coins = 420, goods = {plank = 12, nails = 6, linen = 4}, rank = 1, days = 2,
 		text = "A roofed market in the north of the village. A quarter more customers come by, and rain no longer keeps them away."},
 	watch = {title = "Road watch", coins = 380, goods = {plank = 8, iron_ingot = 3, leather = 2}, rank = 1, days = 2,
-		text = "A lookout and riders on the roads. Predators keep a wide distance from the village."},
+		text = "A guard post by the eastern palisade, and riders on the roads. Predators keep a wide distance from the village."},
 	infirmary = {title = "Infirmary", coins = 460, goods = {linen = 5, salve = 3, bandage = 6, plank = 6}, rank = 1, days = 2,
 		text = "Beds and a healer. The tent heals wounds at once, and after a defeat you wake sooner and stronger."},
 	depot = {title = "Carrier's depot", coins = 340, goods = {plank = 10, nails = 4, rope = 4}, rank = 1, days = 1,

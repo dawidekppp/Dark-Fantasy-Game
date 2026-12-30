@@ -8,9 +8,9 @@ signal reached(id: String)
 ## id, text, hint, amount, coins
 const CHAPTERS := [
 	["Opening the shop", [
-		["gather", "Gather 5 wild plants or mushrooms", "Morels and herbs grow under the trees outside the fence. E picks them.", 5, 15],
+		["gather", "Gather 5 wild plants or mushrooms", "Morels and herbs grow under the trees outside the fence. Look at one and press the use key.", 5, 15],
 		["cook", "Cook a dish", "The stove, board and oven stand in the kitchen behind the shop.", 1, 20],
-		["stock", "Put 3 different goods on the shelves", "Look at a shelf and press E.", 3, 15],
+		["stock", "Put 3 different goods on the shelves", "Look at a shelf and use it.", 3, 15],
 		["sell", "Sell 5 pieces", "Turn the sign at the door and serve people at the counter.", 5, 25],
 		["order", "Fulfil an order from the board", "Notes hang on the board beside the counter.", 1, 25],
 	]],
@@ -26,7 +26,7 @@ const CHAPTERS := [
 		["brew", "Brew a potion", "The alchemy bench stands in the apothecary.", 1, 50],
 		["contracts", "Complete 3 contracts", "The big board on the square, east of your door.", 3, 80],
 		["upgrades", "Buy 3 improvements", "In the ledger on the counter.", 3, 60],
-		["hire", "Hire somebody", "Speak to people in the village and offer work with R.", 1, 60],
+		["hire", "Hire somebody", "Speak to people in the village and offer them work.", 1, 60],
 	]],
 	["Keeper of Hollowmere", [
 		["masterwork", "Cook something superb", "Fresh goods, careful cuts, the right heat.", 1, 120],
