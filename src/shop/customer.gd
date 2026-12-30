@@ -15,7 +15,8 @@ var bill := 0
 var mood := 0.55
 var waited := 0.0
 var place := -1                    ## Position in the queue.
-var body: Node3D
+var body: Villager
+var _after := Callable()
 var remarks := PackedStringArray()
 
 var _path: Array[Vector3] = []
@@ -29,22 +30,19 @@ var _say_time := 0.0
 var _parcel: Node3D
 
 
-func setup(f: CustomerFlow, kind: String, rng: RandomNumberGenerator, at: Vector3) -> void:
+func setup(f: CustomerFlow, kind: String, rng: RandomNumberGenerator, who: Villager, after: Callable) -> void:
 	flow = f
 	type = kind
 	var t: Dictionary = CustomerTypes.all()[kind]
-	title = CustomerTypes.random_name(rng)
 	purse = rng.randi_range(int(t.purse[0]), int(t.purse[1]))
 	patience = t.patience * (1.25 if f.shop.game.book.has(&"fittings") else 1.0)
-	body = CustomerFlow.make_body(rng.randi(), StringName(t.role))
-	add_child(body)
-	if "ground" in body:
-		body.ground = f.ground_height
+	body = who
+	title = who.person_name
+	_after = after
+	body.ground = f.ground_height
+	body.nav_map = RID()
 	body.busy = true
-	var start := f.shop.to_global(at)
-	start.y = f.ground_height(start)
-	body.global_position = start
-	body.reset_physics_interpolation()
+	body.speed_scale = 1.0
 	body.arrived.connect(_next_point)
 	_say.font = UiKit.body_font()
 	_say.font_size = 44
@@ -57,7 +55,21 @@ func setup(f: CustomerFlow, kind: String, rng: RandomNumberGenerator, at: Vector
 	_say.position.y = 2.02
 	_say.visibility_range_end = 11.0
 	body.add_child(_say)
-	_go([Vector3(0, 0, 8.2)] as Array[Vector3], ShopLayout.DOOR + Vector3(0, 0, -1.0))
+	_go([Vector3(0, 0, 6.2)] as Array[Vector3], ShopLayout.DOOR + Vector3(0, 0, -1.0))
+
+
+## The visit is over. The person goes on living as a traveller, or is gone when nobody is near.
+func let_go(alive: bool) -> void:
+	if is_instance_valid(body):
+		body.arrived.disconnect(_next_point)
+		body.busy = false
+		body.ground = Callable()
+		_say.queue_free()
+		if alive:
+			_after.call()
+		else:
+			body.queue_free()
+	queue_free()
 
 
 func at() -> Vector3:
@@ -97,7 +109,7 @@ func _arrived() -> void:
 			_plan = flow.plan_for(type, purse)
 			if _plan.is_empty():
 				# Look around at one shelf before giving up.
-				var f := flow.shop.fixtures[flow.rng.randi() % 3]
+				var f := flow.shop.fixtures[flow.rng.randi() % 2]
 				_plan = [[f, 4]]
 				remarks.append("Nothing here for me.")
 			_look_next()
@@ -107,7 +119,7 @@ func _arrived() -> void:
 			body.face(_plan[0][0].spot(_plan[0][1]))
 			body.play_gesture(&"think")
 		State.QUEUE:
-			body.face(flow.shop.to_global(Vector3(2.9, 0, -0.5)))
+			body.face(flow.shop.to_global(Vector3(flow.shop.layout.queue[0].x, 0, -0.5)))
 		State.LEAVING:
 			state = State.GONE
 
@@ -171,7 +183,7 @@ func _carry(id: StringName) -> void:
 func queue_to(i: int) -> void:
 	if place != i:
 		place = i
-		_go([] as Array[Vector3], ShopLayout.QUEUE[mini(i, ShopLayout.QUEUE.size() - 1)])
+		_go([] as Array[Vector3], flow.shop.layout.queue[mini(i, flow.shop.layout.queue.size() - 1)])
 
 
 ## Takes the money. `served` = the player stood at the counter.
@@ -193,7 +205,7 @@ func pay(served: bool) -> void:
 	book.record_visit(mood, true)
 	var what := ", ".join(basket.map(func(s: ItemStack) -> String: return "%d x %s" % [s.count, s.title().to_lower()]))
 	book.note("%s (%s) bought %s for %d." % [title, CustomerTypes.all()[type].title.to_lower(), what, bill])
-	flow.shop.game.sound(&"coins", flow.shop.to_global(Vector3(3.2, 1.3, 0.3)))
+	flow.shop.game.sound(&"coins", flow.shop.to_global(Vector3(flow.shop.layout.queue[0].x, 1.3, 0.3)))
 	flow.shop.game.ui.sale(bill + tip)
 	say("A fine shop!" if mood > 0.78 else ("Thank you." if mood > 0.45 else "Hm."))
 	body.play_gesture(&"nod")
@@ -214,7 +226,6 @@ func _leave(bought: bool) -> void:
 	state = State.LEAVING
 	_path = flow.shop.layout.path(at(), ShopLayout.DOOR + Vector3(0, 0, 1.4))
 	_path.append(Vector3(0, 0, 8.2))
-	_path.append(Vector3(flow.rng.randf_range(-15, 15), 0, 17.0))
 	_next_point()
 
 

@@ -19,6 +19,7 @@ var best: Dictionary[StringName, float] = {}
 var shop := Shop.new()
 var forage := Forage.new()
 var loot := Loot.new()
+var lumber := Lumber.new()
 var fishing := Fishing.new()
 var alchemy := AlchemyBook.new()
 var production := Production.new()
@@ -56,19 +57,20 @@ func setup(w: World) -> void:
 		if r.known:
 			known[r.id] = true
 	var home: Array[Node] = [shop, property, production, sites]
-	var both: Array[Node] = [forage, loot, fishing, tonics, chart, boats, outposts, contracts, goals, interactor, ui]
+	var both: Array[Node] = [forage, loot, lumber, fishing, tonics, chart, boats, outposts, contracts, goals, interactor, ui]
 	for n in (home + both) if w.at_home else both:
 		add_child(n)
 	ui.setup(self)
 	alchemy.setup(self)
 	if w.at_home:
 		shop.setup(self)
-		property.setup(self)
 		production.setup(self)
 		sites.setup(self)
+		property.setup(self)
 	tonics.setup(self)
 	forage.setup(self)
 	loot.setup(self)
+	lumber.setup(self)
 	fishing.setup(self)
 	chart.setup(self)
 	boats.setup(self)
@@ -302,6 +304,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		ui.open_pack()
 	elif event.is_action_pressed("recipes"):
 		ui.open_recipes()
+	elif event.is_action_pressed("build"):
+		if not world.at_home:
+			world.hud.toast("You can only build on your own land.")
+		elif world.player.global_position.distance_to(world.data.settlement) > 95.0:
+			world.hud.toast("Go back to your yard to plan buildings.")
+		else:
+			ui.open_build()
 	elif event.is_action_pressed("journal"):
 		ui.open_chronicle()
 	else:
@@ -455,8 +464,8 @@ func home_to_dict() -> Dictionary:
 
 
 func home_from_dict(d: Dictionary) -> void:
-	property.from_dict(d.get("property", {}))   # First, because it decides which workplaces exist.
 	production.from_dict(d.get("production", {}))
+	property.from_dict(d.get("property", {}))   # Before the shop: the buildings decide how much fits into the store.
 	shop.from_dict(d.get("shop", {}))
 	_apply_upgrades()
 	if contracts.offers.is_empty() and contracts.taken.is_empty():

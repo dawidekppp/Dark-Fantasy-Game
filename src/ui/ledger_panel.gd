@@ -157,6 +157,8 @@ func _show_improvements() -> void:
 			var why := "%d coins" % u.cost
 			if book.rank() < u.rank:
 				why = "Needs %s" % ShopBook.RANKS[u.rank].to_lower()
+			elif book.tier < int(u.get("tier", 0)):
+				why = "Needs a larger shop"
 			elif u.has("needs") and not book.has(StringName(u.needs)):
 				why = "Needs %s" % ShopBook.UPGRADES[u.needs].title.to_lower()
 			var b := GamePanel.small_button(why, func() -> void:

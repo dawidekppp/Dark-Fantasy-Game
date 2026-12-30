@@ -12,6 +12,7 @@ var people: Array[Customer] = []
 var queue: Array[Customer] = []
 var _next := 6.0
 var _away := 0.0
+var _near := false
 
 
 func setup(s: Shop) -> void:
@@ -19,13 +20,9 @@ func setup(s: Shop) -> void:
 	rng.randomize()
 
 
-static func make_body(look_seed: int, role: StringName) -> Villager:
-	return Villager.create(look_seed, role)
-
-
 func ground_height(p: Vector3) -> float:
 	var l := shop.to_local(p)
-	var f := ShopLayout.floor_at(l)
+	var f := shop.layout.floor_at(l)
 	return shop.global_position.y + f if f > 0.0 else shop.game.world.data.height_at(p.x, p.z)
 
 
@@ -35,7 +32,7 @@ func is_trading() -> bool:
 
 
 ## Guest rooms bring in people who would otherwise only come to a better known shop.
-func _fame() -> int:
+func fame() -> int:
 	return mini(shop.game.book.rank() + (1 if shop.game.property.has("guests") else 0), ShopBook.RANKS.size() - 1)
 
 
@@ -43,19 +40,27 @@ func closing_hour() -> float:
 	return 22.0 if shop.game.property.has("lamps") else OPEN_TO
 
 
-## Real seconds between two customers.
+## Real seconds between two customers. A lonely hut sees a handful of people a day; name, goods, a pretty place and
+## what was built for travellers bring more.
 func interval() -> float:
-	var kinds := shop.stock_kinds()
-	var t := 34.0 / (1.0 + shop.game.book.rank() * 0.35)
-	t *= lerpf(1.7, 0.8, clampf(kinds / 12.0, 0.0, 1.0))
-	if shop.game.property.has("market"):
+	var game := shop.game
+	var t := 92.0 / (1.0 + game.book.rank() * 0.65)
+	t *= lerpf(1.5, 0.75, clampf(shop.stock_kinds() / 12.0, 0.0, 1.0))
+	t *= lerpf(1.1, 0.65, game.property.charm())
+	if game.property.has("market"):
 		t *= 0.8
-	elif shop.game.world.env.state.rain > 0.3:
-		t *= 1.5
+	elif game.world.env.state.rain > 0.3:
+		t *= 1.4
 	return t
 
 
+## Somebody can come in now.
+func has_room() -> bool:
+	return is_trading() and _near and people.size() < [4, 6, 7][shop.layout.tier] + (1 if shop.game.book.has(&"fittings") else 0)
+
+
 func advance(delta: float, dh: float, near: bool) -> void:
+	_near = near
 	for c: Customer in people.duplicate():
 		if c.state == Customer.State.GONE or not near:
 			if not near and not c.basket.is_empty():
@@ -64,7 +69,7 @@ func advance(delta: float, dh: float, near: bool) -> void:
 				c._leave(false)
 			leave_queue(c)
 			people.erase(c)
-			c.queue_free()
+			c.let_go(near)
 	if not is_trading():
 		_next = minf(_next, 8.0)
 		_away = 0.0
@@ -79,16 +84,37 @@ func advance(delta: float, dh: float, near: bool) -> void:
 	_next -= delta
 	if _next <= 0.0:
 		_next = interval() * rng.randf_range(0.6, 1.4)
-		if people.size() < (6 if shop.game.book.has(&"fittings") else 4):
-			send()
+		if has_room():
+			shop.game.world.townsfolk.send("buy", CustomerTypes.pick(rng, fame()))
 
 
-func send(kind := "") -> Customer:
+## A traveller has reached the path to the door. `after` runs when they are outside again.
+func receive(body: Villager, kind: String, after: Callable) -> Customer:
 	var c := Customer.new()
 	add_child(c)
-	c.setup(self, kind if kind != "" else CustomerTypes.pick(rng, _fame()), rng, Vector3(rng.randf_range(-14, 14), 0, 16.5))
+	c.setup(self, kind, rng, body, after)
 	people.append(c)
 	return c
+
+
+## For tests and pictures: somebody who stands at the end of the path already.
+func send(kind := "") -> Customer:
+	var type := kind if kind != "" else CustomerTypes.pick(rng, fame())
+	var body := Villager.create(rng.randi(), StringName(CustomerTypes.all()[type].role))
+	add_child(body)
+	var p := shop.to_global(Vector3(0, 0, 9.5))
+	p.y = ground_height(p)
+	body.global_position = p
+	return receive(body, type, body.queue_free)
+
+
+## The shop is rebuilt: goods go back, people go on their way.
+func clear() -> void:
+	for c: Customer in people:
+		return_goods(c.basket)
+		c.let_go(false)
+	people.clear()
+	queue.clear()
 
 
 ## Shelves worth visiting, best first: at most three places.
@@ -129,7 +155,7 @@ func judge(type: String, s: ItemStack, coins: int, r: RandomNumberGenerator) -> 
 
 
 func quick_visit() -> void:
-	var type := CustomerTypes.pick(rng, _fame())
+	var type := CustomerTypes.pick(rng, fame())
 	var t: Dictionary = CustomerTypes.all()[type]
 	var coins := rng.randi_range(int(t.purse[0]), int(t.purse[1]))
 	var bought := false

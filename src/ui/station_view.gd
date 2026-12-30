@@ -4,10 +4,11 @@ extends Control
 ##   board: put food down, cut along the marks       bowl: add, then stir in circles
 ##   pot: add, stir, feed the fire, take off in time  pan: add, turn once            oven: bake, take out in time
 
-const EYES := {   ## [camera, target] in shop coordinates
+const EYES := {   ## [camera, target] in kitchen coordinates
 	board = [Vector3(-2.45, 1.93, -2.62), Vector3(-2.45, 1.25, -3.3)], bowl = [Vector3(-1.35, 1.95, -2.6), Vector3(-1.35, 1.27, -3.32)], pot = [Vector3(-3.42, 2.02, -3.12), Vector3(-4.5, 1.16, -3.16)],
 	pan = [Vector3(-3.35, 1.62, -3.25), Vector3(-4.2, 0.82, -3.46)], oven = [Vector3(-3.0, 1.55, -4.05), Vector3(-4.3, 1.14, -4.2)],
 }
+const CAMP_POT := [Vector3(-2.75, 2.15, -2.6), Vector3(-3.95, 0.95, -3.1)]
 const TITLES := {board = "Cutting board", bowl = "Mixing bowl", pot = "Cooking pot", pan = "Frying pan", oven = "Bread oven"}
 const HELP := {
 	board = "Click food to lay it down. Move the blade over a mark and click to cut.",
@@ -65,12 +66,12 @@ func _place_camera() -> void:
 	_cam.fov = 52.0
 	_cam.near = 0.05
 	_cam.far = 9000.0
-	game.shop.add_child(_cam)
+	kitchen.add_child(_cam)
 	_cam.global_transform = from.global_transform
 	_cam.make_current()
 	game.world.player.visible = false
 	game.world.hud.visible = false
-	var e: Array = EYES[kind]
+	var e: Array = CAMP_POT if kind == "pot" and kitchen.stage == "camp" else EYES[kind]
 	var goal := Transform3D(Basis.IDENTITY, e[0]).looking_at(e[1], Vector3.UP)
 	var t := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	t.tween_property(_cam, "transform", goal, 0.55)
@@ -303,8 +304,8 @@ func _chopped(s: ItemStack) -> void:
 ## Point on the horizontal plane at height y (shop coordinates) under the mouse.
 func _mouse_at(y: float) -> Vector3:
 	var m := get_viewport().get_mouse_position()
-	var from := game.shop.to_local(_cam.project_ray_origin(m))
-	var dir := game.shop.global_basis.inverse() * _cam.project_ray_normal(m)
+	var from := kitchen.to_local(_cam.project_ray_origin(m))
+	var dir := kitchen.global_basis.inverse() * _cam.project_ray_normal(m)
 	return from + dir * ((y - from.y) / minf(dir.y, -0.01))
 
 
@@ -318,7 +319,7 @@ func _gui_input(e: InputEvent) -> void:
 
 
 func _angle() -> float:
-	var at := game.shop.to_local(kitchen.stations[kind].global_position)
+	var at := kitchen.to_local(kitchen.stations[kind].global_position)
 	var p := _mouse_at(at.y + (0.25 if kind == "pot" else 0.1)) - at
 	return atan2(p.z, p.x)
 

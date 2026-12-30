@@ -24,8 +24,8 @@ func generate(world_seed: int, report := Callable()) -> WorldData:
 	_seed = world_seed
 	var w := WorldData.new()
 	w.world_seed = world_seed
-	w.settlement_flat = 44.0
-	w.settlement_blend = 46.0
+	w.settlement_flat = 62.0
+	w.settlement_blend = 40.0
 	w.setup_noise()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([world_seed, "home"])

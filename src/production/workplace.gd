@@ -27,7 +27,7 @@ static func create(g: Gameplay, key: String) -> Workplace:
 	w.game = g
 	w.id = key
 	w.def = WorksData.works()[key]
-	w.owned = int(w.def.lease) == 0
+	w.owned = key == "kitchen"
 	if key == "kitchen":
 		w.input = g.shop.pantry
 		w.output = g.shop.storage
@@ -192,7 +192,7 @@ func tick_order(craft: StringName, pieces: int) -> void:
 ## The first order that can start now. Leaves the reason in `note` when there is none.
 func next_order(output_room := true) -> CraftDef:
 	if not owned:
-		note = "Not yours yet"
+		note = "Not built yet"
 		return null
 	if not paid:
 		note = "Closed, the upkeep was not paid"
@@ -222,23 +222,10 @@ func next_order(output_room := true) -> CraftDef:
 	return null
 
 
-# ---------------------------------------------------------------- lease and improvements
-
-func can_lease() -> bool:
-	return not owned and game.book.money >= int(def.lease) and game.book.rank() >= int(def.rank)
-
-
-func lease() -> bool:
-	if not can_lease():
-		return false
-	game.book.spend(int(def.lease))
-	owned = true
-	game.book.note("You took over the %s." % String(def.title).to_lower())
-	return true
-
+# ---------------------------------------------------------------- improvements
 
 func upgrade_cost() -> int:
-	return int(maxf(float(def.lease), 160.0) * (0.8 if level == 1 else 1.7))
+	return int((160.0 + 90.0 * int(def.rank)) * (0.8 if level == 1 else 1.7))
 
 
 ## Materials for the next level: {item: n}. They come from the storeroom or the pack.
@@ -272,7 +259,7 @@ func upgrade() -> bool:
 
 
 func to_dict() -> Dictionary:
-	var d := {owned = owned, level = level, paid = paid, fuel = fuel, made = made, queue = queue.map(func(o: Dictionary) -> Dictionary: return {id = String(o.id), left = o.left, made = o.made})}
+	var d := {level = level, paid = paid, fuel = fuel, made = made, queue = queue.map(func(o: Dictionary) -> Dictionary: return {id = String(o.id), left = o.left, made = o.made})}
 	if id != "kitchen":
 		d.input = input.to_dict()
 		d.output = output.to_dict()
@@ -282,7 +269,6 @@ func to_dict() -> Dictionary:
 
 
 func from_dict(d: Dictionary) -> void:
-	owned = d.get("owned", owned)
 	set_level(int(d.get("level", 1)))
 	paid = d.get("paid", true)
 	fuel = d.get("fuel", 0.0)

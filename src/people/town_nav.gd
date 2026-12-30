@@ -1,6 +1,6 @@
 class_name TownNav
 extends RefCounted
-## Walkable area of the settlement, baked at runtime from the ground and the collision shapes of the buildings.
+## Walkable area of the property, baked at runtime from the ground and the collision shapes of the buildings.
 ## Doors (group "interactable") are left out, so people path through them and open them on the way.
 
 signal ready_to_walk
@@ -14,7 +14,7 @@ var _region := RID()
 var _mesh := NavigationMesh.new()
 
 
-func bake(data: WorldData, root: Node3D, more: Array[Node3D] = []) -> void:
+func _open_map() -> void:
 	map = NavigationServer3D.map_create()
 	NavigationServer3D.map_set_cell_size(map, CELL)
 	NavigationServer3D.map_set_cell_height(map, CELL)
@@ -22,6 +22,13 @@ func bake(data: WorldData, root: Node3D, more: Array[Node3D] = []) -> void:
 	NavigationServer3D.map_set_active(map, true)
 	_region = NavigationServer3D.region_create()
 	NavigationServer3D.region_set_map(_region, map)
+
+
+func bake(data: WorldData, root: Node3D, more: Array[Node3D] = []) -> void:
+	if map.is_valid():   # Something was built: the same map with a new mesh.
+		_mesh = NavigationMesh.new()
+	else:
+		_open_map()
 	_mesh.cell_size = CELL
 	_mesh.cell_height = CELL
 	_mesh.agent_radius = 0.3

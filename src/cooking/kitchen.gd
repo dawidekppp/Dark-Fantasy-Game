@@ -1,13 +1,19 @@
 class_name Kitchen
 extends Node3D
-## The kitchen corner: hearth with pot, pan and bread oven, cutting board, mixing bowl, water barrel.
+## The kitchen: hearth with pot, pan and bread oven, cutting board, mixing bowl, water barrel. It begins as a campfire
+## with a pot and a board beside the hut, moves into a cookhouse when the player builds one, or into the back room of a
+## larger shop. All positions are in kitchen space; the node itself is moved to the right place.
 ## Owns the vessels and their look. StationView handles the player's hands while cooking.
 
 const HEARTH := Vector3(-4.59, 0.35, -3.5)
 const TABLE := Vector3(-1.9, 1.255, -3.4)   ## Top of the preparation table.
 const FUEL := {firewood = 0.4, branch = 0.14, coal = 0.55, driftwood = 0.25}
 
+const FIRE := Vector3(-3.9, 0.35, -3.1)     ## The campfire beside the first table.
+const CAMP := Vector2(-6.4, 2.6)            ## Where that table stands, in shop coordinates.
+
 var shop: Shop
+var stage := "camp"                         ## camp, shop or cookhouse
 var game: Gameplay
 var fire := 0.45
 var vessels := {pot = KitchenVessel.new(&"pot"), pan = KitchenVessel.new(&"pan"), oven = KitchenVessel.new(&"oven"), bowl = KitchenVessel.new(&"bowl")}
@@ -30,14 +36,109 @@ var _spin := 0.0
 func setup(s: Shop) -> void:
 	shop = s
 	game = s.game
-	_model("hearth", HEARTH, PI / 2)
-	_model("prep_table", Vector3(-1.9, 0.35, -3.4), 0.0)
+	for k: String in ["pot", "pan", "oven"]:
+		vessels[k].ready_to_serve.connect(_tell.bind(k, true))
+		vessels[k].burned.connect(_tell.bind(k, false))
+
+
+func at_shop() -> bool:
+	return shop.layout.tier > 0 and game.property.find("cookhouse") == null
+
+
+func has_station(k: String) -> bool:
+	return stations.has(k)
+
+
+## Sets up the kitchen where it belongs now. What is cooking goes on cooking.
+func rebuild() -> void:
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	stations.clear()
+	_food.clear()
+	_steam.clear()
+	_look_key.clear()
+	_flames.clear()
+	_fire_light = OmniLight3D.new()
+	var house := game.property.find("cookhouse")
+	stage = "cookhouse" if house else ("shop" if shop.layout.tier > 0 else "camp")
+	match stage:
+		"shop":
+			transform = Transform3D.IDENTITY
+		"cookhouse":
+			global_transform = house.global_transform * Transform3D(Basis.IDENTITY, Vector3(2.54, -0.3, 3.5))
+		"camp":
+			position = Vector3(CAMP.x, 0, CAMP.y) - Vector3(TABLE.x, 0, TABLE.z)
+			rotation = Vector3.ZERO
+			var g := to_global(TABLE)
+			position.y = game.world.data.height_at(g.x, g.z) - shop.global_position.y - 0.35
+	if stage == "camp":
+		_camp()
+	else:
+		_indoors()
+		var body := StaticBody3D.new()   # Things to bump into.
+		add_child(body)
+		for q: Array in ShopLayout.BACK_KITCHEN.values():
+			Shop._solid(body, Vector3(q[2], q[4], q[3]), Transform3D(Basis.IDENTITY, Vector3(q[0], 0.35 + q[4] * 0.5, q[1])))
+	for k: String in ["pot", "pan", "oven", "bowl"]:
+		if not stations.has(k):
+			continue
+		var food := Node3D.new()
+		stations[k].add_child(food)
+		_food[k] = food
+		if k != "bowl":
+			_steam[k] = _make_steam(stations[k], {pot = 0.36, pan = 0.08, oven = 0.3}[k])
+
+
+func _barrel() -> void:
 	_model("water_barrel", Vector3(-2.6, 0.35, -5.15), 0.0)
 	Hotspot.make(self, Vector3(0.8, 1.2, 0.8), Vector3(-2.6, 0.95, -5.15), func() -> String: return "Scoop water", func() -> void:
 		game.sound(&"splash", to_global(Vector3(-2.6, 1.2, -5.1)))
-		var w := ItemStack.make(&"water", 1, 0.5)
-		if shop.pantry.add(w) > 0:
-			game.ui.notice("Water, to the pantry", &"water"))
+		scoop())
+
+
+func scoop() -> void:
+	var w := ItemStack.make(&"water", 1, 0.5)
+	if shop.pantry.add(w) > 0:
+		game.ui.notice("Water, to the pantry", &"water")
+	elif game.pack.add(w) > 0:
+		game.ui.notice("Water", &"water")
+
+
+## Three poles over a fire and a board on two stumps.
+func _camp() -> void:
+	var g := to_global(FIRE)
+	var h := Node3D.new()
+	h.position = Vector3(FIRE.x, game.world.data.height_at(g.x, g.z) - global_position.y, FIRE.z)
+	add_child(h)
+	ModelSpawner.spawn(h, &"campfire", Transform3D(Basis.IDENTITY, Vector3.ZERO), 90.0)
+	var pot_model := ModelSpawner.spawn(h, &"cauldron_tripod", Transform3D(Basis.IDENTITY, Vector3.ZERO), 90.0)
+	var pot := Node3D.new()
+	pot.position.y = 0.615
+	pot.scale = Vector3.ONE * 1.5
+	h.add_child(pot)
+	ladle = _model("ladle", Vector3(0, 0.1, 0), 0.0, pot)
+	stations.pot = pot
+	stations.fire = h
+	_model("camp_table", Vector3(TABLE.x, 0.355, TABLE.z), 0.0)
+	Shop._solid(Shop._body_on(self), Vector3(1.7, 0.9, 0.7), Transform3D(Basis.IDENTITY, Vector3(TABLE.x, 0.8, TABLE.z)))
+	_model("stool", Vector3(FIRE.x + 0.3, 0.35, FIRE.z - 1.35), 0.7)
+	_board()
+	_spot("pot", Vector3(0.9, 0.9, 0.9), h.position + Vector3(0, 0.85, 0), pot_model, "Cook in the pot")
+	_build_fire(h, Vector3(0, 0.08, 0))
+
+
+func _board() -> void:
+	stations.board = _model("cutting_board", TABLE + Vector3(-0.55, 0, 0.12), 0.0)
+	cleaver = _model("cleaver", TABLE + Vector3(-0.2, 0.012, 0.16), 0.0)
+	cleaver.rotation = Vector3(PI / 2, 0.4, 0)
+	_spot("board", Vector3(0.95, 0.5, 0.95), TABLE + Vector3(-0.6, 0.12, 0.05), stations.board, "Chop on the cutting board")
+
+
+func _indoors() -> void:
+	_model("hearth", HEARTH, PI / 2)
+	_model("prep_table", Vector3(-1.9, 0.35, -3.4), 0.0)
+	_barrel()
 	# Vessels sit in hearth coordinates: x along the wall, z into the room.
 	var h := Node3D.new()
 	h.position = HEARTH
@@ -55,27 +156,15 @@ func setup(s: Shop) -> void:
 	stations.pan = pan
 	stations.oven = oven
 	stations.fire = h
-	stations.board = _model("cutting_board", TABLE + Vector3(-0.55, 0, 0.12), 0.0)
 	stations.bowl = _model("mixing_bowl", TABLE + Vector3(0.55, 0, 0.08), 0.0)
-	cleaver = _model("cleaver", TABLE + Vector3(-0.2, 0.012, 0.16), 0.0)
-	cleaver.rotation = Vector3(PI / 2, 0.4, 0)
 	bowl_spoon = _model("ladle", Vector3(0.06, 0.03, 0), 0.0, stations.bowl)
 	bowl_spoon.rotation.z = -0.5
+	_board()
 	_spot("pot", Vector3(0.6, 0.75, 0.55), h.transform * Vector3(-0.42, 0.85, 0.22), pot, "Cook in the pot")
 	_spot("pan", Vector3(0.5, 0.35, 0.5), h.transform * Vector3(0.0, 0.5, 0.62), pan, "Cook in the pan")
 	_spot("oven", Vector3(0.6, 0.7, 0.7), h.transform * Vector3(0.7, 0.92, 0.4), oven_door, "Use the bread oven")
-	_spot("board", Vector3(0.95, 0.5, 0.95), TABLE + Vector3(-0.6, 0.12, 0.05), stations.board, "Chop on the cutting board")
 	_spot("bowl", Vector3(0.95, 0.5, 0.95), TABLE + Vector3(0.6, 0.12, 0.05), stations.bowl, "Mix in the bowl")
-	_build_fire(h)
-	for k: String in ["pot", "pan", "oven", "bowl"]:
-		var v: KitchenVessel = vessels[k]
-		var food := Node3D.new()
-		stations[k].add_child(food)
-		_food[k] = food
-		if k != "bowl":
-			_steam[k] = _make_steam(stations[k], {pot = 0.36, pan = 0.08, oven = 0.3}[k])
-			v.ready_to_serve.connect(_tell.bind(k, true))
-			v.burned.connect(_tell.bind(k, false))
+	_build_fire(h, Vector3(-0.35, 0.42, 0))
 
 
 func _model(name_id: String, p: Vector3, yaw: float, parent: Node3D = null) -> Node3D:
@@ -90,8 +179,8 @@ func _spot(kind: String, size: Vector3, at: Vector3, shown: Node3D, text: String
 	Hotspot.make(self, size, at, what, func() -> void: game.ui.open_station(kind), shown)
 
 
-func _build_fire(h: Node3D) -> void:
-	_fire_light.position = Vector3(-0.35, 0.62, 0.5)
+func _build_fire(h: Node3D, at: Vector3) -> void:
+	_fire_light.position = at + Vector3(0, 0.3, 0.5 if stage != "camp" else 0.0)
 	_fire_light.light_color = Color(1.0, 0.60, 0.32)
 	_fire_light.omni_range = 5.5
 	_fire_light.shadow_enabled = false
@@ -107,7 +196,7 @@ func _build_fire(h: Node3D) -> void:
 		m.mesh = q
 		m.material_override = mat
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		m.position = Vector3(-0.35 + [0.0, -0.2, 0.2, -0.1, 0.12, -0.28, 0.28][i], 0.42, [0.0, 0.06, 0.05, -0.12, -0.1, -0.04, -0.03][i])
+		m.position = at + Vector3([0.0, -0.2, 0.2, -0.1, 0.12, -0.28, 0.28][i], 0, [0.0, 0.06, 0.05, -0.12, -0.1, -0.04, -0.03][i])
 		m.set_instance_shader_parameter("offset", i * 0.37)
 		h.add_child(m)
 		_flames.append(m)
@@ -208,21 +297,30 @@ func _update_look(delta: float) -> void:
 	_spin = lerpf(_spin, stir_angle, 1.0 - exp(-delta * 10.0))
 	ladle.position = Vector3(cos(_spin) * 0.09, 0.09, sin(_spin) * 0.09)
 	ladle.rotation = Vector3(sin(_spin) * 0.22, -_spin * 0.0, -cos(_spin) * 0.3)
+	if stations.has("bowl"):
+		_turn_spoon()
+	for k: String in _food:
+		_show_food(k, f)
+
+
+func _turn_spoon() -> void:
 	bowl_spoon.position = Vector3(cos(_spin) * 0.07, 0.03, sin(_spin) * 0.07)
 	bowl_spoon.rotation = Vector3(sin(_spin) * 0.4, 0, -cos(_spin) * 0.45)
-	for k: String in _food:
-		var v: KitchenVessel = vessels[k]
-		if _steam.has(k):
-			_steam[k].emitting = not v.contents.is_empty() and fire > 0.05 and v.t > 0.12
-		var key := [v.count(), v.contents.size(), int(v.t * 8.0), int(minf(v.stirs, 12.0)), v.turned_at >= 0.0]
-		if key != _look_key.get(k):
-			_look_key[k] = key
-			_rebuild_food(k)
-		if k in ["pot", "bowl"] and _food[k].get_child_count() > 0:
-			_food[k].rotation.y = -_spin * 0.35
-			if k == "pot" and fire > 0.05:
-				for i in range(1, _food[k].get_child_count()):
-					_food[k].get_child(i).position.y = 0.226 + 0.004 * sin(f * 5.0 + i * 1.7) * minf(v.t * 3.0, 1.0)
+
+
+func _show_food(k: String, f: float) -> void:
+	var v: KitchenVessel = vessels[k]
+	if _steam.has(k):
+		_steam[k].emitting = not v.contents.is_empty() and fire > 0.05 and v.t > 0.12
+	var key := [v.count(), v.contents.size(), int(v.t * 8.0), int(minf(v.stirs, 12.0)), v.turned_at >= 0.0]
+	if key != _look_key.get(k):
+		_look_key[k] = key
+		_rebuild_food(k)
+	if k in ["pot", "bowl"] and _food[k].get_child_count() > 0:
+		_food[k].rotation.y = -_spin * 0.35
+		if k == "pot" and fire > 0.05:
+			for i in range(1, _food[k].get_child_count()):
+				_food[k].get_child(i).position.y = 0.226 + 0.004 * sin(f * 5.0 + i * 1.7) * minf(v.t * 3.0, 1.0)
 
 
 func _rebuild_food(k: String) -> void:

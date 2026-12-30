@@ -1,6 +1,6 @@
 class_name WorksPanel
 extends GamePanel
-## The notice board of one workplace: orders in their sequence, what is missing, who works here, lease and improvements.
+## The notice board of one workplace: orders in their sequence, what is missing, who works here, improvements.
 
 var place: Workplace
 var _left := VBoxContainer.new()
@@ -36,7 +36,7 @@ static func icon(id: StringName, px := 46.0) -> TextureRect:
 func refresh() -> void:
 	GamePanel.clear(_left)
 	GamePanel.clear(_right)
-	sub.text = "Level %d   %d coins in your purse" % [place.level, game.book.money] if place.owned else "For lease   %d coins in your purse" % game.book.money
+	sub.text = "Level %d   %d coins in your purse" % [place.level, game.book.money] if place.owned else "Not built yet   %d coins in your purse" % game.book.money
 	text(_right, place.def.text, UiKit.BONE, 21)
 	if place.owned:
 		_orders()
@@ -56,16 +56,7 @@ func _offer() -> void:
 		text(h, "%s   from %s%s" % [c.title(), c.parts_text(), "" if c.level == 1 else ", level %d" % c.level] if place.is_farm() == false else "%s   %s days, about %d pieces" % [c.title(), String.num(c.work, 1), c.makes], UiKit.BONE, 20, 600)
 		_left.add_child(h)
 	text(_right, "Daily upkeep: %d coins." % int(place.def.upkeep), UiKit.DIM)
-	var b := GamePanel.small_button("Take it over for %d coins" % int(place.def.lease), func() -> void:
-		if place.lease():
-			game.sound(&"coins")
-			game.world.hud.announce(place.def.title, "It is yours to run now")
-			game.production.changed.emit()
-		refresh(), 330)
-	b.disabled = not place.can_lease()
-	_right.add_child(b)
-	if game.book.rank() < int(place.def.rank):
-		text(_right, "Only for a %s." % ShopBook.RANKS[int(place.def.rank)].to_lower(), UiKit.DIM)
+	_right.add_child(GamePanel.small_button("Plan it on your land", func() -> void: ui.open_build(), 330))
 
 
 func _orders() -> void:

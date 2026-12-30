@@ -239,6 +239,15 @@ func open_expeditions(kind := "temperate") -> void:
 	_open(p, "Expeditions")
 
 
+func open_build() -> void:
+	close()
+	var v := BuildView.new()
+	station = v
+	_root.add_child(v)
+	v.enter(self)
+	_take_mouse(true)
+
+
 func open_orders() -> void:
 	open_board("Orders")
 

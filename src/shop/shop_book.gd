@@ -5,25 +5,26 @@ extends RefCounted
 signal changed
 signal ranked_up(rank: int)
 
-const RANKS: Array[String] = ["Unknown stall", "Village shop", "Trusted shop", "Known house", "Renowned house"]
+const RANKS: Array[String] = ["Unknown stall", "Wayside shop", "Trusted shop", "Known house", "Renowned house"]
 const RANK_AT: Array[float] = [0.0, 60.0, 180.0, 420.0, 850.0]
 const UPGRADES := {
-	shelf_b = {title = "Second wall shelf", cost = 140, rank = 0, text = "Nine more display places along the left wall."},
-	shelf_c = {title = "Shelf by the window", cost = 320, rank = 1, text = "Nine more display places on the right wall."},
+	shelf_b = {title = "Second wall shelf", cost = 140, rank = 0, tier = 1, text = "Nine more display places along the left wall."},
+	shelf_c = {title = "Shelf by the window", cost = 320, rank = 1, tier = 1, text = "Nine more display places on the right wall."},
 	pack_2 = {title = "Frame pack", cost = 220, rank = 0, text = "Raises pack space from 60 to 95 litres and eases the load."},
 	pack_3 = {title = "Mule harness pack", cost = 640, rank = 2, needs = "pack_2", text = "Raises pack space to 140 litres and eases the load further."},
 	handcart = {title = "Handcart", cost = 380, rank = 1, text = "Holds 260 litres. Pull it along behind you, but not up steep ground."},
-	storage_2 = {title = "Bigger storeroom", cost = 260, rank = 0, text = "Doubles the storeroom to 800 litres."},
+	storage_2 = {title = "Shelves up to the roof", cost = 160, rank = 0, text = "250 more litres in the storeroom."},
 	knives = {title = "Good steel knives", cost = 180, rank = 0, text = "Cuts forgive small mistakes, so prepared food gets better."},
 	big_pot = {title = "Larger stockpot", cost = 300, rank = 1, text = "Every pot dish gives one more serving."},
 	fittings = {title = "Lamps and fittings", cost = 240, rank = 1, text = "A brighter shop. Customers stay longer and leave happier."},
 }
 
-var money := 120
+var money := 60
 var reputation := 0.0
+var tier := 0                                    ## Size of the shop building: hut, house, house with an upper floor.
 var is_open := false
 var prices: Dictionary[StringName, int] = {}
-var demand: Dictionary[StringName, float] = {}   ## 1 = normal. Falls when the village has had its fill.
+var demand: Dictionary[StringName, float] = {}   ## 1 = normal. Falls when people have had its fill.
 var upgrades: Dictionary[StringName, bool] = {}
 var days: Array[Dictionary] = []                 ## Newest last: {day, income, sold, visits, buyers, turned, spent}
 var sold: Dictionary[StringName, Dictionary] = {}  ## id -> {n, income}
@@ -60,7 +61,7 @@ func has(up: StringName) -> bool:
 
 func can_buy(up: StringName) -> bool:
 	var u: Dictionary = UPGRADES[up]
-	return not has(up) and money >= u.cost and rank() >= u.rank and (not u.has("needs") or has(StringName(u.needs)))
+	return not has(up) and money >= u.cost and rank() >= u.rank and tier >= int(u.get("tier", 0)) and (not u.has("needs") or has(StringName(u.needs)))
 
 
 func buy_upgrade(up: StringName) -> bool:
@@ -226,13 +227,14 @@ func fulfil(o: Dictionary, inv: Inventory) -> bool:
 
 
 func to_dict() -> Dictionary:
-	return {money = money, rep = reputation, open = is_open, prices = prices.duplicate(), demand = demand.duplicate(), upgrades = upgrades.keys(), days = days.duplicate(true), sold = sold.duplicate(true),
+	return {money = money, tier = tier, rep = reputation, open = is_open, prices = prices.duplicate(), demand = demand.duplicate(), upgrades = upgrades.keys(), days = days.duplicate(true), sold = sold.duplicate(true),
 		orders = orders.duplicate(true), next_order = next_order, fashion = String(fashion), log = log_lines.duplicate()}
 
 
 func from_dict(d: Dictionary) -> void:
 	money = int(d.get("money", money))
 	reputation = d.get("rep", 0.0)
+	tier = int(d.get("tier", 0))
 	is_open = d.get("open", false)
 	for k: String in d.get("prices", {}):
 		prices[StringName(k)] = int(d.prices[k])

@@ -55,7 +55,13 @@ func _physics_process(delta: float) -> void:
 			if _held >= need:
 				_held = 0.0
 				hold_progress.emit(0.0)
-				_use()
+				var again := target as Hotspot
+				if again and again.tool != "":
+					again.interact(_player)
+				else:
+					_use()
+				if again and again.repeat and is_instance_valid(again) and again == target and again.interact_prompt(_player) != "":
+					_start_hold()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -64,9 +70,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact"):
 		if target and _main != "":
 			if target.has_method("interact_hold") and target.interact_hold() > 0.0:
-				_held = 0.001
-				if target is Pickup and _player.seat == null:
-					_player.play_action("hammer", target.interact_hold())   # Knocking ore loose.
+				_start_hold()
 			else:
 				_use()
 			get_viewport().set_input_as_handled()
@@ -76,6 +80,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("interact_alt") and target and _alt != "":
 		target.interact_alt(_player)
 		get_viewport().set_input_as_handled()
+
+
+func _start_hold() -> void:
+	_held = 0.001
+	var spot := target as Hotspot
+	if _player.seat == null and (target is Pickup or (spot and spot.tool != "")):   # Knocking ore loose, or work with a tool.
+		_player.play_action("hammer" if target is Pickup else spot.tool, target.interact_hold())
 
 
 ## The hand moves with everything the player does.

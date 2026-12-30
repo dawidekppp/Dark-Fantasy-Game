@@ -1,9 +1,9 @@
 class_name Worker
 extends RefCounted
-## A villager as a hired hand: what they can do, what they earn, what they are doing right now.
+## A hired hand: what they can do, what they earn, what they are doing right now.
 ## Works without a body, so the business also runs while the player is far away.
 
-const OWN_CRAFT := {smith = ["smith"], farmer = ["farmer", "gardener", "miller"], porter = ["carrier", "sawyer"], trader = ["cashier", "weaver"], carpenter = ["carpenter", "sawyer", "tanner"], water = ["carrier", "cook"], idler = ["gatherer", "alchemist"]}
+const OWN_CRAFT := {smith = ["smith"], farmer = ["farmer", "gardener", "miller"], porter = ["carrier", "builder", "sawyer"], trader = ["cashier", "weaver"], carpenter = ["builder", "carpenter", "sawyer", "tanner"], water = ["carrier", "cook"], idler = ["gatherer", "alchemist"]}
 const LOAD := 45.0                 ## Litres in one trip.
 
 var id := -1                       ## Same number as the resident of Townsfolk.

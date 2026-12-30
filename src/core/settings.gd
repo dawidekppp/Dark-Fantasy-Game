@@ -19,14 +19,14 @@ const QUALITY: Array[Dictionary] = [
 const KEYS := {
 	move_forward = [KEY_W, KEY_UP], move_back = [KEY_S, KEY_DOWN], move_left = [KEY_A, KEY_LEFT], move_right = [KEY_D, KEY_RIGHT],
 	jump = [KEY_SPACE], sprint = [KEY_SHIFT], walk = [KEY_ALT], dive = [KEY_CTRL, KEY_C], interact = [KEY_E], lantern = [KEY_F],
-	interact_alt = [KEY_R], inventory = [KEY_TAB, KEY_I], drop = [KEY_G], recipes = [KEY_B], journal = [KEY_J],
+	interact_alt = [KEY_R], inventory = [KEY_TAB, KEY_I], drop = [KEY_G], recipes = [KEY_B], journal = [KEY_J], build = [KEY_N],
 	map = [KEY_M], pause = [KEY_ESCAPE], debug_info = [KEY_F3],
 }
 
 ## Actions the player may bind to other keys, with their names in the settings.
 const REBIND := {
 	move_forward = "Walk forward", move_back = "Walk back", move_left = "Walk left", move_right = "Walk right", jump = "Jump, swim up", sprint = "Sprint", walk = "Walk slowly", dive = "Dive",
-	interact = "Use, take, talk", interact_alt = "Second action", drop = "Put down", lantern = "Lantern", inventory = "Pack", recipes = "Recipe book", journal = "Journal", map = "Map",
+	interact = "Use, take, talk", interact_alt = "Second action", drop = "Put down", lantern = "Lantern", inventory = "Pack", recipes = "Recipe book", journal = "Journal", map = "Map", build = "Build on your land",
 }
 
 var values := DEFAULTS.duplicate()

@@ -14,6 +14,8 @@ var alt_action := Callable()
 var aim := Callable()             ## func(global point: Vector3) -> void
 var visual: Node3D
 var hold := 0.0
+var repeat := false               ## Keeps going while the key is held.
+var tool := ""                    ## Clip the player shows while the key is held.
 
 
 func _init(size := Vector3.ONE, centre := Vector3.ZERO) -> void:

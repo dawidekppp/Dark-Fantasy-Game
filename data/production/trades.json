@@ -3,6 +3,7 @@
 	"cashier": {"title": "Shopkeeper", "pay": 19, "tool": "", "pose": "idle", "text": "Serves customers and refills the shelves from the storeroom."},
 	"carrier": {"title": "Carrier", "pay": 15, "tool": "", "pose": "idle", "text": "Carries goods between the workplaces and your storeroom."},
 	"gatherer": {"title": "Gatherer", "pay": 20, "tool": "", "pose": "idle", "text": "Leaves in the morning and brings back what you ask for."},
+	"builder": {"title": "Builder", "pay": 21, "tool": "hammer", "pose": "hammer", "text": "Raises what you have marked out on your land."},
 	"farmer": {"title": "Farmer", "pay": 15, "tool": "fork", "pose": "fork", "text": "Sows, waters and harvests your field."},
 	"gardener": {"title": "Gardener", "pay": 20, "tool": "", "pose": "reach", "text": "Looks after the greenhouse."},
 	"miller": {"title": "Miller", "pay": 15, "tool": "", "pose": "stir", "text": "Runs the hand mill."},
