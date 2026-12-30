@@ -103,12 +103,12 @@ func _find() -> Node3D:
 	var sq := PhysicsShapeQueryParameters3D.new()
 	sq.shape = ball
 	sq.transform.origin = chest + flat * 0.9 - Vector3(0, 0.3, 0)
-	sq.collision_mask = MASK
+	sq.collision_mask = Hotspot.LAYER   # Not layer 1: a wall alone can fill the whole result, one hit per triangle.
 	sq.exclude = [_player.get_rid()]
 	var best: Node3D = null
 	var best_score := 0.25
 	var best_point := Vector3.ZERO
-	for h in space.intersect_shape(sq, 24):
+	for h in space.intersect_shape(sq, 64):
 		var o := owner_of(h.collider)
 		if o == null:
 			continue

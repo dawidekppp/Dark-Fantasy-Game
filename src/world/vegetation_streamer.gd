@@ -416,6 +416,7 @@ func _build_grass(k: Vector2i) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([data.world_seed, k.x, k.y, 3])
 	var near_clear := _clear_near(origin.x + 16.0, origin.z + 16.0, 60.0)
+	var floors := Footprints.near(origin.x + 16.0, origin.z + 16.0, 24.0)
 	var lo := INF
 	var hi := -INF
 	var count := int(3300 * grass_amount)
@@ -461,7 +462,7 @@ func _build_grass(k: Vector2i) -> Dictionary:
 				y = -INF
 		if y == -INF:
 			continue
-		if data.road_distance_at(x, z) < 1.5 + patch * 0.9:
+		if data.road_distance_at(x, z) < 1.5 + patch * 0.9 or Footprints.covers(floors, x, z):
 			continue
 		# Slow noise steers the choice, so flowers and long grass grow in drifts instead of an even mix.
 		var drift := clampf(_forest.get_noise_2d(x * 2.3 + 400.0, z * 2.3) * 0.95 + 0.5, 0.0, 0.999)

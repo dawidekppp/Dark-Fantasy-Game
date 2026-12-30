@@ -87,6 +87,7 @@ func setup(world: WorldData) -> void:
 	add_child(we)
 	for l: DirectionalLight3D in [_sun, _moon]:
 		l.shadow_enabled = true
+		l.shadow_caster_mask = 0xFFFFFFFF & ~ModelSpawner.INTERIOR_LAYER   # Roofs shade the furniture already.
 		l.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 		l.directional_shadow_split_1 = 0.07
 		l.directional_shadow_split_2 = 0.2

@@ -19,7 +19,9 @@ var _wayside: Array[Dictionary] = []
 
 func setup(world: WorldData) -> void:
 	data = world
+	Footprints.clear()
 	_wayside = Wayside.plan(world)
+	add_child(DoorReach.new())
 
 
 func set_focus(p: Vector3) -> void:
