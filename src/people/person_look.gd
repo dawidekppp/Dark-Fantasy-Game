@@ -62,7 +62,7 @@ static func random(look_seed: int, role := &"villager") -> Dictionary:
 
 static func player() -> Dictionary:
 	return {outfit = "Outfit_player", head = "Head_m1", hair = "Hair_short", beard = "Beard_short", hat = "Hat_hood", height = 1.0, width = 1.0, skin = SKIN[1], hair_color = HAIR[1],
-		cloth_a = Color("6a5844"), cloth_b = Color("3c4238"), walk = "walk"}
+		cloth_a = Color("6a5844"), cloth_b = Color("5c604e"), walk = "walk"}
 
 
 ## Returns the model with only the wanted parts, tinted and ready to animate.

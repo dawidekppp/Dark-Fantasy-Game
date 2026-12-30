@@ -10,6 +10,7 @@ var _arm := SpringArm3D.new()
 var _target: Node3D
 var _wanted := 4.6
 var _smooth := Vector3.ZERO
+var _shake := 0.0
 
 
 func setup(target: CharacterBody3D) -> void:
@@ -30,6 +31,11 @@ func setup(target: CharacterBody3D) -> void:
 
 func snap() -> void:
 	_smooth = _target.global_position
+
+
+## Shakes the view, for heavy footsteps and blows. 1 is strong.
+func shake(strength: float) -> void:
+	_shake = maxf(_shake, minf(strength, 1.2))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -59,3 +65,6 @@ func _process(delta: float) -> void:
 	_arm.spring_length = distance
 	var v := Vector2((_target as CharacterBody3D).velocity.x, (_target as CharacterBody3D).velocity.z).length()
 	camera.fov = lerpf(camera.fov, Settings.get_value("fov") + clampf(v - 5.0, 0.0, 3.0) * 2.4, 1.0 - exp(-delta * 4.0))
+	_shake = maxf(_shake - delta * 2.2, 0.0)
+	var t := Time.get_ticks_msec() * 0.001
+	camera.rotation = Vector3(sin(t * 47.0), sin(t * 39.0 + 1.0), sin(t * 31.0 + 2.0) * 0.6) * _shake * _shake * 0.022

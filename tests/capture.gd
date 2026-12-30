@@ -1,6 +1,7 @@
 extends Node
 ## Takes screenshots of the running game. Usage:
 ##   xvfb-run godot --fixed-fps 30 res://tests/capture.tscn -- --windowed --no-capture seed=1 out=/tmp/shots "shot=name;at=biome:3;yaw=0.5;pitch=-0.1;hour=12;weather=clear"
+## `beasts=wolf*3@2,8+deer*2@-5,12` places groups (metres right, metres ahead), `act=attack` swings the sword.
 ## `at` accepts settlement, biome:<id>, poi:<type>, river, lake, shore or x,z.
 
 var world: World
@@ -66,6 +67,16 @@ func _shoot(s: Dictionary, out: String) -> void:
 	world.player.set_lantern(s.has("lantern"))
 	await world.wait_until_settled()
 	world.player.set_physics_process(true)
+	if s.has("beasts"):   # beasts=wolf*3@6,9 puts a group 6 m right and 9 m ahead of the camera.
+		world.creatures.clear()
+		world.creatures._timer = 1e9
+		world.creatures.player_present = s.has("aware")
+		for g: String in String(s.beasts).split("+"):
+			var o := g.get_slice("@", 1).split(",")
+			var side := Basis(Vector3.UP, world.rig.yaw) * Vector3(float(o[0]), 0, -float(o[1]))
+			world.creatures.spawn_group(Species.of(StringName(g.get_slice("*", 0))), world.player.global_position + side, int(g.get_slice("@", 0).get_slice("*", 1)))
+	if s.has("act"):
+		world.player.combat.call(s.act)
 	for i in int(s.get("wait", "30")):
 		if s.has("walk"):
 			Input.action_press("move_forward")

@@ -5,7 +5,7 @@ extends CharacterBody3D
 
 signal arrived
 
-const LAYER := 4                    ## Physics layer value for people.
+const LAYER := 4 | 8                ## Physics layer bits: people, and things the player can look at.
 const GRAVITY := 14.0
 
 var look_seed := 0
@@ -19,6 +19,7 @@ var walking := false
 var pose := "idle"                  ## Clip played while standing: idle, sit, hammer, sweep, guard, ...
 var carrying := ""                  ## "", "basket" or "sack" changes how they walk and stand.
 var speed_scale := 1.0
+var on_talk := Callable()           ## Called with the player when they speak to this person.
 
 var _anim: AnimationPlayer
 var _speeds: Dictionary[String, float] = {}
@@ -46,8 +47,18 @@ static func create(seed_value: int, for_role := &"villager", props: Array[String
 	return v
 
 
+func interact_prompt(_player: Node) -> String:
+	return "Talk to %s" % person_name if on_talk.is_valid() and not busy and visible else ""
+
+
+func interact(player: Player) -> void:
+	if on_talk.is_valid():
+		on_talk.call(player)
+
+
 func _build(props: Array[String]) -> void:
 	collision_layer = LAYER
+	add_to_group("interactable")
 	collision_mask = 1
 	floor_max_angle = deg_to_rad(50.0)
 	floor_snap_length = 0.5

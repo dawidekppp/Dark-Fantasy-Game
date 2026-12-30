@@ -39,6 +39,7 @@ var _tilt := Vector3.UP
 var _near := false
 var _skip := 0.0
 var _step := 0.0
+var _winded := 0.0                 ## Seconds of running; prey slows down after a while.
 var _dead_time := 0.0
 var _voice: AudioStreamPlayer3D
 var _voice_wait := randf_range(5.0, 30.0)
@@ -153,6 +154,9 @@ func _move(delta: float) -> void:
 	depth = data.water_level_at(p.x, p.z, ground) - p.y
 	var clip := _gait_clip()
 	var want := natural_speed(clip) if clip != "" else 0.0
+	if def.temper == SpeciesDef.Temper.TIMID:
+		_winded = clampf(_winded + (delta if gait == &"run" else -delta * 1.5), 0.0, 14.0)
+		want *= 1.0 - 0.36 * smoothstep(4.0, 9.0, _winded)
 	if _once == "attack":
 		want = natural_speed("run") * 0.25 if _strike_at > 0.0 else 0.0
 	elif _once != "":
@@ -185,7 +189,7 @@ func _move(delta: float) -> void:
 	if not floating and def.height > 0.2:
 		n = data.normal_at(p.x, p.z, maxf(def.radius * 1.6, 0.4))
 		n = n.lerp(Vector3.UP, 0.75 if def.id == &"hollow" else 0.1).normalized()
-	_tilt = _tilt.slerp(n, clampf(delta * 5.0, 0.0, 1.0)).normalized()
+	_tilt = _tilt.lerp(n, clampf(delta * 5.0, 0.0, 1.0)).normalized()
 	_model.basis = (Basis(Quaternion(Vector3.UP, _tilt)) * Basis(Vector3.UP, yaw)).scaled(Vector3.ONE * size)
 
 
@@ -283,7 +287,7 @@ func _land_strike() -> void:
 		return
 	var to := _strike_target.global_position - global_position
 	var flat := Vector3(to.x, 0, to.z)
-	var gap := flat.length() - radius() - (_strike_target.radius() if _strike_target is Creature else 0.3)
+	var gap: float = flat.length() - radius() - (_strike_target.radius() if _strike_target is Creature else 0.3)
 	if gap > def.reach * size or absf(to.y) > def.height * size + 1.4 or flat.normalized().dot(forward()) < 0.45:
 		return
 	if _strike_target is Creature:

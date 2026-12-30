@@ -108,7 +108,8 @@ func _player_felt() -> float:
 	if p == null or p.health <= 0.0 or not c.eco.player_present:
 		return INF
 	var d := c.global_position.distance_to(p.global_position)
-	return d / c.eco.player_noise
+	# Animals that stand their ground also see you when you hold still.
+	return d / maxf(c.eco.player_noise, 0.0 if def.temper == T.TIMID or def.id == &"hollow" else 0.85)
 
 
 func _nearest(kinds: Array[StringName], within: float) -> Creature:
@@ -117,6 +118,8 @@ func _nearest(kinds: Array[StringName], within: float) -> Creature:
 	for o in c.eco.creatures:
 		if o != c and not o.dead and o.def.id in kinds:
 			var d := o.global_position.distance_squared_to(c.global_position)
+			if o.gait == &"stalk":   # A stalking hunter gets twice as close before it is noticed.
+				d *= 4.0
 			if d < bd:
 				bd = d
 				best = o
@@ -167,7 +170,7 @@ func _flee(from: Vector3) -> void:
 ## Runs at the target and strikes when it is in reach.
 func _engage(dt: float) -> void:
 	var to := _flat_to(target.global_position)
-	var gap := to.length() - c.radius() - (target.radius() if target is Creature else 0.3)
+	var gap: float = to.length() - c.radius() - (target.radius() if target is Creature else 0.3)
 	if gap < def.reach * c.size * 0.85:
 		c.heading = to.normalized()
 		if c.can_strike() and to.normalized().dot(c.forward()) > 0.8:
@@ -183,7 +186,7 @@ func _engage(dt: float) -> void:
 
 func _start_hunt(who: Node3D) -> void:
 	target = who
-	_patience = def.chase_time * randf_range(0.8, 1.2)
+	_patience = def.chase_time * randf_range(0.8, 1.2) * (1.6 if who is Creature else 1.0)
 	_go(State.HUNT)
 
 
@@ -277,6 +280,9 @@ func _predator(dt: float) -> void:
 				return
 			if target is Player and not c.herd.take_turn(c, now, 5.0):
 				_go(State.CIRCLE)
+				return
+			if target is Creature and (target as Creature).gait != &"run" and _flat_to(target.global_position).length() > 11.0:
+				_steer(_flat_to(target.global_position), &"walk" if _flat_to(target.global_position).length() > def.sight * 0.6 else &"stalk")
 				return
 			_engage(dt)
 			if target is Creature and (target as Creature).dead:

@@ -17,6 +17,9 @@ var hud := Hud.new()
 var world_map := WorldMap.new()
 var pause_menu := PauseMenu.new()
 var ambience := Ambience.new()
+var creatures := Ecosystem.new()
+var townsfolk := Townsfolk.new()
+var combat_view := CombatView.new()
 var ready_to_play := false
 var playtime := 0.0
 
@@ -54,7 +57,7 @@ func _build(map_image: Image) -> void:
 	var tex := data.build_textures()
 	var save := Session.save_data
 	changes.from_dict(save.get("changes", {}))
-	for n: Node in [env, terrain, vegetation, water, places, player, rig, hud, world_map, pause_menu, ambience]:
+	for n: Node in [env, terrain, vegetation, water, places, player, rig, hud, world_map, pause_menu, ambience, creatures, townsfolk, combat_view]:
 		add_child(n)
 	env.setup(data)
 	terrain.setup(data, _terrain_material(tex))
@@ -64,6 +67,10 @@ func _build(map_image: Image) -> void:
 	player.setup(data, rig)
 	rig.setup(player)
 	world_map.setup(data, map_image, places)
+	creatures.setup(data, player, env)
+	player.combat.eco = creatures
+	townsfolk.setup(self)
+	combat_view.setup(self)
 	places.discovered.connect(_on_discovered)
 	player.died.connect(_on_died)
 	player.footstep.connect(ambience.step)
@@ -260,10 +267,8 @@ func _on_died(reason: String) -> void:
 	await hud.fade(1.0, 1.4, reason)
 	player.set_physics_process(false)
 	player.teleport(SettlementBuilder.spawn_point(data), data.settlement_rot + PI)
-	player.health = 60.0
-	player.stamina = 100.0
-	player.breath = 100.0
-	player.mode = Player.Mode.GROUND
+	player.revive(60.0)
+	creatures.clear()
 	rig.snap()
 	env.hour = fmod(env.hour + 7.0, 24.0)
 	_focus_all()
@@ -284,7 +289,7 @@ func snapshot() -> Dictionary:
 	return {
 		seed = data.world_seed, playtime = playtime, day = env.day, hour = env.hour, weather = String(env.weather),
 		player = {x = p.x, y = p.y, z = p.z, yaw = player.facing(), cam_yaw = rig.yaw, cam_pitch = rig.pitch, health = player.health, stamina = player.stamina, breath = player.breath, lantern = player.lantern_on},
-		found = places.found.keys(), biomes = _seen_biomes.keys(), explored = Marshalls.raw_to_base64(world_map.explored.compress(FileAccess.COMPRESSION_DEFLATE)), changes = changes.to_dict(),
+		found = places.found.keys(), biomes = _seen_biomes.keys(), explored = Marshalls.raw_to_base64(world_map.explored.compress(FileAccess.COMPRESSION_DEFLATE)), changes = changes.to_dict(), creatures = creatures.to_dict(),
 	}
 
 
@@ -312,6 +317,7 @@ func _restore(s: Dictionary) -> void:
 	env.day = int(s.day)
 	env.hour = s.hour
 	env.set_weather(StringName(s.weather), true)
+	creatures.from_dict(s.get("creatures", {}))
 	for id: String in s.found:
 		places.found[id] = true
 	for b: float in s.biomes:

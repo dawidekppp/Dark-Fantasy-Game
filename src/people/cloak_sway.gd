@@ -21,7 +21,7 @@ func update(delta: float, speed: float, turn: float, fall: float) -> void:
 	_trail = lerpf(_trail, clampf(speed * 0.075 + maxf(fall, 0.0) * 0.06, 0.0, 0.75), 1.0 - exp(-delta * 5.0))
 	_side = lerpf(_side, clampf(-turn * 0.05, -0.25, 0.25), 1.0 - exp(-delta * 4.0))
 	for i in 3:
-		var a := _trail * [0.5, 0.65, 0.5][i] + sin(_t * 2.1 - i * 0.7) * (0.012 + 0.012 * i + _trail * 0.05)
+		var a: float = _trail * [0.5, 0.65, 0.5][i] + sin(_t * 2.1 - i * 0.7) * (0.012 + 0.012 * i + _trail * 0.05)
 		var b := _bones[i]
 		var parent := _sk.get_bone_parent(b)
 		var pr := _sk.get_bone_global_rest(parent).basis.get_rotation_quaternion()

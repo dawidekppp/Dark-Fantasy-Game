@@ -57,10 +57,8 @@ func _physics_process(delta: float) -> void:
 
 ## Adds groups that belong near the player and drops the ones left behind.
 func refresh() -> void:
-	creatures = creatures.filter(func(c: Creature) -> bool: return is_instance_valid(c) and not c.is_queued_for_deletion())
 	for key: String in _herds.keys():
 		var h := _herds[key]
-		h.members = h.members.filter(func(c: Creature) -> bool: return is_instance_valid(c))
 		var at := h.centre()
 		if Vector2(at.x - focus.x, at.z - focus.z).length() > FORGET or (h.members.is_empty() and h.birds.is_empty()):
 			if Vector2(at.x - focus.x, at.z - focus.z).length() > FORGET:
@@ -144,6 +142,9 @@ func spawn_group(def: SpeciesDef, home: Vector3, count: int, key := "", rng := R
 		add_child(c)
 		c.place(p + Vector3(0, 0.05, 0), rng.randf() * TAU)
 		c.died.connect(_on_died)
+		c.tree_exiting.connect(func() -> void:
+			creatures.erase(c)
+			herd.members.erase(c))
 		herd.members.append(c)
 		creatures.append(c)
 	return herd
