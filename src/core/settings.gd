@@ -18,6 +18,7 @@ const QUALITY: Array[Dictionary] = [
 const KEYS := {
 	move_forward = [KEY_W, KEY_UP], move_back = [KEY_S, KEY_DOWN], move_left = [KEY_A, KEY_LEFT], move_right = [KEY_D, KEY_RIGHT],
 	jump = [KEY_SPACE], sprint = [KEY_SHIFT], walk = [KEY_ALT], dive = [KEY_CTRL, KEY_C], interact = [KEY_E], lantern = [KEY_F],
+	interact_alt = [KEY_R], inventory = [KEY_TAB, KEY_I], drop = [KEY_G], recipes = [KEY_B],
 	map = [KEY_M], pause = [KEY_ESCAPE], debug_info = [KEY_F3],
 }
 

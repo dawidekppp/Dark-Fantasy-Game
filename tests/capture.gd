@@ -1,9 +1,11 @@
 extends Node
 ## Takes screenshots of the running game. Usage:
 ##   xvfb-run godot --fixed-fps 30 res://tests/capture.tscn -- --windowed --no-capture seed=1 out=/tmp/shots "shot=name;at=biome:3;yaw=0.5;pitch=-0.1;hour=12;weather=clear"
+## `beasts=wolf*3@2,8+deer*2@-5,12` places groups (metres right, metres ahead), `act=attack` swings the sword.
 ## `at` accepts settlement, biome:<id>, poi:<type>, river, lake, shore or x,z.
 
 var world: World
+var _filled := false
 
 func _ready() -> void:
 	var out := "/tmp/shots"
@@ -57,6 +59,8 @@ func _shoot(s: Dictionary, out: String) -> void:
 	var y := w.height_at(p.x, p.y)
 	var level := w.water_level_at(p.x, p.y, y)
 	world.player.set_physics_process(false)
+	if String(s.get("at", "")).begins_with("shop:"):
+		y = world.gameplay.shop.global_position.y + ShopLayout.F
 	world.player.teleport(Vector3(p.x, maxf(y, level - 1.3) + 0.05 + float(s.get("up", "0")), p.y), float(s.get("face", s.get("yaw", "0"))) + PI)
 	world.rig.yaw = float(s.get("yaw", "0"))
 	world.rig.pitch = float(s.get("pitch", "-0.08"))
@@ -77,6 +81,20 @@ func _shoot(s: Dictionary, out: String) -> void:
 	world.player.set_lantern(s.has("lantern"))
 	await world.wait_until_settled()
 	world.player.set_physics_process(not s.has("up"))
+	if s.has("beasts"):   # beasts=wolf*3@6,9 puts a group 6 m right and 9 m ahead of the camera.
+		world.creatures.clear()
+		world.creatures._timer = 1e9
+		world.creatures.player_present = s.has("aware")
+		for g: String in String(s.beasts).split("+"):
+			var o := g.get_slice("@", 1).split(",")
+			var side := Basis(Vector3.UP, world.rig.yaw) * Vector3(float(o[0]), 0, -float(o[1]))
+			world.creatures.spawn_group(Species.of(StringName(g.get_slice("*", 0))), world.player.global_position + side, int(g.get_slice("@", 0).get_slice("*", 1)))
+	if s.has("act"):
+		world.player.combat.call(s.act)
+	if s.has("demo"):
+		_works_demo()
+	if s.has("stock"):
+		_stock(int(s.stock))
 	for i in int(s.get("wait", "30")):
 		if s.has("walk"):
 			Input.action_press("move_forward")
@@ -85,6 +103,41 @@ func _shoot(s: Dictionary, out: String) -> void:
 		await get_tree().process_frame
 	if s.has("map"):
 		world.toggle_map()
+	var free: Camera3D = null
+	if s.has("ui"):
+		world.hud.visible = true
+		world.gameplay.ui.call("open_" + String(s.ui).get_slice(":", 0), _ui_arg(String(s.ui))) if String(s.ui).contains(":") else world.gameplay.ui.call("open_" + String(s.ui))
+		if s.has("page"):
+			world.gameplay.ui.panel.page = s.page
+			world.gameplay.ui.panel.refresh()
+		if world.gameplay.ui.panel and world.gameplay.ui.panel.card:
+			world.gameplay.ui.panel.card.show_stack(world.gameplay.pack.stacks[2], world.gameplay)
+		if world.gameplay.ui.station:
+			var st := world.gameplay.ui.station as StationView
+			if st and st.chopping:
+				st.chopping.add(ItemStack.make(&"carrot", 3, 0.6), world.gameplay.pack)
+				st.chopping.blade_x = st.chopping.marks[1]
+				st.chopping.cut()
+			if world.gameplay.ui.station is CraftView:
+				var v := world.gameplay.ui.station as CraftView
+				v.begin(v.place.available()[int(s.get("craft", "0"))])
+				v.hands.progress = float(s.get("progress", "0.4"))
+				v.hands.heat = 0.8
+			if world.gameplay.ui.station is AlchemyView:
+				var v := world.gameplay.ui.station as AlchemyView
+				v.mortar = ItemStack.make(&"nettle", 3, 0.6)
+				v.grind(1.6)
+			for i in 60:
+				await get_tree().process_frame
+	world.gameplay.ui.visible = s.has("hud") or s.has("ui")
+	if s.has("cam"):   # Free camera in shop coordinates: cam=x,y,z,tx,ty,tz
+		var c: PackedFloat64Array = String(s.cam).split_floats(",")
+		free = Camera3D.new()
+		free.fov = float(s.get("fov", "65"))
+		free.far = 9000.0
+		world.gameplay.shop.add_child(free)
+		free.transform = Transform3D(Basis.IDENTITY, Vector3(c[0], c[1], c[2])).looking_at(Vector3(c[3], c[4], c[5]))
+		free.make_current()
 	if s.has("pause"):
 		world.pause_menu.visible = true
 	get_viewport().disable_3d = false
@@ -108,6 +161,11 @@ func _shoot(s: Dictionary, out: String) -> void:
 	Input.action_release("sprint")
 	if s.has("map"):
 		world.toggle_map()
+	if free:
+		world.rig.camera.make_current()
+		free.queue_free()
+	if s.has("ui"):
+		world.gameplay.ui.close()
 	print("saved %s at %s height %.1f biome %s  t=%d ms" % [s.shot, p, y, Biomes.of(w.biome_at(p.x, p.y)).title, Time.get_ticks_msec()])
 
 
@@ -116,6 +174,10 @@ func _find(at: String, w: WorldData) -> Vector2:
 	rng.seed = 5
 	if at == "settlement":
 		var q := SettlementBuilder.spawn_point(w)
+		return Vector2(q.x, q.z)
+	if at.begins_with("shop:"):
+		var l := at.trim_prefix("shop:").split_floats(",")
+		var q := world.gameplay.shop.to_global(Vector3(l[0], 0, l[1]))
 		return Vector2(q.x, q.z)
 	if at.contains(","):
 		return Vector2(float(at.get_slice(",", 0)), float(at.get_slice(",", 1)))
@@ -151,3 +213,80 @@ func _find(at: String, w: WorldData) -> Vector2:
 		elif w.biome_weight(q.x, q.y, int(at.trim_prefix("biome:"))) > 0.97 and h > 0.8 and w.rim_at(q.x, q.y) < -100.0 and w.lake_at(q.x, q.y) < 0 and w.normal_at(q.x, q.y, 3.0).y > 0.9 and w.river_at(q.x, q.y).x > 30.0:
 			return q
 	return Vector2.ZERO
+
+
+## Fills shelves, larders, pots and the queue so that there is something to see.
+## Every workplace owned and staffed, beds planted, goods on the racks.
+func _works_demo() -> void:
+	var g := world.gameplay
+	var prod := g.production
+	g.book.reputation = 900.0
+	g.book.money = 2340
+	for p: Workplace in prod.works.values():
+		p.owned = true
+		p.set_level(2)
+		var list := p.available()
+		for i in mini(list.size(), 3):
+			p.add_order(list[i].id, [-1, 5, 3][i])
+		if p.id == "kitchen":
+			continue
+		for i in mini(list.size(), 4):
+			p.output.add(ItemStack.make(list[i].id, 6, 0.3 + i * 0.15))
+			for part in list[i].parts:
+				if not String(part.any[0]).begins_with("#"):
+					p.input.add(ItemStack.make(StringName(part.any[0]), part.n * 2, 0.5))
+		p.input.add(ItemStack.make(&"firewood", 2, 0.5))
+		for i in p.beds.size():
+			if i < p.open_beds():
+				p.beds[i].sow(list[i % list.size()].id, 0.5)
+				p.beds[i].water = 1.0
+				p.beds[i].t = [1.0, 0.7, 0.4, 0.9, 1.0][i % 5]
+	for id: String in ["moonpetal", "venom_gland", "quartz", "emberroot", "honeycomb", "nettle", "spirit", "tallow", "nightbell"]:
+		prod.works.alchemy.input.add(ItemStack.make(StringName(id), 3, 0.6))
+	for t: String in WorksData.trades():
+		var free: Array = prod.people.values().filter(func(w: Worker) -> bool: return not w.hired())
+		free.sort_custom(func(a: Worker, b: Worker) -> bool: return a.skill(t) > b.skill(t))
+		prod.hire(free[0], t)
+		if free[0].place != "" and not prod.works[free[0].place].is_farm():
+			free[0].act = {craft = String(prod.works[free[0].place].queue[0].id), t = 0.3, q = 0.5}
+	var f := g.alchemy.flask
+	f.pour_base(ItemStack.make(&"spirit", 1, 0.6))
+	f.add(ItemStack.make(&"emberroot", 3, 0.6))
+	f.fuel = 200.0
+	f.fire = 0.8
+	f.heat = 0.78
+	f.t = 0.6
+	g.alchemy.learn(&"healing_potion", true)
+	g.alchemy.learn(&"ember_draught", true)
+
+
+func _stock(customers: int) -> void:
+	var g := world.gameplay
+	var ids := "bread honey_cake berry_pie honeycomb apple yarrow candle blanket meat_stew frostmint rabbit_pelt iron_ore salve hatchet lantern_oil rope moonpetal bloodstone meat_pie herbal_tea".split(" ")
+	var k := 0
+	for f in g.shop.fixtures:
+		for i in f.slots.size():
+			if f.enabled and f.slots[i] == null and k % 9 != 8:
+				f.put(i, ItemStack.make(StringName(ids[k % ids.size()]), 3 + k % 5, 0.3 + 0.1 * (k % 6)))
+			k += 1
+	if _filled:
+		return
+	_filled = true
+	for id: String in "carrot cabbage turnip flour egg butter milk morel wild_onion thyme venison trout blackberry honeycomb salt firewood branch water".split(" "):
+		(g.shop.pantry if id != "venison" else g.shop.cold).add(ItemStack.make(StringName(id), 5, 0.55))
+	for id: String in "morel yarrow elderberry iron_ore wolf_pelt feather silver_ring bread moonpetal quartz antler".split(" "):
+		g.pack.add(ItemStack.make(StringName(id), 4, 0.6))
+	g.shop.kitchen.fire = 0.8
+	for e: Array in [["pot", "carrot", 2], ["pot", "venison", 2], ["pot", "wild_onion", 1], ["pan", "trout", 1], ["bowl", "flour", 2], ["bowl", "egg", 1]]:
+		g.shop.kitchen.vessels[e[0]].add(ItemStack.make(StringName(e[1]), e[2], 0.6))
+	g.book.is_open = true
+	for i in customers:
+		g.shop.customers.send()
+
+
+func _ui_arg(t: String) -> Variant:
+	var a := t.get_slice(":", 1)
+	var shop := world.gameplay.shop
+	if t.begins_with("shelf"):
+		return shop.fixtures[int(a)]
+	return shop.get(a) if t.begins_with("transfer") else a

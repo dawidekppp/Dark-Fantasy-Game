@@ -2,7 +2,7 @@ class_name Sockets
 extends RefCounted
 ## Models carry empties called "S-<what>-<n>". This turns them into furniture, working doors, lights, fires, smoke and room volumes.
 
-const BUILDINGS: Array[StringName] = [&"cottage_a", &"cottage_b", &"cottage_c", &"stone_house", &"townhouse_a", &"townhouse_b", &"ell_house", &"tavern", &"smithy", &"warehouse", &"workshop", &"apothecary", &"barn", &"granary", &"shed", &"chapel", &"gatehouse", &"shop"]
+const BUILDINGS: Array[StringName] = [&"cottage_a", &"cottage_b", &"cottage_c", &"stone_house", &"townhouse_a", &"townhouse_b", &"ell_house", &"tavern", &"smithy", &"warehouse", &"workshop", &"apothecary", &"barn", &"granary", &"shed", &"chapel", &"gatehouse", &"shop", &"sawmill", &"tannery", &"greenhouse"]
 ## Light that belongs to a prop: position (Godot axes), range, energy, night = only burns after dark.
 const LIGHTS := {
 	candle_lit = {pos = Vector3(0, 0.28, 0), reach = 4.6, energy = 0.55}, candelabra = {pos = Vector3(0, 1.7, 0), reach = 5.5, energy = 0.8}, chandelier = {pos = Vector3(0, -0.45, 0), reach = 9.0, energy = 1.25},

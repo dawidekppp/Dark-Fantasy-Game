@@ -17,6 +17,10 @@ var hud := Hud.new()
 var world_map := WorldMap.new()
 var pause_menu := PauseMenu.new()
 var ambience := Ambience.new()
+var creatures := Ecosystem.new()
+var townsfolk := Townsfolk.new()
+var combat_view := CombatView.new()
+var gameplay := Gameplay.new()
 var air := AirParticles.new()
 var ready_to_play := false
 var playtime := 0.0
@@ -55,7 +59,7 @@ func _build(map_image: Image) -> void:
 	var tex := data.build_textures()
 	var save := Session.save_data
 	changes.from_dict(save.get("changes", {}))
-	for n: Node in [env, terrain, vegetation, water, places, player, rig, hud, world_map, pause_menu, ambience, air]:
+	for n: Node in [env, terrain, vegetation, water, places, player, rig, hud, world_map, pause_menu, ambience, air, gameplay, creatures, townsfolk, combat_view]:
 		add_child(n)
 	env.setup(data)
 	terrain.setup(data, _terrain_material(tex))
@@ -65,7 +69,12 @@ func _build(map_image: Image) -> void:
 	player.setup(data, rig)
 	player.add_to_group("player")
 	rig.setup(player)
+	gameplay.setup(self)
 	world_map.setup(data, map_image, places)
+	creatures.setup(data, player, env)
+	player.combat.eco = creatures
+	townsfolk.setup(self)
+	combat_view.setup(self)
 	places.discovered.connect(_on_discovered)
 	player.died.connect(_on_died)
 	player.footstep.connect(ambience.step)
@@ -83,6 +92,7 @@ func _build(map_image: Image) -> void:
 	if save.is_empty():
 		player.teleport(SettlementBuilder.spawn_point(data), data.settlement_rot + PI)
 		rig.yaw = data.settlement_rot
+		gameplay.start_new()
 	else:
 		_restore(save)
 	rig.snap()
@@ -156,11 +166,11 @@ func _focus_all() -> void:
 	places.set_focus(p)
 	var cam := rig.camera.global_position
 	var under := cam.y < data.water_level_at(cam.x, cam.z, data.height_at(cam.x, cam.z)) - 0.05
-	env.sheltered = not Rooms.at(cam).is_empty()
+	env.sheltered = gameplay.shop.is_inside(cam) or not Rooms.at(cam).is_empty() or gameplay.sites.under_glass(cam)
 	env.set_focus(cam, Biomes.of(maxi(_biome, 0)), under)
 	var room := Rooms.at(p + Vector3(0, 1.0, 0))
-	rig.indoors = not room.is_empty()
-	ambience.room = room.get("kind", &"")
+	rig.indoors = gameplay.shop.is_inside(p) or not room.is_empty()
+	ambience.room = room.get("kind", &"home" if gameplay.shop.is_inside(p) else &"")
 	air.update(cam, _biome, env)
 
 
@@ -268,10 +278,8 @@ func _on_died(reason: String) -> void:
 	await hud.fade(1.0, 1.4, reason)
 	player.set_physics_process(false)
 	player.teleport(SettlementBuilder.spawn_point(data), data.settlement_rot + PI)
-	player.health = 60.0
-	player.stamina = 100.0
-	player.breath = 100.0
-	player.mode = Player.Mode.GROUND
+	player.revive(60.0)
+	creatures.clear()
 	rig.snap()
 	env.hour = fmod(env.hour + 7.0, 24.0)
 	_focus_all()
@@ -292,7 +300,7 @@ func snapshot() -> Dictionary:
 	return {
 		seed = data.world_seed, generator = WorldGenerator.VERSION, playtime = playtime, day = env.day, hour = env.hour, weather = String(env.weather),
 		player = {x = p.x, y = p.y, z = p.z, yaw = player.facing(), cam_yaw = rig.yaw, cam_pitch = rig.pitch, health = player.health, stamina = player.stamina, breath = player.breath, lantern = player.lantern_on},
-		found = places.found.keys(), biomes = _seen_biomes.keys(), explored = Marshalls.raw_to_base64(world_map.explored.compress(FileAccess.COMPRESSION_DEFLATE)), changes = changes.to_dict(),
+		found = places.found.keys(), biomes = _seen_biomes.keys(), gameplay = gameplay.to_dict(), explored = Marshalls.raw_to_base64(world_map.explored.compress(FileAccess.COMPRESSION_DEFLATE)), changes = changes.to_dict(), creatures = creatures.to_dict(),
 	}
 
 
@@ -324,6 +332,11 @@ func _restore(s: Dictionary) -> void:
 	env.day = int(s.day)
 	env.hour = s.hour
 	env.set_weather(StringName(s.weather), true)
+	creatures.from_dict(s.get("creatures", {}))
+	if s.has("gameplay"):
+		gameplay.from_dict(s.gameplay)
+	else:   # Saves from version 0.1.0 have no shop yet.
+		gameplay.start_new()
 	for id: String in s.found:
 		if int(s.get("generator", 1)) == WorldGenerator.VERSION or id == "settlement":   # Other places moved with the land.
 			places.found[id] = true

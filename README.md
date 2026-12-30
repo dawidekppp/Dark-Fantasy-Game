@@ -2,7 +2,7 @@
 
 Single-player dark fantasy game for Windows: a small shop, a large wilderness, and creatures that make the trip between them dangerous. Built with Godot 4.7 and GDScript.
 
-**Current state:** version 0.2.0, the detailed world: village with 21 furnished buildings, caves, ruins and other places, new vegetation, weather and light. Loot, the working shop, creatures and people are being built on their own branches and are not in this one. See [docs/DEVLOG.md](docs/DEVLOG.md) for what works and what does not, and [docs/DESIGN.md](docs/DESIGN.md) for the full plan.
+**Current state:** an explorable world with creatures, sword combat, a living village, gathering, cooking, alchemy, production and a working shop. You can lease ten workplaces in the village, craft by hand, brew potions and hire people who do the work and carry the goods. See [docs/DEVLOG.md](docs/DEVLOG.md) for what works and what does not, and [docs/DESIGN.md](docs/DESIGN.md) for the full plan.
 
 ## Run from source
 
@@ -29,9 +29,12 @@ The result is one `.exe` with all game data inside. Check a build with `Hollowme
 | Shift / Alt | Sprint / walk |
 | Space | Jump, swim up |
 | Ctrl or C | Dive |
-| E | Open and close doors |
+| E / R | Use or take / second action (stock a shelf, take one, pull the cart, offer a villager work) |
+| Tab / B | Pack / recipe book (the alchemy journal opens from it) |
+| G | Put down what you carry in your arms |
 | F | Lantern |
 | M | Map |
+| Left / right mouse | Swing the sword / dodge |
 | Mouse wheel | Camera distance |
 | Esc | Pause, save, settings |
 | F3 | Debug information |
@@ -42,6 +45,9 @@ The result is one `.exe` with all game data inside. Check a build with `Hollowme
 godot --headless res://tests/compile_check.tscn
 godot --headless res://tests/test_world.tscn -- 1 7 42
 godot --headless --fixed-fps 60 res://tests/test_play.tscn
+godot --headless --fixed-fps 60 res://tests/test_beings.tscn -- part=town   # also part=wild, part=fight, part=save
+godot --headless --fixed-fps 60 res://tests/test_shop.tscn -- part=selling   # also part=cooking, part=save
+godot --headless --fixed-fps 60 res://tests/test_works.tscn -- part=staff   # also part=rules, part=hands, part=save
 godot --headless --fixed-fps 60 res://tests/test_places.tscn      # every door, stair, cave and some bridges
 godot --headless --fixed-fps 60 res://tests/bench_walk.tscn       # cost of the game logic per frame
 ```
@@ -57,6 +63,15 @@ blender -b --factory-startup -P tools/blender/build_models.py -- assets/models
 blender -b --factory-startup -P tools/blender/vegetation.py -- assets/models     # also buildings.py, props.py, places.py; add model names to build only those
 godot --headless --import .
 godot -s tools/bake_impostors.gd
+python3 tools/audio/gen_beasts.py assets/audio/beasts
+python3 tools/textures/gen_beings.py assets/textures
+```
+
+People and creatures (`tools/blender/people.py`, `beings.py`, on top of `organic.py`) also need scikit-image, scipy and fast-simplification, installed for Blender's own Python version in `/opt/bpylib`.
+
+```
+blender -b --factory-startup -P tools/blender/people.py -- assets/models/people/people.glb
+blender -b --factory-startup -P tools/blender/beings.py -- assets/models/creatures wolf
 ```
 
 Fonts: Cinzel and EB Garamond, SIL Open Font License (texts in `assets/fonts`).
