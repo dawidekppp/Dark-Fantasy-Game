@@ -40,6 +40,6 @@ func set_daylight(amount: float) -> void:
 		return
 	_daylight = amount
 	match kind:
-		&"cave": ambient_color_energy = 0.10
+		&"cave": ambient_color_energy = 0.24
 		&"ruin": ambient_color_energy = lerpf(0.06, 0.95, amount)
 		_: ambient_color_energy = lerpf(0.17, 0.72, amount)

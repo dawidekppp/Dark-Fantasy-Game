@@ -107,6 +107,71 @@ Models: 122 items and 37 shop and kitchen pieces, all made by `tools/blender/ite
 1. Merge the creature and villager work and run all tests again. The new village and landscape are already in.
 2. Alchemy, production chains and workers on top of the kitchen and shop code.
 
+## Session 2, 2026-12-30: world detail, buildings and atmosphere (version 0.2.0, phase A)
+
+### Where the game stands
+
+The land now has a furnished village, caves, ruins, farms, camps and wrecks, linked by roads and bridges. Every village building can be entered. **There is still nothing to do on this branch except explore.** The shop interior, items, customers and cooking, and the creatures and villagers, are built on two other branches and are not merged here.
+
+### Implemented
+
+| Area | What is there |
+|---|---|
+| Mountains | Ridge lines, rock layers with cliffs and ledges, talus, passes. Cliff, scree and snow materials follow slope and height |
+| Roads | Three gates, roads to the larger places, bridges fitted to both banks |
+| Vegetation | 51 new models: 12 trees, bushes, ferns, reeds, flowers, mushrooms, fallen trunks, stumps, roots, boulders. Clusters, clearings and undergrowth per biome. All tree crowns redrawn, distant trees re-rendered |
+| Village | 21 enterable buildings: cottages, houses, tavern with kitchen corner and upper floor, smithy, workshop, warehouse, apothecary, barn, granary, chapel, sheds. Market stalls, well, palisade, gatehouses, gardens, graves |
+| Interiors | Furniture placed inside the Blender models. Doors open, close and make a sound. Fires, candles, lamps, chimney smoke. Rooms are dark and lit by windows and flames |
+| Places | 76 per world, 20 kinds: rock, ice and sea caves, temple, hamlet, farmsteads, watchtowers, merchant camps, ruined houses and towers, graveyards, battlefield, swamp huts, giant bones, shipwrecks, shrines, camps |
+| Small finds | Animal tracks per biome, and things left beside the roads: broken wagons, cold camps, graves, milestones, broken walls. Sea stacks off the coast |
+| Light and weather | Longer dusk, readable nights, dawn mist, northern lights, rain splashes, wet ground, leaves, ash, snow and fireflies in the air, surf on the beaches. No rain indoors |
+| Camera and sound | The camera moves in close indoors. Rooms and caves have their own sound |
+
+### Tested
+
+| Check | Result |
+|---|---|
+| `compile_check` | 0 failures |
+| `test_world`, seeds 1, 7 and 42 | 0 failures. Same checks as before, on the new terrain and places |
+| `test_places`, seed 7 | 0 failures. Opens every village door and walks in, climbs three stairs, checks one place of each kind, walks into all three kinds of cave, crosses four bridges |
+| `test_play` | 0 failures |
+| `bench_walk`: 2 minutes along three roads at sprint speed | Game logic takes 0.5 ms per frame (median), 1.4 ms at worst in 95 % of frames. 9 of 7,200 frames were above 8 ms, the longest 17 ms. Drawing is not included |
+| Screenshots | About 50, on a software renderer: every biome, village by day, dusk and night, interiors, most places, one bridge |
+| Windows `.exe` | Exported (187 MB, one file). In Wine 10 it built a world, drew it, walked, saved and read the save back: `SMOKE TEST PASSED`, both without and with graphics (software rendering) |
+
+### Not tested
+
+- **Real Windows and a real graphics card**, so the frame rate is still unknown. At Medium the village square needs 2,500 to 3,400 draw calls and about 4 million triangles, shadows included. The temple in the dark forest is the heaviest spot for triangles, 6.2 million (7.8 before the trees were simplified). Open country needs 600 to 1,800 draw calls.
+- Interiors in every world: doors were tested in seed 7. The village is the same in all worlds, but the ground around it differs.
+- Sound by ear.
+
+### Known problems
+
+- Models are made by script. Tree crowns still look a little clumped up close, and stonework repeats.
+- Snow lies in saw-tooth edges on some distant ledges.
+- Caves are one tunnel with one chamber. All caves of a kind share one shape.
+- Hamlets and farmsteads are uninhabited, and only some of their houses have interiors.
+- In thick forest at close range the camera can still end up behind a trunk.
+
+### Replaced
+
+- `house_a` and `house_b`, the plain houses of Milestone 1, are gone. The new buildings take their place.
+- The generator is now version 2, so the land differs from 0.1.0. **Old saves still load:** the player wakes in the village with the same health, time, weather and explored map. Discovered places other than the village are forgotten, because the places have moved.
+
+### Mistakes found and fixed on the way
+
+- Nearly every front door could not be walked through: a lip of 2 cm at the top of the hidden entrance ramp stopped the player. The same lip blocked stairs and bridges. `test_places` found it.
+- Caves first stood like domes on open ground. The terrain now rises around them.
+- One cave sat on a plateau that nobody could climb to.
+- Grass grew through the floors of caves and houses.
+- Places on slopes stood on mounds, dusk was black and two forests were too dark at noon.
+
+### Next
+
+1. Merge the shop and the creature branches, then run all tests on the result.
+2. Play it on a real PC and note the frame rate (F3).
+3. Phase D: alchemy, production and workers in the buildings that are ready for them.
+
 ## Session 1, 2026-12-30: design document and Milestone 1 (version 0.1.0)
 
 ### Where the game stands

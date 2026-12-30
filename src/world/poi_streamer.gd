@@ -19,6 +19,7 @@ var _wayside: Array[Dictionary] = []
 
 func setup(world: WorldData) -> void:
 	data = world
+	Footprints.clear()
 	_wayside = Wayside.plan(world)
 
 

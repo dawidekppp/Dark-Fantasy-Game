@@ -13,6 +13,7 @@ const HASH_N := 128
 const STRATA := 19.0               ## Thickness of the rock layers that form cliff bands.
 const RIVER_BANK := 26.0      ## Distance over which river banks blend into the terrain.
 const SETTLEMENT_FLAT := 74.0
+const CAVE_HILL := 46.0            ## Reach of the hill around a cave.
 const SETTLEMENT_BLEND := 80.0
 const ROAD_N := 2048               ## Road distance field, 4 m per texel.
 const ROAD_REACH := 24.0           ## Metres covered by the field on both sides of a road.
@@ -38,7 +39,7 @@ var settlement := Vector3.ZERO
 var settlement_rot := 0.0
 
 var _segs := PackedFloat32Array()
-var _pads := PackedFloat32Array()       ## x, z, level, flat radius, blend width per levelled building site.
+var _pads := PackedFloat32Array()       ## x, z, level, flat radius, blend width, rotation, hill height per levelled building site.
 var _pad_hash: Array[PackedInt32Array] = []
 var _hash: Array[PackedInt32Array] = []
 var _detail := FastNoiseLite.new()
@@ -95,13 +96,13 @@ func build_pads(sizes: Dictionary) -> void:
 		level = lerpf(level / 10.0, lowest, 0.45)   # Sites are cut into a slope more than they are heaped up.
 		if p.type.begins_with("cave"):   # Dug into the slope: level with the ground in front of the mouth.
 			level = height_at(p.x + sin(p.rot) * s.x, p.z + cos(p.rot) * s.x)
-		list.append_array([p.x, p.z, level, s.x, s.y])
+		list.append_array([p.x, p.z, level, s.x, s.y, p.rot, 7.0 if p.type.begins_with("cave") else 0.0])
 	var cells: Array[PackedInt32Array] = []
 	cells.resize(HASH_N * HASH_N)
 	for i in cells.size():
 		cells[i] = PackedInt32Array()
-	for i in range(0, list.size(), 5):
-		var r := list[i + 3] + list[i + 4]
+	for i in range(0, list.size(), 7):
+		var r := maxf(list[i + 3] + list[i + 4], CAVE_HILL if list[i + 6] > 0.0 else 0.0)
 		for z in range(clampi(int((list[i + 1] - r + HALF) / HASH_CELL), 0, HASH_N - 1), clampi(int((list[i + 1] + r + HALF) / HASH_CELL), 0, HASH_N - 1) + 1):
 			for x in range(clampi(int((list[i] - r + HALF) / HASH_CELL), 0, HASH_N - 1), clampi(int((list[i] + r + HALF) / HASH_CELL), 0, HASH_N - 1) + 1):
 				cells[z * HASH_N + x].append(i)
@@ -203,6 +204,8 @@ func _finish(x: float, z: float, h: float, r: float) -> float:
 			var pd := sqrt(px * px + pz * pz)
 			if pd < _pads[i + 3] + _pads[i + 4]:
 				h = lerpf(_pads[i + 2], h, smoothstep(_pads[i + 3], _pads[i + 3] + _pads[i + 4], pd))
+			if _pads[i + 6] > 0.0 and pd < CAVE_HILL:
+				h += _pads[i + 6] * _cave_hill(px, pz, _pads[i + 5])
 	var ids := _hash[hz * HASH_N + hx]
 	if ids.is_empty():
 		return h
@@ -217,6 +220,17 @@ func _finish(x: float, z: float, h: float, r: float) -> float:
 		var e := d - w
 		return lerpf(level + 0.25 + e * 0.32, h, smoothstep(0.0, RIVER_BANK, e))
 	return h
+
+
+## Shape (0..1) of the hill that a cave lies in: a horseshoe around the rock shell, open in front of the mouth.
+func _cave_hill(px: float, pz: float, rot: float) -> float:
+	var v := px * sin(rot) + pz * cos(rot)     # Towards the mouth.
+	var u := px * cos(rot) - pz * sin(rot)
+	var out := Vector2(u, v - clampf(v, -7.0, 9.0)).length() - lerpf(6.7, 4.4, smoothstep(-5.0, 5.0, v))
+	if out <= 0.0:
+		return 0.0
+	var lumps := 0.82 + 0.36 * _crag.get_noise_2d(px * 2.2 + 300.0, pz * 2.2)
+	return smoothstep(0.0, 2.4, out) * (1.0 - smoothstep(2.0, 27.0, out)) * smoothstep(15.0, 6.0, v) * lumps
 
 
 ## Returns (distance, water level, half width, 0) for the closest river segment.

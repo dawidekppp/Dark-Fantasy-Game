@@ -36,7 +36,8 @@ def broad(seed, H, R, bark, leaf, levels=3, trunk=.38, splay=.8, leaves=5, card=
         n = [6, 5, 4, 3][lv]; pts, rad = [p], [r * (1.5 if lv == 0 else 1)]; q, dd = p.copy(), d.normalized()
         for i in range(n):
             j = V((random.uniform(-1, 1), random.uniform(-1, 1), random.uniform(-.6, .8))) * gnarl * (.6 if lv == 0 else 1.2); dd = (dd + j + V((0, 0, .05 * lv))).normalized(); q = q + dd * L / n; pts.append(q.copy()); rad.append(max(r * (1 - .62 * (i + 1) / n), .012))
-        if lv < levels or not leaf or lv == 0: g.tube(pts, rad, bark, [9, 6, 4, 3][lv], .3, uscale=[2, 1, 1, 1][lv])  # outermost twigs are hidden by leaves
+        keep = [0, 2, 4] if lv == 2 else [0, 3] if lv == 3 else range(n + 1)   # Thin limbs need few rings.
+        if lv < levels or not leaf or lv == 0: g.tube([pts[i] for i in keep], [rad[i] for i in keep], bark, [9, 6, 4, 3][lv], .3, uscale=[2, 1, 1, 1][lv])  # outermost twigs are hidden by leaves
         if lv < levels:
             k = kids[min(lv, len(kids) - 1)]; a0 = random.random() * 6.28
             for c in range(k):
@@ -312,7 +313,7 @@ MODELS = {
     'swamp_a': lambda: broad(11, 15, .5, 'bark_dead', 'leaf_broad_dark', trunk=.62, leaves=2, card=2.4, gnarl=.25, roots=10, splay=1.1),
     'bush_a': lambda: bush(1, 1.5, 'leaf_broad'), 'bush_b': lambda: bush(2, 1.3, 'leaf_broad_dark'), 'bush_dead': lambda: bush(3, 1.2, 'leaf_dead', 9), 'fern_a': lambda: fern(1), 'grass_a': lambda: tuft('leaf_grass', .75), 'drygrass_a': lambda: tuft('leaf_drygrass', .7), 'flower_a': lambda: tuft('leaf_flower', .7), 'reed_a': lambda: tuft('leaf_reed', 2.1),
     'rock_a': lambda: rock(1, (1, .85, .7)), 'rock_b': lambda: rock(2, (1.2, .8, .95), 20), 'rock_c': lambda: rock(3, (.8, 1.1, .5), 12, 2), 'crag_a': lambda: rock(4, (3.2, 2.6, 4.6), 22, 3), 'monolith': lambda: rock(5, (.75, .45, 2.3), 26, 3), 'log_a': lambda: log(1), 'stump_a': lambda: stump(2), 'mushroom_a': lambda: mushrooms(1),
-    'shop': lambda: house(1, 9, 6.6, 3.1, 1.0, True, True), 'house_a': lambda: house(2, 6.6, 5.4, 2.7, 1.1), 'house_b': lambda: house(3, 8.2, 5.4, 2.8, .95), 'well': well, 'fence': fence, 'lamp': lamp, 'cart': cart,
+    'shop': lambda: house(1, 9, 6.6, 3.1, 1.0, True, True), 'well': well, 'fence': fence, 'lamp': lamp, 'cart': cart,
     'ruin_tower': tower, 'ruin_arch': arch_ruin, 'ruin_cabin': cabin_ruin, 'shipwreck': shipwreck, 'camp': camp}
 only = sys.argv[sys.argv.index('--') + 2:]
 for n, f in MODELS.items():

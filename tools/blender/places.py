@@ -169,7 +169,7 @@ def cave(mat='rock', L=26.0, seed=1, W=4.8, H=3.9, ice=False):
         if i % 3 == 0 and abs(p.x - C(t).x) > .9: g.tube([V((p.x, p.y, -.3)), V((p.x, p.y, l * .35)), V((p.x, p.y, l * .7))], [r * 2, r, .01], mm, 6)
     for i in range(20): t = rnd(-.02, 1.0); s = random.choice((-1, 1)); q = rnd(.5, 1.6); c = C(max(0, min(1, t))); put(g, rock(seed * 100 + i, (q, q * .9, q * .75), 12, 2, mat), c + V((s * (wid(t) / 2 + 3.0 + rnd(0, 2.6)), rnd(-1.5, 1.5), q * .2)), rz(rnd(0, 6)))
     for i in range(12): t = rnd(.25, .95); s = random.choice((-1, 1)); q = rnd(.2, .5); put(g, rock(seed * 200 + i, (q, q, q * .7), 9, 1, 'ice_block' if ice else mat), C(t) + V((s * wid(t) * .42 * end(t), 0, q * .2)), rz(rnd(0, 6)))
-    ch = C(.72); sc = lambda x, y, z=0: ch + V((x, y, z)); socket('room', C(.72) + Z * 2.4, 0, (wid(.72) + 1, L * .52, hei(.72) + 1.5)); socket('room', C(.25) + Z * 1.7, 0, (W + 2.6, L * .42, H + 2.4)); return g, C, sc, wid
+    ch = C(.72); sc = lambda x, y, z=0: ch + V((x, y, z)); socket('room', C(.72) + Z * 2.4, 0, (wid(.72) * 1.3 + 1.6, L * .57, hei(.72) * 1.3 + 2.6)); socket('room', C(.25) + Z * 1.7, 0, (W * 1.4 + 2.2, L * .44, H * 1.3 + 2.6)); return g, C, sc, wid
 def cave_rock():
     g, C, sc, w = cave('rock', 27, 1.3)
     for t in (.14, .3, .46): c = C(t); [beam(g, c + V((s * 1.6, 0, -.2)), c + V((s * 1.45, 0, 2.75)), .2, 'planks_dark') for s in (-1, 1)]; beam(g, c + V((-1.85, 0, 2.8)), c + V((1.85, 0, 2.8)), .22, 'planks_dark')

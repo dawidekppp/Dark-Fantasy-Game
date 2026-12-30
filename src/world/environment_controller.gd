@@ -87,6 +87,7 @@ func setup(world: WorldData) -> void:
 	add_child(we)
 	for l: DirectionalLight3D in [_sun, _moon]:
 		l.shadow_enabled = true
+		l.shadow_caster_mask = 0xFFFFFFFF & ~ModelSpawner.INTERIOR_LAYER   # Roofs shade the furniture already.
 		l.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 		l.directional_shadow_split_1 = 0.07
 		l.directional_shadow_split_2 = 0.2
@@ -260,7 +261,7 @@ func _update_light(delta: float) -> void:
 	var sun_dir := Vector3(cos(a), sin(a) * 0.86, sin(a) * 0.5 + 0.12).normalized()
 	var moon_dir := Vector3(-cos(a), -sin(a) * 0.8, 0.42).normalized()
 	var e := sun_dir.y
-	var daylight := smoothstep(-0.12, 0.28, e)
+	var daylight := lerpf(smoothstep(-0.12, 0.28, e), smoothstep(-0.34, 0.2, e), 0.35)   # Light lingers after the sun has set.
 	var dusk := smoothstep(-0.22, 0.02, e) * smoothstep(0.42, 0.06, e)
 	var night := 1.0 - smoothstep(-0.2, 0.04, e)
 	_sun.look_at_from_position(Vector3.ZERO, -sun_dir, Vector3.UP if absf(e) < 0.98 else Vector3.RIGHT)
@@ -302,9 +303,10 @@ func _update_light(delta: float) -> void:
 	_sky_mat.set_shader_parameter("cloud_lit", Color(0.17, 0.20, 0.26).lerp(Color(0.90, 0.90, 0.89), daylight).lerp(Color(0.95, 0.62, 0.45), dusk * 0.6) * lerpf(1.0, 0.72, grey))
 	_sky_mat.set_shader_parameter("cloud_dark", Color(0.055, 0.065, 0.09).lerp(Color(0.45, 0.48, 0.52), daylight).lerp(Color(0.36, 0.27, 0.31), dusk * 0.6) * lerpf(1.0, 0.66, grey))
 	# Half from the sky picture, half an even fill, so the ground under dense trees stays readable by day.
-	_env.ambient_light_color = horizon.lerp(zenith, 0.35)
-	_env.ambient_light_sky_contribution = lerpf(1.0, 0.5, daylight)
-	_env.ambient_light_energy = lerpf(2.6, 3.0, daylight) * lerpf(1.0, _mood.energy, 0.4)
+	_env.ambient_light_color = horizon.lerp(zenith, 0.35) + Color(0.055, 0.075, 0.105) * (1.0 - daylight)
+	_env.ambient_light_sky_contribution = 0.5
+	# Dense woods take sunlight away; the eye gets used to that, so the fill grows instead.
+	_env.ambient_light_energy = lerpf(2.6, 3.0, daylight) * (1.0 + (1.0 - _mood.energy) * 2.0 * daylight)
 	if _underwater:
 		_env.fog_light_color = Color(0.05, 0.13, 0.14) * lerpf(0.2, 1.0, daylight)
 		_env.fog_density = 0.085

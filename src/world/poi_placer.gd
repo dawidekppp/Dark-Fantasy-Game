@@ -28,7 +28,7 @@ const TYPES := {
 }
 ## Radius around a place that stays free of trees.
 const CLEARING := {settlement = 92.0, hamlet = 46.0, temple = 30.0, giant_bones = 24.0, farmstead = 40.0, merchant_camp = 24.0, ruin_tower = 15.0, stone_circle = 16.0, ruin_arch = 13.0, shipwreck = 16.0,
-	graveyard = 20.0, battlefield = 26.0, cave_rock = 24.0, cave_ice = 24.0, cave_sea = 24.0, watchtower = 13.0, swamp_hut = 11.0, ruin_house = 12.0}
+	graveyard = 20.0, battlefield = 26.0, cave_rock = 17.0, cave_ice = 17.0, cave_sea = 17.0, watchtower = 13.0, swamp_hut = 11.0, ruin_house = 12.0}
 
 ## Ground levelled for buildings: flat radius, then the width over which it blends into the land.
 const PADS := {hamlet = Vector2(30, 24), temple = Vector2(19, 18), giant_bones = Vector2(9, 14), farmstead = Vector2(28, 24), merchant_camp = Vector2(13, 12), ruin_tower = Vector2(7, 9), watchtower = Vector2(7, 9), stone_circle = Vector2(10, 12),
@@ -113,6 +113,8 @@ func place_points_of_interest() -> void:
 				continue
 			if _w.normal_at(x, z, 7.0).y < def[2] or not _far_enough(x, z, type, def[1]):
 				continue
+			if h > 45.0 and not _can_climb_to(x, z):
+				continue
 			var n := _rng.randi() % names.size()
 			var rot := _rng.randf() * TAU
 			if type.begins_with("cave") or type == "hamlet":   # Entrances face downhill, hamlets face the sea.
@@ -121,6 +123,38 @@ func place_points_of_interest() -> void:
 			_w.pois.append({id = "%s_%d" % [type, placed], type = type, name = names[n], x = x, z = z, rot = rot})
 			names.remove_at(n)
 			placed += 1
+
+
+## True when a walker from the lowlands can climb to a point: keeps places off heights that are walled in by cliffs.
+func _can_climb_to(x: float, z: float) -> bool:
+	const CELL := 8.0
+	const STEEP := 0.98
+	var steps: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var heights := {Vector2i.ZERO: _w.height_at(x, z)}
+	var stack: Array[Vector2i] = [Vector2i.ZERO]
+	while not stack.is_empty() and heights.size() < 16000:
+		var c: Vector2i = stack.pop_back()
+		var here: float = heights[c]
+		if here < 40.0:
+			return true
+		var firm := _w.normal_at(x + c.x * CELL, z + c.y * CELL, CELL).y > 0.72
+		var next: Array[Vector3] = []
+		for s in steps:
+			var q := c + s
+			if heights.has(q):
+				continue
+			var at := Vector2(x + q.x * CELL, z + q.y * CELL)
+			var h := _w.height_at(at.x, at.y)
+			# The walker comes from q and goes up (or down) to c.
+			if absf(here - h) > CELL * STEEP or (here > h and not firm) or _w.rim_at(at.x, at.y) > 0.0:
+				continue
+			heights[q] = h
+			next.append(Vector3(q.x, h, q.y))
+		# The lowest neighbour is tried first.
+		next.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.y > b.y)
+		for v in next:
+			stack.append(Vector2i(int(v.x), int(v.z)))
+	return false
 
 
 ## Height difference on a circle around a point.
