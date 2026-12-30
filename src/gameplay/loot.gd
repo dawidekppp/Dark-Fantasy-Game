@@ -19,10 +19,21 @@ const PLACES := {
 	watchtower = [2, 1, {lantern_oil = 2, rope = 2, firewood = 2, bandage = 1.5}, {strongbox = 1, silver_ring = 1}],
 	giant_bones = [5, 0, {bone = 5, tusk = 1.5, claw = 1.5}, {ancient_scale = 2, monster_eye = 1}],
 	shrine = [2, 0, {candle = 4, old_coin = 3, yarrow = 2}, {idol = 1, silver_ring = 1}],
+	castle = [9, 5, {old_coin = 5, knife = 2, bandage = 1.5, candle = 2, silver_ring = 2, recipe_page = 1.5, formula_page = 1.5}, {strongbox = 3, funeral_mask = 1.5, statue = 1.5, short_sword = 2, old_kings_crown = 0.6, idol = 1.5}],
+	lost_village = [7, 3, {candle = 3, blanket = 2, rope = 2, old_coin = 3, wooden_bowl = 2, recipe_page = 3, formula_page = 2, bandage = 1.5}, {silver_ring = 3, strongbox = 2, keepsake_chest = 1, marble_bust = 1}],
+	lighthouse = [3, 1, {lantern_oil = 4, rope = 3, seashell = 2, candle = 2}, {strongbox = 2, silver_ring = 2}],
+	mine = [7, 3, {iron_ore = 5, copper_ore = 3, coal = 4, rope = 1.5, quartz = 2}, {silver_ore = 4, bloodstone = 2, strongbox = 1, rune_tablet = 0.6}],
+	lab_ruin = [6, 2, {formula_page = 5, quartz = 2, nightbell = 1.5, fenroot = 2, spirit = 2}, {healing_potion = 2, night_drops = 1, frost_ink = 1, moon_elixir = 0.4, bloodstone = 1.5}],
+	great_tree = [6, 0, {moonpetal = 3, nightbell = 3, honeycomb = 2, bone = 1.5}, {idol = 2, rune_tablet = 2, heartwood = 3}],
+	nest = [7, 0, {bone = 5, claw = 3, feather = 3, tusk = 1.5}, {monster_eye = 3, ancient_scale = 3, silver_ring = 1}],
+	crystals = [8, 0, {quartz = 5, frost_crystal = 2}, {frost_crystal = 4, bloodstone = 3}],
+	aqueduct = [3, 1, {old_coin = 4, quartz = 1.5, rope = 1}, {marble_bust = 1.5, statue = 1.5, rune_tablet = 1}],
+	landing = [2, 0, {rope = 2, driftwood = 3, lantern_oil = 1.5}, {silver_ring = 1}],
 	hamlet = [0, 0, {}, {}], farmstead = [0, 0, {}, {}], merchant_camp = [0, 0, {}, {}],   # People live here.
 }
 ## Distance from the middle: outside the walls of the larger places.
-const RING := {temple = [11.0, 20.0], ruin_house = [5.5, 11.0], watchtower = [4.5, 9.0], battlefield = [3.0, 20.0], graveyard = [4.0, 13.0], giant_bones = [5.0, 18.0], cave_rock = [10.0, 18.0], cave_ice = [10.0, 18.0], cave_sea = [10.0, 18.0]}
+const RING := {temple = [11.0, 20.0], ruin_house = [5.5, 11.0], watchtower = [4.5, 9.0], battlefield = [3.0, 20.0], graveyard = [4.0, 13.0], giant_bones = [5.0, 18.0], cave_rock = [10.0, 18.0], cave_ice = [10.0, 18.0], cave_sea = [10.0, 18.0],
+	castle = [9.0, 19.0], lost_village = [5.0, 23.0], lighthouse = [6.2, 11.0], mine = [21.0, 29.0], lab_ruin = [7.5, 12.0], great_tree = [8.0, 13.0], nest = [1.5, 8.0], crystals = [4.0, 13.0], aqueduct = [4.0, 18.0]}
 const ANYWHERE := [2, 1, {old_coin = 3, bone = 2, rope = 1.5, candle = 1.5, recipe_page = 1.2, formula_page = 1.2}, {idol = 2, silver_ring = 2, strongbox = 1}]
 
 var game: Gameplay

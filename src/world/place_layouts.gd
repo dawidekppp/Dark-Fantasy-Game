@@ -17,7 +17,7 @@ func _init(builder: PlaceBuilder) -> void:
 
 
 func build(type: String) -> void:
-	_b.lived_in = type in ["hamlet", "merchant_camp", "watchtower", "cave_rock", "cave_sea", "shrine", "swamp_hut"]
+	_b.lived_in = type in ["hamlet", "merchant_camp", "watchtower", "cave_rock", "cave_sea", "shrine", "swamp_hut", "lighthouse", "mine", "landing"]
 	if type.begins_with("cave"):
 		_cave(type)
 	elif has_method("_" + type):
@@ -316,3 +316,123 @@ func _cave(type: String) -> void:
 		_b.put(&"net_rack", -5.5, 17.0, 0.4)
 		_b.put(&"sea_stack_a", 24.0, 24.0, _f(0, 6), {sink = 1.5, reach = 1800.0})
 	_scatter([&"boulder_a", &"slabs_a"] if type != "cave_ice" else [&"rock_snow_a"], 5, 15.0, 20.0, {sizes = Vector2(0.5, 1.0), sink = 0.4})
+
+
+# ---------------------------------------------------------------- landmarks added in version 0.4
+
+## Ruined castle: keep in the middle of a walled court, gate towards local +Z.
+func _castle() -> void:
+	_b.put(&"castle_keep", 0.0, -9.0)
+	_b.put(&"castle_gate", 0.0, 22.0)
+	for t: Array in [[-22.0, 22.0], [22.0, 22.0], [-22.0, -22.0], [22.0, -22.0]]:
+		_b.put(&"castle_tower", t[0], t[1], _f(0, 6))
+	var walls := []
+	for s: float in [-1.0, 1.0]:
+		walls.append([s * 14.5, 22.0, 0.0])
+	for i in 4:
+		walls.append([-13.5 + i * 9.0, -22.0, S])
+		walls.append([-22.0, -13.5 + i * 9.0, W])
+		walls.append([22.0, -13.5 + i * 9.0, E])
+	for w: Array in walls:
+		if _r.randf() < 0.9:
+			_b.put(&"castle_wall_broken" if _r.randf() < 0.42 else &"castle_wall", w[0], w[1], w[2], {reach = 1500.0})
+	for q: Array in [[&"well", 11.0, 6.0, 0.3], [&"tent_torn", -12.0, 8.0, 0.8], [&"campfire_cold", -9.0, 11.0, 0.0], [&"wagon_broken", 9.0, 14.0, 1.2], [&"statue_broken", 5.0, 3.0, 0.2], [&"ruin_corner", -17.0, -14.0, 0.0], [&"gallows", 14.0, -2.0, 2.0]]:
+		_b.put(q[0], q[1], q[2], q[3])
+	_scatter([&"arms_ground", &"bones_human", &"war_banner", &"barrel_a", &"crate_b"], 14, 9.0, 18.0)
+	_scatter([&"ivy_a", &"bush_thorn"], 16, 15.0, 21.0, {reach = 140.0})
+
+
+## A whole village that was left in one night.
+func _lost_village() -> void:
+	for q: Array in [[&"house_burned", -20.0, -9.0, 0.5], [&"house_abandoned", -7.0, -19.0, 0.1], [&"house_abandoned", 12.0, -18.0, -0.3], [&"house_burned", 23.0, -3.0, -1.4], [&"house_abandoned", 20.0, 15.0, -2.2], [&"cabin_ruin", -22.0, 10.0, 1.6], [&"house_burned", -9.0, 21.0, 2.9]]:
+		_b.put(q[0], q[1], q[2], q[3] + _f(-0.1, 0.1), {reach = 900.0})
+	_b.put(&"well", 0.0, 0.0)
+	_b.put(&"gallows", 4.5, 3.0, 0.9)
+	for q: Array in [[&"signpost", 6.0, 26.0, 0.2], [&"wagon_broken", -3.0, 8.0, 0.7], [&"stall_cloth", 7.0, -6.0, -0.7], [&"campfire_cold", -4.0, -5.0, 0.0], [&"trough", -7.0, 2.0, 0.4], [&"dead_a", 11.0, 6.0, 0.0], [&"scarecrow", 1.6, 1.2, 2.4]]:
+		_b.put(q[0], q[1], q[2], q[3], {reach = 1400.0} if q[0] == &"dead_a" else {})
+	for i in 5:
+		_b.put(&"grave_c", 9.0 + i * 2.2, 24.0 + _f(-0.4, 0.4), S + _f(-0.2, 0.2))
+	_fence(&"fence_broken", -27.0, -16.0, -14.0, -25.0, 0.3)
+	_fence(&"wall_broken", 28.0, -10.0, 28.0, 12.0, 0.35)
+	_fence(&"fence_broken", -29.0, 3.0, -25.0, 20.0, 0.3)
+	_scatter([&"barrel_a", &"bucket_a", &"crate_b", &"wheel_a", &"bones_human", &"basket_a"], 15, 5.0, 24.0)
+	_scatter([&"bush_thorn", &"bush_a", &"ivy_a"], 18, 8.0, 27.0, {reach = 140.0})
+
+
+func _lighthouse() -> void:
+	_b.put(&"lighthouse", 0.0, 0.0, 0.0, {reach = 3200.0})
+	_b.put(&"woodpile", 5.8, 2.6, -1.2)
+	_b.put(&"boat_broken", -7.5, 4.0, 1.9)
+	_b.put(&"net_rack", 7.0, -4.0, 0.7)
+	_b.put(&"bench_a", 1.8, 7.4, 0.0)
+	_b.put(&"barrel_a", 5.2, 4.6)
+	_scatter([&"boulder_a", &"slabs_a"], 5, 8.0, 13.0, {sizes = Vector2(0.4, 0.8), sink = 0.3})
+
+
+## A shaft into the hillside, with everything the miners left at its mouth.
+func _mine() -> void:
+	_b.put(&"mine", 0.0, 0.0, 0.0, {sink = 0.05, reach = 1600.0})
+	_b.put(&"headframe", 9.5, 21.0, 0.4, {reach = 1200.0})
+	_b.put(&"spoil_heap", -9.0, 25.0, 0.5, {reach = 700.0})
+	_b.put(&"spoil_heap", -5.0, 31.0, 2.0, {reach = 700.0})
+	_b.put(&"ore_cart", 1.0, 25.4, E + 0.1)
+	for q: Array in [[&"handcart", 5.2, 20.5, 0.7], [&"lamp_post", -3.6, 20.5, 1.2], [&"crate_a", 5.6, 18.4, 0.3], [&"tent_torn", 12.0, 29.0, -0.8], [&"campfire_cold", 9.0, 30.0, 0.0], [&"sawhorse", -5.5, 21.0, 0.3], [&"barrel_a", 4.6, 23.0, 0.0]]:
+		_b.put(q[0], q[1], q[2], q[3])
+	_scatter([&"boulder_a", &"slabs_a"], 6, 19.0, 24.0, {sizes = Vector2(0.4, 0.9), sink = 0.4})
+
+
+func _lab_ruin() -> void:
+	_b.put(&"lab_ruin", 0.0, 0.0, 0.0, {reach = 1200.0})
+	_b.put(&"statue_broken", -4.0, 9.0, 0.3)
+	_b.put(&"brazier", 3.0, 7.4)
+	_b.put(&"tomb", 9.5, 4.0, 0.7)
+	_scatter([&"toxic_a", &"mushroom_glow"], 14, 7.5, 12.0, {reach = 110.0})
+	_scatter([&"ivy_a", &"bush_thorn"], 8, 7.0, 11.0, {reach = 140.0})
+
+
+func _great_tree() -> void:
+	_b.put(&"great_tree", 0.0, 0.0, 0.0, {reach = 2600.0})
+	_scatter([&"mushroom_glow", &"foxglove_a", &"fern_b"], 22, 7.5, 14.0, {reach = 110.0})
+	_b.put(&"standing_b", -5.0, 11.0, 0.4, {size = 0.7})
+	_b.put(&"standing_b", 5.0, 11.0, -0.4, {size = 0.7})
+
+
+func _nest() -> void:
+	_b.put(&"nest_giant", 0.0, 0.0, 0.0, {reach = 700.0})
+	_scatter([&"bones_a", &"bones_human"], 9, 5.5, 11.0)
+	_b.put(&"wagon_broken", 9.0, 3.0, _f(0, 6))
+	_scatter([&"boulder_a"], 4, 7.0, 12.0, {sizes = Vector2(0.5, 1.0), sink = 0.4})
+
+
+## Glowing crystal growths around the largest one.
+func _crystals() -> void:
+	_b.put(&"crystal_c", 0.0, 0.0, 0.0, {reach = 1300.0})
+	for i in 9:
+		var a := i * TAU / 9.0 + _f(-0.25, 0.25)
+		var d := _f(4.5, 13.0)
+		_b.put(_any([&"crystal_a", &"crystal_b", &"crystal_b"]), cos(a) * d, sin(a) * d, _f(0, 6), {size = _f(0.6, 1.25), reach = 700.0})
+
+
+func _aqueduct() -> void:
+	for i in 6:
+		_b.put(&"aqueduct" if i in [1, 2, 4] else &"aqueduct_broken", 0.0, -25.0 + i * 10.0, E if i < 3 else W, {reach = 1800.0, sink = 0.3})
+	_scatter([&"slabs_a", &"column_fallen", &"ruin_wall_low"], 7, 6.0, 20.0, {sizes = Vector2(0.6, 1.0), sink = 0.2})
+	_scatter([&"ivy_a", &"bush_a"], 12, 3.0, 22.0, {reach = 140.0})
+
+
+## A jetty at a lake. The boat itself belongs to src/gameplay/boats.gd.
+func _landing() -> void:
+	_b.put(&"signpost", -3.0, -1.5, 0.3)
+	_b.put(&"lamp_post", 2.6, 0.0, 2.2)
+	_b.put(&"net_rack", -4.5, 2.5, 0.4)
+	_b.put(&"barrel_a", 3.6, 1.6)
+	_b.after(func() -> void:
+		var z := 0.0
+		while z < 30.0:
+			var g := _b.ground(0.0, z)
+			var level := _b.data.water_level_at(g.x, g.z, g.y)
+			if level > g.y + 0.02:
+				for i in 3:
+					_b.put(&"dock", 0.0, z + 0.5 + i * 4.0, 0.0, {y = level + 0.25, reach = 500.0})
+				return
+			z += 1.0)

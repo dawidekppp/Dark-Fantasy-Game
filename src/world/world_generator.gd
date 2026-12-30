@@ -7,7 +7,7 @@ extends RefCounted
 ##   4. roads and bridges between them
 ## The structure (sea south, wall on the other sides, snow behind an inner range) is fixed; the seed moves everything within it.
 
-const VERSION := 2            ## Bump when output changes. Saves store it, so old positions can be moved to safe ground.
+const VERSION := 3            ## Bump when output changes. Saves store it, so old positions can be moved to safe ground.
 const G := WorldData.GRID
 const CELL := WorldData.CELL
 const HALF := WorldData.HALF

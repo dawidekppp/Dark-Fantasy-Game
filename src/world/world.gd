@@ -338,7 +338,7 @@ func _restore(s: Dictionary) -> void:
 	else:   # Saves from version 0.1.0 have no shop yet.
 		gameplay.start_new()
 	for id: String in s.found:
-		if int(s.get("generator", 1)) == WorldGenerator.VERSION or id == "settlement":   # Other places moved with the land.
+		if int(s.get("generator", 1)) >= 2 or id == "settlement":   # Places have kept their positions since version 2.
 			places.found[id] = true
 	for b: float in s.biomes:
 		_seen_biomes[int(b)] = true

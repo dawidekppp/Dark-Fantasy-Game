@@ -12,6 +12,11 @@ const RANGE := 215.0
 const FORGET := 290.0
 const LIMIT := 48
 const RECOVERY_DAYS := 4
+## Places that always have an owner: place type -> species by biome ("" = anywhere).
+const DENS := {
+	nest = {WorldData.Biome.FROZEN: &"hoarback", WorldData.Biome.SWAMP: &"fenmaw", -1: &"ashback"},
+	castle = {-1: &"hollow"}, lab_ruin = {-1: &"hollow"}, lost_village = {-1: &"wolf"},
+}
 const SMALL: Array[StringName] = [&"rabbit", &"raven", &"gull", &"crab"]
 
 var data: WorldData
@@ -78,7 +83,32 @@ func refresh() -> void:
 					continue
 				if _spawn(key, Vector2i(x, z), slot):
 					added += 1
+	_dens()
 	_first = false
+
+
+func _dens() -> void:
+	for p in data.pois:
+		if not DENS.has(p.type) or _herds.has("den:" + p.id) or creatures.size() >= LIMIT:
+			continue
+		var away := Vector2(p.x - focus.x, p.z - focus.z).length()
+		if away > RANGE - 45.0 or away < 45.0:
+			continue
+		var owners: Dictionary = DENS[p.type]
+		var def := Species.of(owners.get(data.biome_at(p.x, p.z), owners[-1]))
+		var key: String = "den:" + p.id
+		var count := maxi(def.group.x, 1) + (1 if p.type == "lost_village" else 0)
+		if _losses.has(key):
+			if env.day - int(_losses[key][1]) >= RECOVERY_DAYS * 2:
+				_losses.erase(key)
+			else:
+				count -= int(_losses[key][0])
+		if count <= 0 or (def.hours == SpeciesDef.Hours.NIGHT and not night):
+			continue
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([data.world_seed, key])
+		var side := Vector2.from_angle(rng.randf() * TAU) * 13.0
+		spawn_group(def, Vector3(p.x + side.x, data.height_at(p.x + side.x, p.z + side.y), p.z + side.y), count, key, rng)
 
 
 func _spawn(key: String, cell: Vector2i, slot: int) -> bool:
