@@ -44,6 +44,16 @@ func _shoot(s: Dictionary, out: String) -> void:
 	var p := _find(s.get("at", "settlement"), w)
 	if s.has("dx"):
 		p += Vector2(float(s.dx), float(s.get("dz", "0")))
+	var turn := 0.0
+	if s.has("lx"):   # Offset and yaw in the space of the settlement or place: lx, lz, lyaw (0 looks along local -Z).
+		var where: Dictionary = w.pois[0]
+		for q in w.pois:
+			if s.at == "poi:" + q.type:
+				where = q
+				break
+		turn = where.rot
+		p = Vector2(where.x, where.z) + Vector2(float(s.lx), float(s.lz)).rotated(-turn)
+		s.yaw = str(turn + float(s.get("lyaw", "0")))
 	var y := w.height_at(p.x, p.y)
 	var level := w.water_level_at(p.x, p.y, y)
 	world.player.set_physics_process(false)

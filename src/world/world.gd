@@ -62,6 +62,7 @@ func _build(map_image: Image) -> void:
 	water.setup(data, tex[1])
 	places.setup(data)
 	player.setup(data, rig)
+	player.add_to_group("player")
 	rig.setup(player)
 	world_map.setup(data, map_image, places)
 	places.discovered.connect(_on_discovered)
@@ -112,7 +113,7 @@ func wait_until_settled(progress := Callable()) -> void:
 		start_t = maxi(start_t, left)
 		if progress.is_valid() and start_t > 0:
 			progress.call(1.0 - float(left) / start_t)
-		if i > 12 and terrain.is_settled() and vegetation.is_settled() and terrain.has_ground_at(player.global_position):
+		if i > 12 and terrain.is_settled() and vegetation.is_settled() and places.is_settled() and terrain.has_ground_at(player.global_position):
 			return
 
 

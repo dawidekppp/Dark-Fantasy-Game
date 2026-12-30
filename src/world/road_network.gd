@@ -11,6 +11,8 @@ const LINKED := ["farmstead", "watchtower", "hamlet", "merchant_camp", "camp", "
 const MAX_LINK := 2300.0
 const GATES := [0.62, 2.55, 4.45]   ## Gate directions in the settlement's own space, radians.
 const GATE_RADIUS := 66.0
+## Lane bends inside the walls, from the square outwards (settlement space).
+const LANES := [[Vector2(11.5, 8.2), Vector2(27.0, 17.6)], [Vector2(-11.5, 8.5), Vector2(-30.0, 21.0)], [Vector2(-8.6, -9.5), Vector2(-11.8, -27.0), Vector2(-14.5, -45.0)]]
 
 var _w: WorldData
 var _grid := AStarGrid2D.new()
@@ -22,6 +24,10 @@ func _init(w: WorldData) -> void:
 
 static func gate_position(w: WorldData, i: int, radius := GATE_RADIUS) -> Vector2:
 	return Vector2(w.settlement.x, w.settlement.z) + Vector2(cos(GATES[i]), sin(GATES[i])).rotated(-w.settlement_rot) * radius
+
+
+static func home_of(w: WorldData) -> Vector2:
+	return Vector2(w.settlement.x, w.settlement.z)
 
 
 func build() -> void:
@@ -86,7 +92,8 @@ func _connect(from: Vector2, to: Vector2, from_home: bool) -> bool:
 		for i in GATES.size():
 			if gate_position(_w, i).distance_to(to) < gate_position(_w, gate).distance_to(to):
 				gate = i
-		line.append(gate_position(_w, gate, 14.0))
+		for v: Vector2 in LANES[gate]:
+			line.append(home_of(_w) + v.rotated(-_w.settlement_rot))
 		line.append(gate_position(_w, gate))
 		start = gate_position(_w, gate, GATE_RADIUS + 34.0)
 	var a := _cell(start)

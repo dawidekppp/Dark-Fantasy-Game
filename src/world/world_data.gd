@@ -38,6 +38,8 @@ var settlement := Vector3.ZERO
 var settlement_rot := 0.0
 
 var _segs := PackedFloat32Array()
+var _pads := PackedFloat32Array()       ## x, z, level, flat radius, blend width per levelled building site.
+var _pad_hash: Array[PackedInt32Array] = []
 var _hash: Array[PackedInt32Array] = []
 var _detail := FastNoiseLite.new()
 var _crag := FastNoiseLite.new()
@@ -75,6 +77,30 @@ func build_river_index() -> void:
 			for z in range(z0, z1 + 1):
 				for x in range(x0, x1 + 1):
 					_hash[z * HASH_N + x].append(id)
+
+
+## Levels the ground under points of interest. `sizes` maps place types to Vector2(flat radius, blend width).
+func build_pads(sizes: Dictionary) -> void:
+	var list := PackedFloat32Array()
+	for p in pois:
+		if not sizes.has(p.type):
+			continue
+		var s: Vector2 = sizes[p.type]
+		var level := height_at(p.x, p.z) * 2.0
+		for i in 8:
+			level += height_at(p.x + cos(i * TAU / 8.0) * s.x * 0.8, p.z + sin(i * TAU / 8.0) * s.x * 0.8)
+		list.append_array([p.x, p.z, level / 10.0, s.x, s.y])
+	var cells: Array[PackedInt32Array] = []
+	cells.resize(HASH_N * HASH_N)
+	for i in cells.size():
+		cells[i] = PackedInt32Array()
+	for i in range(0, list.size(), 5):
+		var r := list[i + 3] + list[i + 4]
+		for z in range(clampi(int((list[i + 1] - r + HALF) / HASH_CELL), 0, HASH_N - 1), clampi(int((list[i + 1] + r + HALF) / HASH_CELL), 0, HASH_N - 1) + 1):
+			for x in range(clampi(int((list[i] - r + HALF) / HASH_CELL), 0, HASH_N - 1), clampi(int((list[i] + r + HALF) / HASH_CELL), 0, HASH_N - 1) + 1):
+				cells[z * HASH_N + x].append(i)
+	_pads = list
+	_pad_hash = cells
 
 
 # ---------------------------------------------------------------- height
@@ -164,6 +190,13 @@ func _finish(x: float, z: float, h: float, r: float) -> float:
 	var hz := int((z + HALF) / HASH_CELL)
 	if hx < 0 or hz < 0 or hx >= HASH_N or hz >= HASH_N:
 		return h
+	if not _pad_hash.is_empty():
+		for i in _pad_hash[hz * HASH_N + hx]:
+			var px := x - _pads[i]
+			var pz := z - _pads[i + 1]
+			var pd := sqrt(px * px + pz * pz)
+			if pd < _pads[i + 3] + _pads[i + 4]:
+				h = lerpf(_pads[i + 2], h, smoothstep(_pads[i + 3], _pads[i + 3] + _pads[i + 4], pd))
 	var ids := _hash[hz * HASH_N + hx]
 	if ids.is_empty():
 		return h

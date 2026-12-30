@@ -30,6 +30,10 @@ const TYPES := {
 const CLEARING := {settlement = 92.0, hamlet = 46.0, temple = 30.0, giant_bones = 24.0, farmstead = 40.0, merchant_camp = 24.0, ruin_tower = 15.0, stone_circle = 16.0, ruin_arch = 13.0, shipwreck = 16.0,
 	graveyard = 20.0, battlefield = 26.0, cave_rock = 24.0, cave_ice = 24.0, cave_sea = 24.0, watchtower = 13.0, swamp_hut = 11.0, ruin_house = 12.0}
 
+## Ground levelled for buildings: flat radius, then the width over which it blends into the land.
+const PADS := {hamlet = Vector2(30, 24), temple = Vector2(19, 18), giant_bones = Vector2(9, 14), farmstead = Vector2(28, 24), merchant_camp = Vector2(13, 12), ruin_tower = Vector2(7, 9), watchtower = Vector2(7, 9), stone_circle = Vector2(10, 12),
+	graveyard = Vector2(13, 12), ruin_house = Vector2(6.5, 9), ruin_cabin = Vector2(5, 8), camp = Vector2(5, 7), shrine = Vector2(2.5, 5), ruin_arch = Vector2(7, 9), cave_rock = Vector2(16, 16), cave_ice = Vector2(16, 16), cave_sea = Vector2(15, 14)}
+
 var _w: WorldData
 var _rng := RandomNumberGenerator.new()
 

@@ -69,6 +69,7 @@ func generate(world_seed: int, report := Callable()) -> WorldData:
 	var placer := PoiPlacer.new(_w)
 	placer.place_settlement(Vector2(_anchors[0].x, _anchors[0].y) * HALF)
 	placer.place_points_of_interest()
+	_w.build_pads(PoiPlacer.PADS)
 	_say(report, 0.93, "Wearing down the roads")
 	RoadNetwork.new(_w).build()
 	_say(report, 1.0, "The world is ready")
