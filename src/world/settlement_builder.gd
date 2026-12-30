@@ -1,6 +1,6 @@
 class_name SettlementBuilder
 extends RefCounted
-## Lays out Hollowmere: a well in the middle, the player's shop facing it, homes around the square.
+## Lays out Hollowmere: a well in the middle, homes around the square. The player's shop at (0, -19) is built by src/shop/shop.gd.
 
 var _data: WorldData
 var _root: Node3D
@@ -34,7 +34,6 @@ static func spawn_point(w: WorldData) -> Vector3:
 
 func build() -> void:
 	_put(&"well", 0, 0, 0.3)
-	_put(&"shop", 0, -19, 0.0)
 	var homes := [[&"house_a", 19, -8], [&"house_b", 20, 9], [&"house_a", 5, 21], [&"house_b", -13, 18], [&"house_a", -22, 1]]
 	for h: Array in homes:
 		_put(h[0], h[1], h[2], atan2(-h[1], -h[2]))
@@ -51,14 +50,6 @@ func build() -> void:
 		light.add_to_group("night_lights")
 		light.set_meta("energy", 3.2)
 		lamp.add_child(light)
-	var porch := OmniLight3D.new()
-	porch.position = Vector3(1.6, 2.7, 4.7)
-	porch.light_color = Color(1.0, 0.6, 0.28)
-	porch.omni_range = 10.0
-	porch.light_energy = 0.0
-	porch.add_to_group("night_lights")
-	porch.set_meta("energy", 2.4)
-	(_root.get_child(1) as Node3D).add_child(porch)
 	_put(&"cart", 9.5, -13.5, 0.9)
 	_put(&"camp", -13, -13, 0.8)
 	for side in 2:

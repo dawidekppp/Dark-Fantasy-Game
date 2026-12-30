@@ -88,12 +88,12 @@ static func _blank(day: int) -> Dictionary:
 	return {day = day, income = 0, sold = 0, visits = 0, buyers = 0, turned = 0, spent = 0}
 
 
-func reference(id: StringName) -> int:
+func usual_price(id: StringName) -> int:
 	return maxi(roundi(Items.of(id).value), 1)
 
 
 func price(id: StringName) -> int:
-	return prices.get(id, reference(id))
+	return prices.get(id, usual_price(id))
 
 
 func set_price(id: StringName, p: int) -> void:

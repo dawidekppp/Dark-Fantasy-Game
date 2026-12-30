@@ -21,6 +21,7 @@ var hour := 8.0
 var day := 1
 var weather: StringName = &"clear"
 var frozen_time := false
+var sheltered := false            ## Camera is under a roof: no rain or snow in the room.
 var temperature := 12.0
 var state := {cloud = 0.22, fog = 0.0, rain = 0.0, wind = 0.28, dim = 1.0, storm = 0.0}
 
@@ -313,7 +314,8 @@ func _update_precipitation(delta: float) -> void:
 	_snow.emitting = amount > 0.05 and cold and not _underwater
 	_rain.amount_ratio = clampf(amount, 0.05, 1.0)
 	_snow.amount_ratio = clampf(amount, 0.05, 1.0)
-	_rain.visible = not _underwater
+	_rain.visible = not _underwater and not sheltered
+	_snow.visible = not sheltered
 	var wind: Vector3 = Vector3(0.8, 0, 0.6) * state.wind
 	(_rain.process_material as ParticleProcessMaterial).direction = (Vector3.DOWN * 21.0 + wind * 6.0).normalized()
 	(_snow.process_material as ParticleProcessMaterial).gravity = wind * 5.5

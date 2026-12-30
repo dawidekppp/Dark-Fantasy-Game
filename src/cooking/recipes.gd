@@ -33,7 +33,7 @@ static func find(vessel: StringName, contents: Array[ItemStack]) -> RecipeDef:
 	for r in for_vessel(vessel):
 		var m := r.match_contents(contents)
 		if m.ok:
-			var score := -4.0 * float(m.strays) + m.extras.count(true)
+			var score: float = -4.0 * float(m.strays) + m.extras.count(true)
 			for p in r.need:
 				score += p.n * (1.0 if RecipeDef._width(p) >= 10 else 1.6)
 			if score > best_score:
@@ -74,7 +74,7 @@ static func finish(vessel: StringName, contents: Array[ItemStack], t: float, car
 		notes.append("No proper dish, but it fills a belly.")
 		return {stack = ItemStack.make(&"pottage", clampi(food / 2, 1, 4), clampf(q * f * 0.6 * lerpf(0.3, 1.0, time_score), 0.0, 0.55)), recipe = null, notes = notes}
 	var m := r.match_contents(contents)
-	var score := q * 0.34 + f * 0.14 + m.prep * 0.16 + time_score * 0.24 + care * 0.12
+	var score: float = q * 0.34 + f * 0.14 + m.prep * 0.16 + time_score * 0.24 + care * 0.12
 	for i in r.extra.size():
 		if m.extras[i]:
 			score += r.extra[i].bonus * 0.9
