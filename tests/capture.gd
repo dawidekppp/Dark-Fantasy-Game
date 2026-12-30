@@ -21,6 +21,11 @@ func _ready() -> void:
 			for kv in a.split(";"):
 				d[kv.get_slice("=", 0)] = kv.get_slice("=", 1)
 			shots.append(d)
+		elif a.begins_with("region="):   # region=swamp:2 opens an expedition of that depth.
+			var r := a.trim_prefix("region=")
+			Session.place = {kind = r.get_slice(":", 0), tier = maxi(int(r.get_slice(":", 1)), 1), seed = Session.world_seed, hours = 1.0, name = Regions.of(r.get_slice(":", 0)).names[0]}
+			Session.save_data = {seed = 1, playtime = 0.0, day = 1, hour = 10.0, weather = "clear", carried = {}, home = {}}
+			Session.arriving = true
 	Settings.values.fullscreen = false
 	Settings.values.preset = 2
 	for a in OS.get_cmdline_user_args():
@@ -56,6 +61,9 @@ func _shoot(s: Dictionary, out: String) -> void:
 		turn = where.rot
 		p = Vector2(where.x, where.z) + Vector2(float(s.lx), float(s.lz)).rotated(-turn)
 		s.yaw = str(turn + float(s.get("lyaw", "0")))
+	if s.has("toward"):   # Look at another spot: toward=heart
+		var t := _find(s.toward, w) - p
+		s.yaw = str(atan2(t.x, t.y) + PI)
 	var y := w.height_at(p.x, p.y)
 	var level := w.water_level_at(p.x, p.y, y)
 	world.player.set_physics_process(false)
@@ -190,6 +198,9 @@ func _shoot(s: Dictionary, out: String) -> void:
 func _find(at: String, w: WorldData) -> Vector2:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
+	if at == "arrival" or at == "heart":
+		var q := w.pois.filter(func(e: Dictionary) -> bool: return e.id == at)[0] as Dictionary
+		return Vector2(q.x, q.z)
 	if at == "settlement":
 		var q := SettlementBuilder.spawn_point(w)
 		return Vector2(q.x, q.z)

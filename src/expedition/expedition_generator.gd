@@ -135,7 +135,7 @@ func _ground(x: float, z: float, w: PackedFloat32Array) -> Vector3:
 	# --- shore and boundary, both in metres
 	var c := _shore - (x * _sea.x + z * _sea.y) + _n.coast.get_noise_2d(x, z) * _radius * 0.24
 	var land := smoothstep(-45.0, 5.0, c)
-	var rm := sqrt(x * x + z * z) - _radius * (1.0 + 0.30 * _n.edge.get_noise_2d(x, z)) + (_n.rim.get_noise_2d(x * 3.0, z * 3.0) + 0.1) * 38.0
+	var rm := sqrt(x * x + z * z) - _radius * (1.0 + 0.30 * _n.edge.get_noise_2d(x, z)) + (_n.rim.get_noise_2d(x * 3.0, z * 3.0) + 0.1) * 20.0
 	var hn := _n.hill.get_noise_2d(x, z)
 	var rn := _n.roll.get_noise_2d(x, z)
 	var y: float

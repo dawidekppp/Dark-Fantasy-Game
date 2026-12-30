@@ -128,7 +128,7 @@ func setup(w: World) -> void:
 	w.creatures.boldness = 1.0 + 0.45 * (place.tier - 1)
 	game.loot.luck = 0.10 * (place.tier - 1)
 	game.loot.treasures = Regions.of(place.kind).rare
-	w.world_map.show_region(Regions.radius(place.tier) * 1.5, place.name)
+	w.world_map.show_region.call_deferred(Regions.radius(place.tier) * 1.5, place.name)   # The map is set up after this.
 	var wagon := Hotspot.make(self, Vector3(2.8, 2.4, 4.6), Vector3(0, 1.2, 0), func() -> String: return "Wagon home", open_wagon)
 	wagon.alt_prompt = func() -> String: return "Load the wagon   %d / %d l" % [ceili(hold.bulk()), hold.max_bulk]
 	wagon.alt_action = func() -> void: game.ui.open_transfer(hold)
