@@ -8,8 +8,6 @@ signal ranked_up(rank: int)
 const RANKS: Array[String] = ["Unknown stall", "Wayside shop", "Trusted shop", "Known house", "Renowned house"]
 const RANK_AT: Array[float] = [0.0, 60.0, 180.0, 420.0, 850.0]
 const UPGRADES := {
-	shelf_b = {title = "Second wall shelf", cost = 140, rank = 0, tier = 1, text = "Nine more display places along the left wall."},
-	shelf_c = {title = "Shelf by the window", cost = 320, rank = 1, tier = 1, text = "Nine more display places on the right wall."},
 	pack_2 = {title = "Frame pack", cost = 220, rank = 0, text = "Raises pack space from 60 to 95 litres and eases the load."},
 	pack_3 = {title = "Mule harness pack", cost = 640, rank = 2, needs = "pack_2", text = "Raises pack space to 140 litres and eases the load further."},
 	handcart = {title = "Handcart", cost = 380, rank = 1, text = "Holds 260 litres. Pull it along behind you, but not up steep ground."},

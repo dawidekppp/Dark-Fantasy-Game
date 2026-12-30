@@ -100,7 +100,6 @@ func _selling() -> void:
 	var through := 0
 	var worst := ""
 	var samples := 0
-	var layout := g.shop.layout
 	for wave in 6:
 		g.shop.customers.send()
 	for i in 60 * 110:
@@ -112,13 +111,10 @@ func _selling() -> void:
 				states[Customer.State.keys()[c.state]] = 1
 				var p := c.at()
 				samples += 1
-				for name_id in layout.solids():
-					var s: Array = layout.solids()[name_id]
-					if name_id in ["shelf_b", "shelf_c"] and not book.has(StringName(name_id)):
-						continue
-					if absf(p.x - s[0]) < s[2] * 0.5 + 0.05 and absf(p.z - s[1]) < s[3] * 0.5 + 0.05:
+				for piece in g.shop.furnishing.pieces:
+					if int(piece.floor) == 0 and not Furnishing.kinds()[piece.kind].has("flat") and Furnishing.rect(piece).grow(0.05).has_point(Vector2(p.x, p.z)):
 						through += 1
-						worst = name_id
+						worst = piece.id
 				if absf(p.z - 3.85) < 0.1 and absf(p.x) > 0.6 and absf(p.x) < 5.3:
 					through += 1
 					worst = "front wall"

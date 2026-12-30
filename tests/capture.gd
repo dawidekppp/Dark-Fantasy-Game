@@ -132,8 +132,16 @@ func _shoot(s: Dictionary, out: String) -> void:
 			world.gameplay.seen_beasts[k] = true
 	for id: String in String(s.get("built", "")).split("+", false):
 		_raise(id)
-	if s.has("tier"):
-		world.gameplay.book.tier = int(s.tier)
+	if s.has("tier") or s.has("rooms"):   # tier=1 rooms=north+west furniture=shelf@-9.3,1.2,1+...
+		world.gameplay.book.tier = int(s.get("tier", "0"))
+		world.gameplay.shop.furnishing.grow(int(s.get("tier", "0")))
+		for r in String(s.get("rooms", "")).split("+", false):
+			world.gameplay.shop.furnishing.add_room(r)
+		world.gameplay.book.money = 900
+		world.gameplay.property.yard.add(ItemStack.make(&"plank", 40, 0.5))
+		for e in String(s.get("furniture", "")).split("+", false):
+			var n := e.get_slice("@", 1).split_floats(",")
+			print(e, " ", world.gameplay.shop.furnishing.add(e.get_slice("@", 0), Vector2(n[0], n[1]), int(n[2]), int(n[3]) if n.size() > 3 else 0))
 		world.gameplay.shop.rebuild()
 	if s.has("built"):
 		world.gameplay.property.changed.emit()
@@ -180,6 +188,7 @@ func _shoot(s: Dictionary, out: String) -> void:
 			for i in 60:
 				await get_tree().process_frame
 	if s.has("ghost"):   # ghost=sawmill@17,-1.5,-20 in the planning view
+		var inside := world.gameplay.ui.station as FurnishView
 		var v := world.gameplay.ui.station as BuildView
 		var n := String(s.ghost).get_slice("@", 1).split_floats(",")
 		world.gameplay.set_meta("fixed_ghost", true)
@@ -187,11 +196,20 @@ func _shoot(s: Dictionary, out: String) -> void:
 		for id: StringName in [&"log", &"nails", &"plank", &"clay"]:
 			for i in 4:
 				world.gameplay.property.yard.add(ItemStack.make(id, 10, 0.5))
-		v.choose(String(s.ghost).get_slice("@", 0))
-		v.at = Vector2(n[0], n[1])
-		v.yaw = deg_to_rad(n[2])
-		v._update_ghost()
-		v.refresh()
+		if inside:
+			inside.choose(String(s.ghost).get_slice("@", 0))
+			inside.at = Vector2(n[0], n[1])
+			inside.turn = int(n[2])
+			inside.refresh()
+			inside._update_ghost()
+			for i in 3:
+				await get_tree().process_frame
+		else:
+			v.choose(String(s.ghost).get_slice("@", 0))
+			v.at = Vector2(n[0], n[1])
+			v.yaw = deg_to_rad(n[2])
+			v._update_ghost()
+			v.refresh()
 	if s.has("people"):   # people=x,z,yaw,aim+...: travellers standing in shop coordinates
 		var i := 0
 		for e in String(s.people).split("+"):

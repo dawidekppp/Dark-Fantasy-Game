@@ -106,8 +106,8 @@ func beside(id: String, part: String) -> Vector3:
 
 ## Turn towards a store of Haulage when standing at `from`.
 func face_store(key: String, from: Vector3) -> float:
-	var rack: Array = game.shop.layout.solids().rack
-	var to := game.shop.to_global(Vector3(rack[0], 0, rack[1]) if key == "storage" else game.shop.crate_place())
+	var rack := game.shop.furnishing.first("rack")
+	var to := game.shop.to_global(Vector3(rack.x, 0, rack.z) if key == "storage" else game.shop.crate_place())
 	if key == "yard":
 		to = HomeYard.to_world(data, Property.PILE)
 	if key.contains(":"):
@@ -119,9 +119,9 @@ func face_store(key: String, from: Vector3) -> float:
 func shop_point(what: String, n := 0) -> Vector3:
 	var f := ShopLayout.F
 	var small := game.shop.layout.tier == 0
-	var l := Vector3(-1.0, f, -0.95) if small else Vector3(3.85, f, -3.7)
+	var l := game.shop.layout.stand_of(game.shop.furnishing.first("rack"))
 	match what:
-		"till": l = Vector3(1.6, f, 0.0) if small else Vector3(3.3, f, -0.5)
+		"till": l = game.shop.layout.behind(game.shop.furnishing.first("counter"))
 		"crate": l = game.shop.crate_place() + Vector3(1.0 if not small else -0.1, 0, 0.15 if not small else 0.95)
 		"porch": l = Vector3((-4.6 if not small else -5.2) + (n % 4) * 0.95, 0, 7.6 + (n % 2) * 0.7)
 	var p := game.shop.to_global(l)

@@ -129,7 +129,7 @@ func has(effect: String) -> bool:
 
 
 func built_count() -> int:
-	return all.filter(func(s: Structure) -> bool: return s.is_finished() and s.def.cat != "Decoration").size()
+	return all.filter(func(s: Structure) -> bool: return s.is_finished() and s.def.cat != "Decoration").size() + (game.shop.furnishing.rooms.size() if game else 0)
 
 
 func _sum(key: String) -> float:
@@ -146,7 +146,7 @@ func storage() -> float:
 
 ## How pleasant the place looks from the road, 0..1.
 func charm() -> float:
-	return 1.0 - exp(-(_sum("charm") + built_count() * 1.2 + game.book.tier * 6.0) / 32.0)
+	return 1.0 - exp(-(_sum("charm") + built_count() * 1.2 + game.book.tier * 6.0 + game.shop.furnishing.charm()) / 32.0)
 
 
 ## How lively it sounds.
@@ -168,6 +168,16 @@ func problem(kind: String) -> String:
 		return "Already built" if game.book.tier >= int(d.shop) else "Work is under way"
 	if d.has("shop") and game.book.tier < int(d.shop) - 1:
 		return "Needs the timber-framed shop first"
+	if d.has("room"):
+		if d.room in game.shop.furnishing.rooms:
+			return "Already built"
+		if game.book.tier < int(d.get("tier", 0)):
+			return "Needs the timber-framed shop first"
+	if d.has("shop") or d.has("room"):   # A larger house pushes its rooms outwards.
+		for r: String in ([d.room] if d.has("room") else game.shop.furnishing.rooms):
+			var why := _room_blocked(r, int(d.get("shop", game.book.tier)))
+			if why != "":
+				return why
 	if amount(kind) >= int(d.max):
 		return "You have it already" if int(d.max) == 1 else "No more than %d" % int(d.max)
 	if game.book.rank() < int(d.rank):
@@ -177,6 +187,23 @@ func problem(kind: String) -> String:
 	for k: String in d.goods:
 		if count(StringName(k)) < int(d.goods[k]):
 			return "Needs %d x %s" % [int(d.goods[k]), Items.of(StringName(k)).title.to_lower()]
+	return ""
+
+
+func _room_place(room: String, tier: int) -> Transform3D:
+	return game.shop.global_transform * ShopLayout.annex_place(room, tier)
+
+
+func _room_corners(room: String, tier: int) -> PackedVector2Array:
+	var t := _room_place(room, tier)
+	return corners(Rect2(-2.6, 0.3, 5.2, 4.4), Vector2(t.origin.x, t.origin.z), t.basis.get_euler().y)
+
+
+## What stands where a room would be, or "".
+func _room_blocked(room: String, tier: int) -> String:
+	for s in all:
+		if not s.def.has("shop") and not s.def.has("room") and _overlap(_room_corners(room, tier), corners(s.outline_here(), Vector2(s.position.x, s.position.z), s.rotation.y)):
+			return "In the way: %s" % String(s.def.title).to_lower()
 	return ""
 
 
@@ -210,7 +237,7 @@ static func _overlap(a: PackedVector2Array, b: PackedVector2Array) -> bool:
 ## Why this cannot stand here, or "".
 func blocked(kind: String, at: Vector2, yaw: float, moving: Structure = null) -> String:
 	var d: Dictionary = catalogue()[kind]
-	if d.has("shop"):
+	if d.has("shop") or d.has("room"):
 		return ""
 	var w := game.world.data
 	var small := d.has("small")
@@ -237,6 +264,9 @@ func blocked(kind: String, at: Vector2, yaw: float, moving: Structure = null) ->
 	for q in free:
 		if _overlap(mine, corners(q, Vector2(w.settlement.x, w.settlement.z), 0.0)):
 			return "Too close to the shop or the yard"
+	for built_on in game.shop.furnishing.rooms:
+		if _overlap(mine, _room_corners(built_on, game.book.tier)):
+			return "Too close to the shop or the yard"
 	for s in all:
 		if s != moving and not s.def.has("shop") and _overlap(mine, corners(s.outline_here().grow(-0.12 if s.def.has("small") else 0.15), Vector2(s.position.x, s.position.z), s.rotation.y)):
 			return "In the way: %s" % String(s.def.title).to_lower()
@@ -251,6 +281,10 @@ func place(kind: String, at: Vector2, yaw: float) -> Structure:
 	if d.has("shop"):
 		at = Vector2(game.shop.position.x, game.shop.position.z)
 		yaw = game.shop.rotation.y
+	if d.has("room"):
+		var t := _room_place(d.room, game.book.tier)
+		at = Vector2(t.origin.x, t.origin.z)
+		yaw = t.basis.get_euler().y
 	game.book.spend(int(d.coins))
 	for k: String in d.goods:
 		take(StringName(k), int(d.goods[k]))
@@ -288,7 +322,7 @@ func _clear_ground(s: Structure) -> void:
 
 
 func move(s: Structure, at: Vector2, yaw: float) -> bool:
-	if s.def.has("shop") or blocked(s.kind, at, yaw, s) != "":
+	if s.def.has("shop") or s.def.has("room") or blocked(s.kind, at, yaw, s) != "":
 		return false
 	var old := Vector2(s.position.x, s.position.z)
 	_let_go(s)
@@ -360,6 +394,9 @@ func finished(s: Structure) -> void:
 	if s.def.has("shop"):
 		await _new_shop(s)
 		return
+	if s.def.has("room"):
+		await _new_room(s)
+		return
 	_take_up(s)
 	if not s.def.has("small"):
 		game.world.hud.announce(s.def.title, "Finished")
@@ -411,6 +448,20 @@ func _new_shop(s: Structure) -> void:
 	w.hud.announce(title, "Your shop has grown")
 	changed.emit()
 	w.save_game(false)
+
+
+## The wall is opened and the room belongs to the shop.
+func _new_room(s: Structure) -> void:
+	var title: String = s.def.title
+	var room: String = s.def.room
+	all.erase(s)
+	s.queue_free()
+	await game.world.hud.fade(1.0, 0.5, "The wall is opened")
+	game.shop.furnishing.add_room(room)
+	game.shop.refurnish()
+	await get_tree().create_timer(0.3).timeout
+	await game.world.hud.fade(0.0, 0.8, "")
+	game.world.hud.announce(title, "Press %s inside to furnish it" % Settings.key_name("build"))
 
 
 # ---------------------------------------------------------------- land
@@ -472,4 +523,3 @@ func from_dict(d: Dictionary) -> void:
 			if s.is_finished() and s.def.has("works"):
 				game.production.works[s.def.works].owned = true
 				game.sites.attach(s.def.works)
-	game.shop.rebuild()

@@ -111,7 +111,7 @@ func work(until: int) -> bool:
 # ---------------------------------------------------------------- the finished building
 
 func _furnish() -> void:
-	if def.has("shop"):
+	if def.has("shop") or def.has("room"):
 		return
 	_builder = PlaceBuilder.new(game.world.data, _body, position.x, position.z, rotation.y, hash([kind, id]))
 	if kind == "cookhouse":
@@ -183,14 +183,14 @@ func _ground(p: Vector2) -> Vector3:
 
 func _site() -> void:
 	var r := outline_here().grow(0.0 if def.has("small") else -0.35)
-	var high := 0.0 if def.has("size") else box_of(def.model).end.y * float(def.get("scale", 1.0))
+	var high := float(def.high) if def.has("high") else 0.0 if def.has("size") else box_of(def.model).end.y * float(def.get("scale", 1.0))
 	var big := r.get_area() > 8.0
 	for c: Vector2 in [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:   # Stakes with a line between them.
 		_beam(_ground(c) - Vector3(0, 0.3, 0), _ground(c) + Vector3(0, 0.75, 0), 0.07)
 	var ring: Array[Vector2] = [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y), r.position]
 	for i in 4:
 		_beam(_ground(ring[i]) + Vector3(0, 0.6, 0), _ground(ring[i + 1]) + Vector3(0, 0.6, 0), 0.018, "rope")
-	if big and not def.has("shop"):
+	if big and not def.has("shop") and not def.has("room"):
 		_builder = PlaceBuilder.new(game.world.data, _body, position.x, position.z, rotation.y, id)
 		_builder.put(&"lumber", r.position.x + 1.6, r.end.y + 1.1, PI * 0.5 + 0.1)
 		_builder.put(&"sawhorse", r.end.x - 1.4, r.end.y + 1.3, 0.2)

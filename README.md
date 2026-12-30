@@ -2,7 +2,7 @@
 
 Single-player dark fantasy game for Windows: one tiny shop on empty land that you build up yourself, and expeditions into dangerous country to pay for it. Built with Godot 4.7 and GDScript.
 
-**Current state:** version 0.5.0. You start with a hut, two shelves and a campfire. You fell trees, place and raise 40 kinds of buildings, serve the few people who pass, hire workers and leave for generated expeditions at the WYRUSZ signpost. [docs/DEVLOG.md](docs/DEVLOG.md) lists what works and what does not, [docs/DESIGN.md](docs/DESIGN.md) the full plan.
+**Current state:** version 0.6.0. You start with a hut, two shelves and a campfire. You fell trees, place and raise 40 kinds of buildings, add rooms to the shop, set up shelves and furniture where you want them, serve the few people who pass, hire workers and leave for generated expeditions at the WYRUSZ signpost. [docs/DEVLOG.md](docs/DEVLOG.md) lists what works and what does not, [docs/DESIGN.md](docs/DESIGN.md) the full plan.
 
 ## Run from source
 
@@ -32,7 +32,7 @@ The result is one `.exe` with all game data inside. Check a build with `Hollowme
 | E in a boat | Get out; WASD rows |
 | E / R | Use or take / second action (stock a shelf, take one, pull the cart, offer somebody work). Hold E to fell a tree or to hammer |
 | Tab / B | Pack / recipe book (the alchemy journal opens from it) |
-| N | Plan buildings: place, turn (R), move, tear down, buy land |
+| N | Outside: plan buildings, rooms and land. Inside the shop: move, turn (R), buy and put away shelves and furniture |
 | G | Put down what you carry in your arms |
 | F | Lantern |
 | M / J | Map / journal with goals, contracts, places and creatures |
@@ -52,9 +52,9 @@ godot --headless --fixed-fps 60 res://tests/test_play.tscn
 godot --headless --fixed-fps 60 res://tests/test_beings.tscn -- part=wild   # also part=fight, part=save
 godot --headless --fixed-fps 60 res://tests/test_shop.tscn -- part=selling   # also part=cooking, part=save
 godot --headless --fixed-fps 60 res://tests/test_works.tscn -- part=staff   # also part=rules, part=hands, part=save
-godot --headless --fixed-fps 60 res://tests/test_explore.tscn -- part=places   # also part=boat, part=trade
-godot --headless --fixed-fps 60 res://tests/test_home.tscn -- part=build   # also part=land, part=people, part=save
-godot --headless --fixed-fps 60 res://tests/test_expedition.tscn  # out, gathering, back, falling
+godot --headless --fixed-fps 60 res://tests/test_explore.tscn -- part=places   # also part=boat, part=trade, part=contracts
+godot --headless --fixed-fps 60 res://tests/test_home.tscn -- part=build   # also part=land, part=inside, part=people, part=save
+godot --headless --fixed-fps 60 res://tests/test_expedition.tscn  # out, gathering, back; part=fall, part=loop (gather, cook, sell, build, save)
 godot --headless --fixed-fps 60 res://tests/bench_frame.tscn      # cost of the scripts per frame in busy places
 godot --headless --fixed-fps 60 res://tests/test_places.tscn      # every door, stair, cave and some bridges
 godot --headless --fixed-fps 60 res://tests/bench_walk.tscn       # cost of the game logic per frame

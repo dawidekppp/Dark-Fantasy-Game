@@ -55,7 +55,7 @@ func enter(u: GameUi, k: String) -> void:
 		kitchen.add_child(chopping)
 		chopping.setup(kitchen)
 		chopping.finished.connect(_chopped)
-	elif kind == "oven":
+	elif kind == "oven" and kitchen.oven_door:
 		create_tween().tween_property(kitchen.oven_door, "rotation:y", -2.1, 0.5)
 	_build_ui()
 	refresh()

@@ -311,7 +311,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif world.player.global_position.distance_to(world.data.settlement) > 95.0:
 			world.hud.toast("Go back to your yard to plan buildings.")
 		else:
-			ui.open_build()
+			ui.open_plans()
 	elif event.is_action_pressed("journal"):
 		ui.open_chronicle()
 	else:

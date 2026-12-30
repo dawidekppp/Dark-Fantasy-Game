@@ -121,7 +121,9 @@ The current water already has waves that grow with storms, depth colouring, foam
 - A customer has a type (`data/shop/customers.json`), a purse and patience. They walk to the goods that appeal to them, judge the price against quality and demand, take goods from the shelf, queue and pay. Without service they use the coin box and leave a little less happy.
 - Demand per product falls with each sale and recovers daily, so one product cannot carry the shop. One group of goods is in fashion each day.
 - Far from the shop, visits are worked out on paper with the same rules.
-- Paths come from a small grid built from the furniture list in `ShopLayout`. **Moving furniture means changing that list and `tools/blender/shop_models.py` together.**
+- **Furniture (0.6.0):** `data/shop/furniture.json` lists what can stand in the shop, `Furnishing` holds where it stands, `FurnishView` moves it. A place is refused if it leaves the room, covers a door, or cuts the counter, a shelf or a store off from the door.
+- **Rooms (0.6.0):** `room_north` and `room_west` in `buildings.json` are raised like buildings and then join the shop. `ShopLayout.rooms_of`, `ways_of` and `annex_place` have to agree with `tools/blender/shop_models.py` (wall panels `*_shut` / `*_open`, model `annex`).
+- Paths and the queue come from a small grid that `ShopLayout.build()` makes from the rooms and the furniture. Nothing about the layout is fixed.
 
 ## 10b. Cooking (Built, version 0.2.0)
 

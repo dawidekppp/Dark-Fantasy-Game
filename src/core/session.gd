@@ -164,6 +164,18 @@ func _smoke_test() -> void:
 		site.hammer(99.0)
 	var wider: bool = g.contracts.offers.size() > 0 and site != null and site.is_finished() and g.production.works.sawmill.owned and site.find_children("*", "MeshInstance3D", true, false).size() > 1
 	note.call("%d buildings raised, %d contracts on the board" % [g.property.built_count(), g.contracts.offers.size()])
+	# Move a shelf in the planning view and build on a room.
+	g.ui.open_furnish()
+	await get_tree().process_frame
+	var plan := g.ui.station as FurnishView
+	plan.take_up(g.shop.furnishing.find("shelf_a"))
+	plan.at = Vector2(-2.16, 2.68)
+	var arranged := plan.set_down()
+	g.ui.close()
+	g.shop.furnishing.add_room("north")
+	g.shop.refurnish()
+	arranged = arranged and g.shop.fixtures.size() == 2 and g.shop.layout.reaches(Vector3(0, ShopLayout.F, -4.0))
+	note.call("shelf moved and back room open: %s" % arranged)
 	Input.action_press("move_forward")
 	var from := world.player.global_position
 	var t := Time.get_ticks_msec()
@@ -181,6 +193,6 @@ func _smoke_test() -> void:
 	var readable := int(SaveManager.read(SLOT).get("seed", -1)) == 1
 	note.call("save readable: %s" % readable)
 	SaveManager.erase(SLOT)
-	var passed := readable and trade and wider and walked > 4.0
+	var passed := readable and trade and wider and arranged and walked > 4.0
 	note.call("SMOKE TEST PASSED" if passed else "SMOKE TEST FAILED")
 	get_tree().quit(0 if passed else 1)

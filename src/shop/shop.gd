@@ -19,6 +19,7 @@ var cold := Inventory.new("Cold chest", 150.0, 0.33)
 var delivery := Inventory.new("Delivery crate", 9999.0)
 var ordered: Dictionary[StringName, int] = {}
 var layout := ShopLayout.new()
+var furnishing := Furnishing.new()
 var kitchen := Kitchen.new()
 var customers := CustomerFlow.new()
 var door_open := 0.0
@@ -30,7 +31,7 @@ var _lamps: Array[OmniLight3D] = []
 var _house: Node3D                 ## Everything that belongs to the building; made anew when the shop grows.
 var _dressing: Node3D              ## Hidden when the player is far away.
 var _sleeping := false
-var _probe: ReflectionProbe
+var _probes: Array[ReflectionProbe] = []
 
 
 func setup(g: Gameplay) -> void:
@@ -41,6 +42,7 @@ func setup(g: Gameplay) -> void:
 	var z := w.settlement.z + v.y
 	position = Vector3(x, w.height_at(x, z), z)
 	rotation.y = w.settlement_rot
+	furnishing.setup(g)
 	add_child(kitchen)
 	kitchen.setup(self)
 	add_child(customers)
@@ -51,8 +53,8 @@ func setup(g: Gameplay) -> void:
 	rebuild()
 
 
-## Puts up the house for the present size of the shop. Goods stay where they are; what stood on a shelf that no longer
-## fits goes to the storeroom.
+## Puts up the house for the present size of the shop, with its rooms and furniture. Goods stay on their shelves; what
+## stood on a shelf that is gone goes to the storeroom.
 func rebuild() -> void:
 	var goods := {}
 	for f in fixtures:
@@ -61,18 +63,24 @@ func rebuild() -> void:
 		customers.clear()
 		remove_child(_house)
 		_house.queue_free()
-		Footprints.drop(position)
+		Footprints.drop(position, 3.0)
+		for n: String in ["north", "west"]:
+			for t in 2:
+				Footprints.drop(global_transform * ShopLayout.annex_place(n, t) * Vector3(0, 0, 2.3))
 	fixtures.clear()
 	_signs.clear()
 	_lamps.clear()
-	layout = ShopLayout.new(game.book.tier)
+	_probes.clear()
+	furnishing.grow(game.book.tier)
+	layout = ShopLayout.new(game.book.tier, furnishing.rooms)
 	_house = Node3D.new()
 	add_child(_house)
 	_dressing = Node3D.new()
 	_house.add_child(_dressing)
 	kitchen.rebuild()
 	_build_house()
-	_build_fixtures()
+	_build_rooms()
+	_build_pieces()
 	_build_storage()
 	_build_decor()
 	_build_lights()
@@ -103,26 +111,23 @@ func _model(name_id: String, p: Vector3, yaw := 0.0, parent: Node3D = null) -> N
 	n.rotation.y = yaw
 	(parent if parent else _dressing).add_child(n)
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
-		mi.visibility_range_end = 60.0 if not name_id in ["hut", "building", "building_tall"] else 1400.0
+		mi.visibility_range_end = 60.0 if not name_id in ["hut", "building", "building_tall", "annex"] else 1400.0
 	return n
 
 
 func _build_house() -> void:
 	var b: Node3D = _model(["hut", "building", "building_tall"][layout.tier], Vector3.ZERO, 0.0, _house)
-	for mi: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
-		var body := StaticBody3D.new()
-		var cs := CollisionShape3D.new()
-		cs.shape = mi.mesh.create_trimesh_shape()
-		body.add_child(cs)
-		mi.add_child(body)
-		Footprints.add(global_transform, mi.mesh.get_aabb(), 0.6)
+	for side: String in ["north", "west"]:
+		for state: String in ["open", "shut"]:
+			var panel := b.find_child("%s_%s*" % [side, state], true, false)
+			if panel and (state == "open") != (side in furnishing.rooms):
+				panel.get_parent().remove_child(panel)
+				panel.queue_free()
+	var whole: MeshInstance3D = b.find_child(["hut", "building", "building_tall"][layout.tier] + "*", true, false)
+	Footprints.add(global_transform, whole.mesh.get_aabb(), 0.6)
+	_make_solid(b)
 	var solids := StaticBody3D.new()
 	_house.add_child(solids)
-	for k: String in layout.solids():
-		var s: Array = layout.solids()[k]
-		if k.begins_with("shelf") or k == "table":
-			continue
-		_solid(solids, Vector3(s[2], s[4], s[3]), Transform3D(Basis.IDENTITY, Vector3(s[0], ShopLayout.F + s[4] * 0.5, s[1])))
 	# One smooth surface from the ground over steps, porch and sill into the room. The player catches on lips of 2 cm.
 	var line: Array[Vector2] = [Vector2(2.7, 0.30), Vector2(3.0, 0.368), Vector2(5.9, 0.368), Vector2(6.25, 0.31), Vector2(7.3, -0.2), Vector2(2.7, -0.2)]   # z, y
 	var half := 1.45
@@ -149,6 +154,34 @@ func _build_house() -> void:
 	_spot(Vector3(0.55, 0.6, 0.35), Vector3(0.95, ShopLayout.F + 1.5, 4.1), _sign_prompt, func() -> void: set_open(not game.book.is_open), sign_root)
 	# The same sign can be turned from inside.
 	_spot(Vector3(0.5, 0.6, 0.3), Vector3(0.95, ShopLayout.F + 1.5, 3.65), _sign_prompt, func() -> void: set_open(not game.book.is_open), sign_root)
+
+
+func _make_solid(n: Node3D) -> void:
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		cs.shape = mi.mesh.create_trimesh_shape()
+		body.add_child(cs)
+		mi.add_child(body)
+
+
+## The rooms that were built on, each with a lantern and a floor without edges.
+func _build_rooms() -> void:
+	for name_id in furnishing.rooms:
+		if name_id == "west" and layout.tier == 0:
+			continue
+		var at := ShopLayout.annex_place(name_id, layout.tier)
+		var n := _model("annex", at.origin, at.basis.get_euler().y, _house)
+		_make_solid(n)
+		Footprints.add(global_transform * at, AABB(Vector3(-2.5, 0, 0), Vector3(5, 1, 4.4)), 0.0)
+		var ground := StaticBody3D.new()
+		n.add_child(ground)
+		var aside := at.affine_inverse() * Vector3(at.origin.x, 0, 1.25) if name_id == "west" else at.affine_inverse() * Vector3(0.85, 0, at.origin.z)
+		_solid(ground, Vector3(4.9, 0.2, 4.3), Transform3D(Basis.IDENTITY, Vector3(0, ShopLayout.F - 0.086, 2.2)))
+		_solid(ground, Vector3(1.14, 0.2, 1.0), Transform3D(Basis.IDENTITY, Vector3(aside.x, ShopLayout.F - 0.086, 0.0)))
+		var mid := at * Vector3(0, 0, 2.2)
+		_lamp(Vector3(mid.x, ShopLayout.F + 2.02, mid.z), 1.2, 5.5, false)
+		_room_light(Vector3(mid.x, ShopLayout.F + 1.2, mid.z), Vector3(4.5, 2.5, 5.0) if name_id == "west" else Vector3(5.0, 2.5, 4.5))
 
 
 ## Smooth walking surface. `line` holds (z, height) around the outline.
@@ -195,88 +228,90 @@ func set_door(on: bool) -> void:
 		game.sound(&"door", to_global(ShopLayout.DOOR))
 
 
-func _build_fixtures() -> void:
-	for f: Array in layout.shelves():
-		var s := ShelfFixture.create(game, f[0], f[1], f[0] == "table")
-		s.position = f[2] + Vector3(0, ShopLayout.F, 0)
-		s.rotation.y = f[3]
-		s.stand = f[4] + Vector3(0, ShopLayout.F, 0)
-		var sol: Array = layout.solids()[f[0]]
-		var body := StaticBody3D.new()
-		var side: bool = absf(f[3]) > 0.1
-		_solid(body, Vector3(sol[3] if side else sol[2], sol[4], sol[2] if side else sol[3]), Transform3D(Basis.IDENTITY, Vector3(0, sol[4] * 0.5, 0)))
-		s.add_child(body)
-		_dressing.add_child(s)
-		s.changed.connect(func() -> void: game.ui.refresh())
-		fixtures.append(s)
+## Everything that stands in the shop and can be moved: shelves, counter, stores, bed and decoration.
+func _build_pieces() -> void:
+	for p in furnishing.pieces:
+		var d: Dictionary = Furnishing.kinds()[p.kind]
+		var size := Furnishing.size_of(p.kind)
+		var root: Node3D
+		if d.has("sells"):
+			root = ShelfFixture.create(game, p.id, d.title, p.kind == "table")
+			root.changed.connect(func() -> void: game.ui.refresh())
+			fixtures.append(root)
+		else:
+			root = Node3D.new()
+		root.position = Vector3(p.x, (ShopLayout.F if int(p.floor) == 0 else UPPER) + (0.014 if d.has("flat") else 0.0), p.z)
+		root.rotation.y = int(p.turn) * PI / 2
+		_dressing.add_child(root)
+		if not d.has("flat"):
+			_solid(_body_on(root), size, Transform3D(Basis.IDENTITY, Vector3(0, size.y * 0.5, 0)))
+		if d.has("town"):
+			ModelSpawner.spawn(root, StringName(d.town), Transform3D.IDENTITY, 42.0, false, true)
+		elif not d.has("sells"):
+			_model(d.model, Vector3.ZERO, 0.0, root)
+		if d.has("light"):
+			var o := OmniLight3D.new()
+			o.position.y = float(d.light)
+			o.light_color = Color(1.0, 0.72, 0.46)
+			o.omni_range = 4.5
+			o.distance_fade_enabled = true
+			o.distance_fade_begin = 30.0
+			o.set_meta("energy", 0.7)
+			o.set_meta("extra", 1.0)
+			root.add_child(o)
+			_lamps.append(o)
+		var whole := size + Vector3(0.1, 0.0, 0.15)
+		match String(p.kind):
+			"rack": _store_spot(root, storage, whole, "Open the storeroom")
+			"pantry": _store_spot(root, pantry, whole, "Open the pantry")
+			"cold": _store_spot(root, cold, whole + Vector3(0, 0.2, 0), "Open the cold chest")
+			"bed": Hotspot.make(root, size + Vector3(0, 0.25, 0), Vector3(0, 0.4, 0), func() -> String: return "Sleep until morning", sleep, root)
+			"counter", "counter_small": _desk(root, p.kind == "counter_small")
+
+
+func _store_spot(root: Node3D, inv: Inventory, size: Vector3, verb: String) -> void:
+	Hotspot.make(root, size, Vector3(0, size.y * 0.5, 0), func() -> String: return "%s   %d / %d l" % [verb, ceili(inv.bulk()), inv.max_bulk], func() -> void: game.ui.open_transfer(inv), root)
+
+
+## Ledger, coin box and the place to serve from.
+func _desk(root: Node3D, small: bool) -> void:
+	var side := -0.5 if small else -0.8
+	var ledger := _model("ledger", Vector3(side, 1.0, -0.06), PI, root)
+	Hotspot.make(root, Vector3(0.6 if small else 0.8, 0.5, 0.75), Vector3(side, 1.15, 0), func() -> String: return "" if customers.waiting() else "Read the shop ledger", game.ui.open_ledger, ledger)
+	var box := _model("coinbox", Vector3(0.3 if small else -0.05, 1.0, 0.05), 0.0, root)
+	var till := Hotspot.make(root, Vector3(0.9 if small else 1.6, 0.9, 1.0), Vector3(0.35 if small else -0.05, 1.0, 0), customers.serve_prompt, customers.serve, box)
+	till.name = "Till"
+	_model("candle_stand", Vector3(0.67 if small else 1.1, 1.0, 0.12), 0.0, root)
 
 
 func apply_upgrades() -> void:
-	var on: Array[String] = ["counter", "shelf_a", "shelf_d"]
-	on.append_array(["pantry", "rack", "bed"] if layout.tier == 0 else ["table", "bench", "barrel_front"])
-	for s in fixtures:
-		if s.id in ["shelf_b", "shelf_c"]:
-			var have := game.book.has(StringName(s.id))
-			if s.enabled != have:
-				s.set_enabled(have)
-			if have:
-				on.append(s.id)
-	storage.max_bulk = [160.0, 400.0, 700.0][layout.tier] + (250.0 if game.book.has(&"storage_2") else 0.0) + (250.0 if layout.tier > 0 and kitchen.stage != "shop" else 0.0) + game.property.storage()
-	layout.build(on)
+	storage.max_bulk = [0.0, 240.0, 220.0][layout.tier] + furnishing.litres() + (250.0 if game.book.has(&"storage_2") else 0.0) + game.property.storage()
+	layout.pieces = furnishing.pieces
+	layout.with_kitchen(kitchen.stage == "shop")
+	layout.build()
+	for f in fixtures:
+		f.stand = layout.stand_of(furnishing.find(f.id))
 	for l in _lamps:
 		l.set_meta("extra", 1.35 if game.book.has(&"fittings") else 1.0)
 	_update_sign()
 
 
-func _container(inv: Inventory, size: Vector3, at: Vector3, shown: Node3D, verb: String) -> Hotspot:
-	return _spot(size, at + Vector3(0, ShopLayout.F, 0), func() -> String: return "%s   %d / %d l" % [verb, ceili(inv.bulk()), inv.max_bulk] if inv != delivery else ("" if inv.stacks.is_empty() else "Unpack the delivery"),
-		func() -> void: game.ui.open_transfer(inv), shown)
+## Furniture was moved: everybody inside goes on their way and the inside is set up again.
+func refurnish() -> void:
+	rebuild()
+	game.property.changed.emit()
 
 
 func _build_storage() -> void:
 	var y := ShopLayout.F
 	var small := layout.tier == 0
-	var sol := layout.solids()
-	var rack := Vector3(sol.rack[0], y, sol.rack[1])
-	_container(storage, Vector3(2.3, 2.1, 0.8) if small else Vector3(0.8, 2.1, 2.3), rack + Vector3(0, 1.05 - y, 0), _model("storage_rack", rack, 0.0 if small else -PI / 2), "Open the storeroom")
-	if not small:
-		var chest := _model("chest_cold", Vector3(4.75, y, -2.2), -PI / 2)
-		_container(cold, Vector3(0.85, 1.0, 1.25), Vector3(4.7, 0.5, -2.2), chest, "Open the cold chest")
-	var larder := Vector3(sol.pantry[0], y, sol.pantry[1])
-	_container(pantry, Vector3(0.65, 2.0, 1.6) if small else Vector3(1.6, 2.0, 0.65), larder + Vector3(0, 1.0 - y, 0), _model("pantry", larder, -PI / 2 if small else 0.0), "Open the pantry")
 	var out := crate_place()
 	var crate := _model("crate_delivery", out, 0.08)
 	_solid(_body_on(crate), Vector3(1.1, 0.62, 0.8), Transform3D(Basis.IDENTITY, Vector3(0, 0.31, 0)))
 	_spot(Vector3(1.3, 0.9, 1.0), out + Vector3(0, 0.45, 0), func() -> String: return "" if delivery.stacks.is_empty() else "Unpack the delivery", func() -> void: game.ui.open_transfer(delivery), crate)
-	var desk := Vector3(sol.counter[0], y, sol.counter[1])
-	_model("counter_small" if small else "counter", desk)
-	var side := -0.5 if small else -0.8
-	var ledger := _model("ledger", desk + Vector3(side, 1.0, -0.06), PI)
-	_spot(Vector3(0.6 if small else 0.8, 0.5, 0.75), desk + Vector3(side, 1.15, 0), func() -> String: return "" if customers.waiting() else "Read the shop ledger", game.ui.open_ledger, ledger)
-	var box := _model("coinbox", desk + Vector3(0.35 if small else -0.05, 1.0, 0.05))
-	var till := _spot(Vector3(0.9 if small else 1.6, 0.9, 1.0), desk + Vector3(0.35 if small else -0.05, 1.0, 0), customers.serve_prompt, customers.serve, box)
-	till.name = "Till"
 	var note := Vector3(2.36, y + 1.62, 0.55) if small else Vector3(3.35, y + 1.62, -1.31)
 	var board := _model("order_board", note, -PI / 2 if small else 0.0)
 	_spot(Vector3(0.3, 0.9, 1.1) if small else Vector3(1.1, 0.9, 0.3), note, func() -> String: return "Read the order board   %d open" % game.book.orders.size(), game.ui.open_orders, board)
-	if layout.tier < 2:
-		_bed(Vector3(sol.bed[0], y, sol.bed[1]), PI / 2 if small else 0.0)
-	else:
-		_upstairs()
-
-
-func _bed(at: Vector3, yaw: float) -> void:
-	_spot(Vector3(1.0, 0.8, 2.0) if yaw == 0.0 else Vector3(2.0, 0.8, 1.0), at + Vector3(0, 0.4, 0), func() -> String: return "Sleep until morning", sleep, _model("bed", at, yaw))
-
-
-## Living quarters and a second storeroom above the shop.
-func _upstairs() -> void:
-	var y := UPPER
-	_bed(Vector3(-4.4, y, -4.4), 0.0)
-	for z: float in [-0.6, 2.2]:
-		_container(storage, Vector3(0.8, 2.1, 2.3), Vector3(4.75, y - ShopLayout.F + 1.05, z), _model("storage_rack", Vector3(4.78, y, z), -PI / 2), "Open the storeroom")
-	for e: Array in [[&"wardrobe", -2.6, -5.2, 0.0], [&"bookshelf", -4.95, -1.4, PI * 0.5], [&"table_round", -1.6, 1.0, 0.0], [&"chair_a", -2.6, 1.3, PI * 0.5], [&"chair_a", -0.7, 0.4, -PI * 0.5], [&"rug_a", -1.7, 0.9, 0.2], [&"chest_a", 0.4, -5.2, 0.0], [&"candelabra", -4.7, 3.2, 0.0], [&"crate_b", 2.6, 3.2, 0.3], [&"barrel_a", 1.8, -5.1, 0.0]]:
-		ModelSpawner.spawn(_dressing, e[0], Transform3D(Basis(Vector3.UP, e[3]), Vector3(e[1], y, e[2])), 42.0, true, true)
 
 
 ## The carrier's crate stands on the porch, or beside the steps of the hut.
@@ -293,30 +328,13 @@ static func _body_on(n: Node3D) -> StaticBody3D:
 func _build_decor() -> void:
 	var y := ShopLayout.F
 	if layout.tier == 0:
-		_model("candle_stand", Vector3(2.02, y + 1.0, 0.75))
-		_model("stool", Vector3(0.45, y, -0.45), 0.4)
-		_model("broom", Vector3(-2.2, y, -0.98), 0.4).rotation.z = 0.12
 		_model("sacks", Vector3(1.9, 0.0, 4.7), 2.0).scale = Vector3.ONE * 0.8
 		_model("barrel", Vector3(3.05, 0.0, 3.2))
 		return
-	_model("rug", Vector3(0.1, y, 1.9))
-	_model("bench", Vector3(2.7, y, 3.5))
-	_model("barrel", Vector3(-0.95, y, 3.45)).scale = Vector3.ONE * 0.86
-	_model("candle_stand", Vector3(-0.95, y + 0.75, 3.45))
-	_model("sacks", Vector3(3.3, y, -5.1), 0.4)
-	_model("broom", Vector3(1.72, y, -3.6), 0.4).rotation.z = 0.12
-	_model("candle_stand", Vector3(4.45, y + 0.82, -2.6))
-	_model("stool", Vector3(3.0, y, -0.75), 0.4)
-	_model("stool", Vector3(-0.2, y, -2.5), 1.0)
 	if kitchen.at_shop():
 		_model("hanging_rack", Vector3(-1.9, y + 2.12, -3.75))
-	else:   # The cooking moved out, so the back room holds goods.
-		_container(storage, Vector3(0.8, 2.1, 2.3), Vector3(-4.75, 1.05, -3.5), _model("storage_rack", Vector3(-4.8, y, -3.5), PI / 2), "Open the storeroom")
-		_model("barrel", Vector3(-2.6, y, -5.15))
-		_model("sacks", Vector3(-1.5, y, -5.0), 0.8)
 	_model("barrel", Vector3(4.6, y, 5.0))
 	_model("sacks", Vector3(3.7, y, 4.75), 2.0)
-	_model("bench", Vector3(-2.9, y, 4.25)).visible = false
 
 
 func _build_lights() -> void:
@@ -326,25 +344,33 @@ func _build_lights() -> void:
 	if layout.tier == 2:
 		all.append_array([[Vector3(-1.6, 5.6, 1.0), 1.4, 7.0, false], [Vector3(2.0, 5.6, -3.2), 1.1, 6.0, false]])
 	for l: Array in all:
-		var p: Vector3 = l[0] + Vector3(0, y, 0)
-		_model("lantern", p)
-		var o := OmniLight3D.new()
-		o.position = p - Vector3(0, 0.62, 0)
-		o.light_color = Color(1.0, 0.77, 0.54)
-		o.omni_range = l[2]
-		o.omni_attenuation = 1.1
-		o.shadow_enabled = l[3]
-		o.set_meta("energy", l[1])
-		o.set_meta("extra", 1.0)
-		o.distance_fade_enabled = true
-		o.distance_fade_begin = 45.0
-		o.distance_fade_shadow = 14.0
-		_dressing.add_child(o)
-		_lamps.append(o)
+		_lamp(l[0] + Vector3(0, y, 0), l[1], l[2], l[3])
 	# Rooms get their own ambient light instead of the open sky.
+	var size := Vector3(5.0, 3.6, 5.85) if small else Vector3(10.5, 3.05 if layout.tier == 1 else 5.9, 9.5)
+	_room_light(Vector3(0, y + 1.7, 0.92) if small else Vector3(0, y + size.y * 0.5, -0.9), size)
+
+
+func _lamp(p: Vector3, energy: float, reach: float, shadow: bool) -> void:
+	_model("lantern", p)
+	var o := OmniLight3D.new()
+	o.position = p - Vector3(0, 0.62, 0)
+	o.light_color = Color(1.0, 0.77, 0.54)
+	o.omni_range = reach
+	o.omni_attenuation = 1.1
+	o.shadow_enabled = shadow
+	o.set_meta("energy", energy)
+	o.set_meta("extra", 1.0)
+	o.distance_fade_enabled = true
+	o.distance_fade_begin = 45.0
+	o.distance_fade_shadow = 14.0
+	_dressing.add_child(o)
+	_lamps.append(o)
+
+
+func _room_light(at: Vector3, size: Vector3) -> void:
 	var probe := ReflectionProbe.new()
-	probe.size = Vector3(5.0, 3.6, 5.85) if small else Vector3(10.5, 3.05 if layout.tier == 1 else 5.9, 9.5)
-	probe.position = Vector3(0, y + 1.7, 0.92) if small else Vector3(0, y + probe.size.y * 0.5, -0.9)
+	probe.size = size
+	probe.position = at
 	probe.interior = true
 	probe.box_projection = true
 	probe.enable_shadows = false
@@ -355,7 +381,7 @@ func _build_lights() -> void:
 	probe.update_mode = ReflectionProbe.UPDATE_ONCE
 	probe.max_distance = 14.0
 	_dressing.add_child(probe)
-	_probe = probe
+	_probes.append(probe)
 
 
 func is_inside(p: Vector3) -> bool:
@@ -372,7 +398,8 @@ func advance(delta: float, dh: float) -> void:
 	if near:
 		var flick := 1.0 + 0.04 * sin(Time.get_ticks_msec() * 0.011) + 0.03 * sin(Time.get_ticks_msec() * 0.027)
 		var dark := 1.0 - smoothstep(5.5, 8.5, game.world.env.hour) * smoothstep(20.5, 17.5, game.world.env.hour)
-		_probe.ambient_color_energy = snappedf(lerpf(0.62, 0.24, dark), 0.02)   # Daylight from the windows.
+		for q in _probes:
+			q.ambient_color_energy = snappedf(lerpf(0.62, 0.24, dark), 0.02)   # Daylight from the windows.
 		for l in _lamps:
 			l.light_energy = l.get_meta("energy") * l.get_meta("extra") * flick * lerpf(0.75, 1.25, dark)
 	kitchen.advance(delta, dh, near)
@@ -454,10 +481,12 @@ func to_dict() -> Dictionary:
 	var held := []
 	for s in customers.goods_in_hand():
 		held.append(s.to_dict())
-	return {fixtures = fx, storage = storage.to_dict(), pantry = pantry.to_dict(), cold = cold.to_dict(), delivery = delivery.to_dict(), ordered = ordered.duplicate(), held = held, kitchen = kitchen.to_dict()}
+	return {furnishing = furnishing.to_dict(), fixtures = fx, storage = storage.to_dict(), pantry = pantry.to_dict(), cold = cold.to_dict(), delivery = delivery.to_dict(), ordered = ordered.duplicate(), held = held, kitchen = kitchen.to_dict()}
 
 
 func from_dict(d: Dictionary) -> void:
+	furnishing.from_dict(d.get("furnishing", {}))
+	rebuild()
 	for f in fixtures:
 		f.from_dict(d.get("fixtures", {}).get(f.id, {}))
 	storage.from_dict(d.get("storage", {}))

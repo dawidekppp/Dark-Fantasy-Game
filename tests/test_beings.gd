@@ -81,26 +81,45 @@ func _ready() -> void:
 	get_tree().quit(_fails)
 
 
+## The property: hired people live in its houses and follow their day, travellers pass on the road.
 func _town() -> void:
+	var g := world.gameplay
 	var t := world.townsfolk
+	world.env.frozen_time = true
 	world.env.hour = 10.0
-	for i in 1200:
+	g.property.land = 2
+	for k: String in ["cottage_a", "cottage_b", "stone_house", "townhouse", "tavern"]:
+		for i in 400:
+			var at := Vector2.from_angle(i * 2.4) * (16.0 + i * 0.1) + Property.CENTRE
+			if g.property.blocked(k, at, 0.0) == "":
+				g.property._clear_ground(g.property._add(k, g.property._next, at, 0.0, 1.0))
+				g.property._next += 1
+				break
+	_expect(g.property.beds() >= 12, "%d beds in the houses" % g.property.beds())
+	g.book.reputation = 5000.0
+	g.book.money = 5000
+	for i in 8:
+		var w := g.production.meet(["farmer", "carpenter", "smith", "porter"][i % 4])
+		g.production.hire(w, ["cashier", "carrier", "gatherer", "builder"][i % 4])
+	_expect(g.production.staff().size() == 8, "8 people are hired")
+	g.property.changed.emit()
+	for i in 1800:
 		await get_tree().physics_frame
-		if t.nav.baked and not t.residents.is_empty() and t._queue.is_empty():
+		if t.nav.baked and t.residents.filter(func(r: Resident) -> bool: return r.body != null).size() >= 8:
 			break
-	_expect(t.nav.baked and t.nav._mesh.get_polygon_count() > 50, "town walk mesh baked (%d polygons)" % t.nav._mesh.get_polygon_count())
-	var bodies := t.residents.filter(func(r: Resident) -> bool: return r.body != null)
-	_expect(bodies.size() >= 16, "%d people live in town" % bodies.size())
+	_expect(t.nav.baked and t.nav._mesh.get_polygon_count() > 50, "walk mesh baked (%d polygons)" % t.nav._mesh.get_polygon_count())
+	var hired := t.residents.filter(func(r: Resident) -> bool: return r.worker.hired())
+	var bodies := hired.filter(func(r: Resident) -> bool: return r.body != null)
+	_expect(bodies.size() >= 6, "%d hired people live here" % bodies.size())
 	var looks := {}
 	for r: Resident in bodies:
 		var l := r.body.look
 		looks["%s %s %s %s %s %s" % [l.head, l.hair, l.beard, l.hat, l.outfit, l.cloth_a]] = true
 	_expect(looks.size() >= bodies.size() - 1, "%d different looks" % looks.size())
 	await _frames(300)
-	var plans := {}
-	for r in t.residents:
-		plans[r.plan] = plans.get(r.plan, 0) + 1
-	_expect(plans.get("work", 0) >= 10, "people work in the morning: %s" % plans)
+	_expect(hired.filter(func(r: Resident) -> bool: return r.plan == "work").size() >= 5, "people work in the morning: %s" % [hired.map(func(r: Resident) -> String: return r.plan)])
+	t.send("pass")
+	_expect(not t.travellers.is_empty(), "a traveller comes along the road")
 	var from := {}
 	for r in t.residents:
 		if r.body:
@@ -109,27 +128,22 @@ func _town() -> void:
 	await _frames(60 * 100)
 	var moved := 0
 	var home := 0
-	for r in t.residents:
+	for r in hired:
 		if r.body and from.has(r.id) and from[r.id].distance_to(r.body.global_position) > 2.0:
 			moved += 1
 		if r.plan == "sleep" and r.arrived:
 			home += 1
-	for r in t.residents:
-		if not r.arrived and "debug" in OS.get_cmdline_user_args():
-			print("      %d %s %s walking %s, %s to go, at %s" % [r.id, r.job, r.plan, r.body.walking, r.body.global_position.distance_to(r.spot.pos), r.body.global_position - world.data.settlement])
-	_expect(moved >= 10 and home >= 10, "evening: %d walked away from work, %d are home" % [moved, home])
-	var sunk := 0
-	for r in t.residents:
-		if r.body and r.body.global_position.y < world.data.height_at(r.body.global_position.x, r.body.global_position.z) - 0.3:
-			sunk += 1
-	var lost := t.residents.filter(func(r: Resident) -> bool: return r.body and r.body.global_position.distance_to(world.data.settlement) > 120.0).size()
-	_expect(lost == 0, "nobody left the village (%d)" % lost)
+	_expect(moved >= 5 and home >= 6, "evening: %d walked away from work, %d are home" % [moved, home])
+	var with_body := t.residents.filter(func(r: Resident) -> bool: return r.body != null)
+	var sunk := with_body.filter(func(r: Resident) -> bool: return r.body.global_position.y < world.data.height_at(r.body.global_position.x, r.body.global_position.z) - 0.3).size()
+	var lost := hired.filter(func(r: Resident) -> bool: return r.body and r.body.global_position.distance_to(world.data.settlement) > 90.0).size()
+	_expect(lost == 0, "nobody left the property (%d)" % lost)
 	_expect(sunk == 0, "nobody sank into the ground (%d)" % sunk)
 	world.env.hour = 10.0
 	await _frames(60)
-	var who: Resident = t.residents.filter(func(r: Resident) -> bool: return r.body and r.body.visible)[0]
+	var who: Resident = hired.filter(func(r: Resident) -> bool: return r.body and r.body.visible)[0]
 	who.body.interact(world.player)
-	_expect(world.hud._toast.text.begins_with(who.body.person_name), "talking works: %s" % world.hud._toast.text)
+	_expect(world.hud._toast.text.begins_with(who.body.person_name) or g.ui.panel != null, "talking works: %s" % world.hud._toast.text)
 
 
 ## The wildlife lives in the expedition lands; the home land has none.

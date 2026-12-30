@@ -2,6 +2,44 @@
 
 Newest session first.
 
+## Session 6, 2026-12-30: your own shop floor and rooms (version 0.6.0)
+
+### Implemented
+
+| Area | What is there |
+|---|---|
+| Furniture | 21 kinds. Pick up, turn by quarters, set down, buy, put away. Counter, shelves, stores and bed can all move. Goods stay on a shelf that moves |
+| Rules | Doors stay free, and nobody can be cut off from the counter, a shelf or a store. The planning view says what is wrong |
+| Rooms | A back room (hut and house) and a side room (house), 5 x 4 m, raised like other buildings. They stay when the shop grows |
+| People | Customers walk, look and queue around the player's layout, also in the added rooms. Storekeepers and cashiers follow the furniture |
+| Saving | Layout, rooms and furniture that waits to be set up. Older saves get the standard layout and keep shelves they had bought |
+
+### Tested
+
+| Check | Result |
+|---|---|
+| `test_home` land, build, inside, people, save | 0 failures |
+| `test_expedition` trip, loop (gather, cook, sell on a moved shelf, build a room, save, leave again) | 0 failures |
+| `test_shop`, `test_works` rules, hands, staff, save | 0 failures |
+| `test_beings` town, wild, fight, save; `test_places` home, lands; `test_explore` boat, trade, contracts, places | 0 failures |
+| Windows `.exe` | In Wine 10 without graphics: world, sale, cooking, sawmill raised, shelf moved, back room opened, walk, save: `SMOKE TEST PASSED` |
+
+### Not tested
+
+- Frame rate on a real card, mouse feel of both planning views, sound by ear.
+- Balance between hut and house over hours of play.
+
+### Known problems
+
+- Rooms can be added to the shop only, one at the back and one at the left. Other buildings have a fixed size.
+- Furniture turns by quarters, and only inside the shop. Workers' houses cannot be furnished.
+- Hamlets are rare on the coast: 2 of 12 maps checked had one.
+
+### Next
+
+1. Play the first hours for balance.
+2. Rooms for other buildings, and furniture in the houses.
+
 ## Session 5, 2026-12-30: the isolated property (version 0.5.0)
 
 ### Where the game stands

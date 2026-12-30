@@ -173,6 +173,9 @@ func refresh() -> void:
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		h.add_child(b)
 		_list.add_child(h)
+	if cat == "Shop":
+		_list.add_child(UiKit.label("Inside the shop", 23, UiKit.GOLD))
+		_list.add_child(GamePanel.small_button("Move, buy and put away furniture", ui.open_furnish, 400))
 	_list.add_child(UiKit.label("Clear more land", 23, UiKit.GOLD))
 	var no := prop.land_problem()
 	var grow := GamePanel.small_button("Extend the edge to %d m for %d coins" % [Property.LAND[prop.land + 1], Property.LAND_COST[prop.land + 1]] if no == "" else no, func() -> void:
@@ -202,7 +205,7 @@ func _show_info() -> void:
 			_line("Building site, %d%% done. Go there and hold %s to work on it, or hire a builder." % [int(s.done * 100), Settings.key_name("interact")], 20, UiKit.MOSS)
 		if s.def.has("works") and s.is_finished():
 			_info.add_child(GamePanel.small_button("Orders, people, improvements", func() -> void: ui.open_works(s.def.works), 380))
-		if not s.def.has("shop"):
+		if not s.def.has("shop") and not s.def.has("room"):
 			_info.add_child(GamePanel.small_button("Move or turn it", func() -> void: _start_move(s), 380))
 		var why := prop.keep_reason(s)
 		var back := prop.refund(s)
@@ -233,10 +236,10 @@ func _show_info() -> void:
 func choose(k: String) -> void:
 	_drop_ghost()
 	selected = null
-	if Property.catalogue()[k].has("shop"):
+	if Property.catalogue()[k].has("shop") or Property.catalogue()[k].has("room"):
 		if prop.place(k, Vector2.ZERO, 0.0):
 			selected = prop.all[-1]
-			game.world.hud.toast("The house is marked out around your shop. You can go on selling until it is finished.")
+			game.world.hud.toast("It is marked out at your shop. You can go on selling until it is finished.")
 		refresh()
 		return
 	kind = k

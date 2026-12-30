@@ -1,5 +1,5 @@
 extends Node
-## godot --headless --fixed-fps 60 res://tests/test_expedition.tscn -- part=trip|fall|lands [kind=swamp] [tier=2] [seed=7]
+## godot --headless --fixed-fps 60 res://tests/test_expedition.tscn -- part=trip|fall|lands|loop [kind=swamp] [tier=2] [seed=7]
 ## Goes through the real scene changes: home, WYRUSZ, the land, the wagon, home again.
 
 const SLOT := 94
@@ -173,3 +173,105 @@ func _lands() -> void:
 		world.away.go_home()
 		await _arrive()
 		_expect(world.at_home, "   and back")
+
+
+## One whole day of the game: leave, gather, come home, cook from the haul, put it on a shelf the player has moved,
+## sell it to a traveller, spend the coins on a building, save and load.
+func _loop() -> void:
+	await _go("temperate")
+	g.pack.max_bulk = 400.0
+	for p: Dictionary in world.data.pois.filter(func(q: Dictionary) -> bool: return q.type == "lode"):
+		await _to_place(p)
+		if g.loot._live.has(p.id):
+			for n in g.loot._live[p.id].get_children():
+				if n is Pickup:
+					(n as Pickup).interact(world.player)
+			await _frames(30)
+	print("      gathered: ", _stock(g.pack))
+	_expect(g.pack.stacks.size() >= 2, "%d kinds of goods gathered on the expedition" % g.pack.stacks.size())
+	world.away.go_home()
+	await _arrive()
+	# Cook with what came home; the larder of the first day has the rest.
+	var kitchen := g.shop.kitchen
+	var haul := g.pack.stacks.map(func(s: ItemStack) -> StringName: return s.id)
+	var dish: ItemStack = null
+	for r: RecipeDef in Recipes.all().values():
+		if not kitchen.has_station(String(r.vessel)) or r.vessel == &"bowl" or dish:
+			continue
+		var use := []
+		var own := 0
+		for need in r.need:
+			for inv: Inventory in [g.pack, g.shop.pantry, g.shop.storage]:
+				var fit := inv.stacks.filter(func(s: ItemStack) -> bool: return RecipeDef.fits(need, s.id) and s.count >= int(need.n))
+				if not fit.is_empty():
+					use.append([inv, fit[0], int(need.n), need.get("prep", "")])
+					own += 1 if fit[0].id in haul else 0
+					break
+		if use.size() < r.need.size() or own == 0:
+			continue
+		var v: KitchenVessel = kitchen.vessels[String(r.vessel)]
+		for u: Array in use:
+			var got: ItemStack = u[0].take(u[1], u[2])
+			if u[3] != "":
+				got.prep = StringName(u[3])
+				got.prep_quality = 0.8
+			while got.count > 0:
+				var one := ItemStack.make(got.id, 1, got.quality)
+				one.prep = got.prep
+				one.prep_quality = got.prep_quality
+				v.add(one)
+				got.count -= 1
+		for i in 4000:
+			v.advance(0.1, 1.0)
+			if i % 20 == 0 and r.stir:
+				v.stir(0.8)
+			if r.turn and v.turned_at < 0.0 and v.t > 0.5:
+				v.turn()
+			if v.t >= 1.1:
+				break
+		dish = kitchen.serve(String(r.vessel)).stack
+	_expect(dish != null, "a dish is cooked from the haul: %s" % [str(dish.id) if dish else "none"])
+	if dish == null:
+		return
+	# A shelf moved by the player, and only this dish for sale.
+	var f := g.shop.furnishing
+	_expect(f.move(f.find("shelf_a"), Vector2(-2.16, 2.68), 1, 0) == "", "the shelf is moved")
+	g.shop.refurnish()
+	for q in g.shop.fixtures:
+		for i in q.slots.size():
+			q.slots[i] = null
+		q.refresh()
+	var shelf: ShelfFixture = g.shop.fixtures.filter(func(q: ShelfFixture) -> bool: return q.id == "shelf_a")[0]
+	shelf.put(0, dish)
+	world.env.hour = 10.0
+	world.env.frozen_time = true
+	g.shop.set_open(true)
+	var money := g.book.money
+	for i in 6:
+		world.townsfolk.send("buy")
+	for i in 60 * 420:
+		await get_tree().physics_frame
+		if g.shop.customers.waiting():
+			g.shop.customers.serve()
+		if g.book.money > money and g.shop.customers.people.is_empty():
+			break
+	_expect(g.book.money > money, "a traveller from the road buys it: %d coins" % (g.book.money - money))
+	# The coins and the timber go into the land.
+	g.book.money += 200
+	for id: StringName in [&"log", &"plank", &"nails"]:
+		g.property.yard.add(ItemStack.make(id, 30, 0.5))
+	var site := g.property.place("room_north", Vector2.ZERO, 0.0)
+	_expect(site != null, "a back room is begun")
+	site.hammer(999.0)
+	await get_tree().create_timer(3.0).timeout
+	_expect("north" in f.rooms, "and finished")
+	money = g.book.money
+	var layout := JSON.stringify(JSON.parse_string(JSON.stringify(f.to_dict())))
+	world.save_game(false)
+	Session.load_slot(SLOT)
+	await _arrive()
+	_expect(g.book.money == money and g.journeys.trips == 1 and JSON.stringify(JSON.parse_string(JSON.stringify(g.shop.furnishing.to_dict()))) == layout, "coins, trips, room and furniture are the same after loading")
+	await _go("temperate")
+	world.away.go_home()
+	await _arrive()
+	_expect("north" in g.shop.furnishing.rooms and JSON.stringify(JSON.parse_string(JSON.stringify(g.shop.furnishing.to_dict()))) == layout, "and after the next expedition")

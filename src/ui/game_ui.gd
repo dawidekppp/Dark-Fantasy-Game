@@ -248,6 +248,23 @@ func open_build() -> void:
 	_take_mouse(true)
 
 
+## Planning: the inside while the player stands in the shop, the land everywhere else.
+func open_plans() -> void:
+	if game.shop.is_inside(game.world.player.global_position):
+		open_furnish()
+	else:
+		open_build()
+
+
+func open_furnish() -> void:
+	close()
+	var v := FurnishView.new()
+	station = v
+	_root.add_child(v)
+	v.enter(self)
+	_take_mouse(true)
+
+
 func open_orders() -> void:
 	open_board("Orders")
 

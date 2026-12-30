@@ -1,6 +1,6 @@
 extends "res://tests/test_places.gd"
-## godot --headless --fixed-fps 60 res://tests/test_explore.tscn -- part=boat|trade|village|places
-## Boats, traders, contracts, village projects, goals, the map's knowledge, and saving all of it.
+## godot --headless --fixed-fps 60 res://tests/test_explore.tscn -- part=boat|trade|contracts|places
+## Boats, traders and landmarks in the expedition lands, contracts at home, the map's knowledge, and saving all of it.
 
 var g: Gameplay
 
@@ -10,17 +10,25 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("part="):
 			part = a.trim_prefix("part=")
-	Session.slot = {boat = 81, trade = 82, village = 83, places = 84}[part]
+	Session.slot = {boat = 81, trade = 82, contracts = 83, places = 84}[part]
 	SaveManager.erase(Session.slot)
 	Session.world_seed = 7
-	await _enter()
-	await call("_" + part)
+	await _start({})
+	await call("_" + ("landmarks" if part == "places" else part))
 	SaveManager.erase(Session.slot)
 	print("RESULT %d failures" % _fails)
 	get_tree().quit(_fails)
 
 
-func _enter() -> void:
+func _start(place: Dictionary) -> void:
+	if world:
+		world.queue_free()
+		await _frames(3)
+	Session.place = place
+	await _wake()
+
+
+func _wake() -> void:
 	world = (load(Session.WORLD) as PackedScene).instantiate()
 	add_child(world)
 	while not world.ready_to_play:
@@ -38,11 +46,27 @@ func _again() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_expect(Session.load_data(Session.slot), "save can be read")
-	await _enter()
+	await _wake()
 
 
 func _poi(type: String) -> Dictionary:
-	return world.data.pois.filter(func(p: Dictionary) -> bool: return p.type == type)[0]
+	var found := world.data.pois.filter(func(p: Dictionary) -> bool: return p.type == type)
+	return found[0] if not found.is_empty() else {}
+
+
+## Travels until a land holds this kind of place.
+func _land_with(type: String) -> Dictionary:
+	if not world.at_home and not _poi(type).is_empty():
+		return _poi(type)
+	for luck: Array in [[7, 2], [12, 1], [12, 3]]:   # Seed and distance; hamlets are rare.
+		for kind: String in Regions.all():
+			if JSON.stringify(Regions.all()[kind]).contains('"%s"' % type):
+				await _start({kind = kind, tier = luck[1], seed = luck[0], hours = 6.0, name = kind})
+				if not _poi(type).is_empty():
+					print("    %s in %s" % [type, kind])
+					return _poi(type)
+	_expect(false, "some land holds a %s" % type)
+	return {}
 
 
 func _key(action: String, seconds: float) -> void:
@@ -52,7 +76,8 @@ func _key(action: String, seconds: float) -> void:
 
 
 func _boat() -> void:
-	_expect(g.boats.ids().size() >= 4, "boats lie ready in %d places" % g.boats.ids().size())
+	await _land_with("landing")
+	_expect(g.boats.ids().size() >= 1, "boats lie ready in %d places" % g.boats.ids().size())
 	for id: String in g.boats.ids():
 		var at: Vector3 = g.boats._spots[id].origin
 		_expect(at.y - world.data.height_at(at.x, at.z) > Boat.DRAUGHT, "%s floats (%.1f m of water)" % [id, at.y - world.data.height_at(at.x, at.z)])
@@ -92,12 +117,14 @@ func _boat() -> void:
 	await _again()
 	b = g.boats.fetch(id)
 	_expect(b.global_position.distance_to(rest) < 0.5 and b.cargo.count(&"log") == 3, "boat and its cargo are where they were left")
-	_expect(g.goals.value("boat") == 1, "journal counts the boat trip")
+	_expect(g.tally.get("rowed", 0) == 1, "journal counts the boat trip")
 
 
 func _trade() -> void:
 	for type: String in ["hamlet", "merchant_camp"]:
-		var p := _poi(type)
+		var p := await _land_with(type)
+		if p.is_empty():
+			continue
 		var o := g.outposts.all[p.id]
 		await _go(Vector3(p.x, world.data.height_at(p.x, p.z), p.z) + Vector3(4, 0.5, 4))
 		await _frames(200)
@@ -133,40 +160,35 @@ func _trade() -> void:
 		var heard := g.chart.heard.size()
 		v.interact(world.player)
 		_expect(g.chart.heard.size() == heard + 1, "a talk puts a new place on the map")
-	# Contracts of all three kinds.
-	var home := Vector2(world.data.settlement.x, world.data.settlement.z)
-	var o: Outpost = g.outposts.all[_poi("merchant_camp").id]
+
+
+## Contracts of all three kinds, handed over and paid at the board.
+func _contracts() -> void:
 	var base := {from = "Test", coins = 100, rep = 10.0, until = 9, have = 0, done = false}
-	var supply := base.merged({id = 900, kind = "supply", place = o.id, item = "wolf_pelt", n = 2, tier = 0})
+	var supply := base.merged({id = 900, kind = "supply", item = "wolf_pelt", n = 2, tier = 0})
+	var fetch := base.merged({id = 902, kind = "fetch", item = "iron_ore", n = 3, tier = 0})
 	var hunt := base.merged({id = 901, kind = "hunt", species = "wolf", n = 2})
-	var place := g.chart.unknown_near(home, 1)[0]
-	var survey := base.merged({id = 902, kind = "survey", place = place.id})
 	g.contracts.taken.clear()
-	g.contracts.offers.assign([supply, hunt, survey])
-	for c: Dictionary in [supply, hunt, survey]:
+	g.contracts.offers.assign([supply, hunt, fetch])
+	for c: Dictionary in [supply, hunt, fetch]:
 		_expect(g.contracts.take(c), "took: %s. %s" % [g.contracts.describe(c), g.contracts.hint(c)])
-	_expect(g.chart.knows(place.id), "a survey marks its place on the map")
-	var near := world.player.global_position
-	_expect(not g.contracts.deliver(supply, near), "nothing to deliver yet")
 	var pelts := g.pack.count(&"wolf_pelt")
+	_expect(not g.contracts.deliver(supply), "nothing to deliver yet")
 	g.pack.add(ItemStack.make(&"wolf_pelt", 2, 0.5))
 	var money := g.book.money
-	_expect(g.contracts.deliver(supply, near) and g.book.money == money + 100 and g.pack.count(&"wolf_pelt") == pelts, "supply contract paid")
+	_expect(g.contracts.deliver(supply) and g.book.money == money + 100 and g.pack.count(&"wolf_pelt") == pelts, "supply contract paid")
+	g.shop.storage.add(ItemStack.make(&"iron_ore", 3, 0.5))
+	_expect(g.contracts.deliver(fetch) and g.book.money == money + 200, "rare goods are taken from the storeroom and paid")
 	for i in 2:
-		var herd := world.creatures.spawn_group(Species.of(&"wolf"), near + Vector3(8, 0, 4), 1)
+		var herd := world.creatures.spawn_group(Species.of(&"wolf"), world.player.global_position + Vector3(8, 0, 4), 1)
 		await _frames(2)
 		herd.members[0].take_hit(9999.0, world.player)
 	_expect(hunt.done, "hunt counts the wolves")
 	await _again()
 	hunt = g.contracts.taken.filter(func(c: Dictionary) -> bool: return c.kind == "hunt")[0]
 	_expect(hunt.done and g.beasts.get("wolf", 0) == 2, "contracts and hunting record survive a save")
-	place = g.chart.place(place.id)
-	await _go(Vector3(place.x, world.data.height_at(place.x, place.z) + 0.5, place.z))
-	await _frames(60)
-	survey = g.contracts.taken.filter(func(c: Dictionary) -> bool: return c.kind == "survey")[0]
-	_expect(survey.done, "survey done on arrival")
 	money = g.book.money
-	_expect(g.contracts.claim(hunt) and g.contracts.claim(survey) and g.book.money == money + 200, "both paid at the board")
+	_expect(g.contracts.claim(hunt) and g.book.money == money + 100, "the hunt is paid at the board")
 	_expect(g.contracts.finished == 3, "three contracts finished")
 	g.contracts.taken.append(base.merged({id = 903, kind = "hunt", species = "boar", n = 1, until = 2}, true))
 	g.contracts.morning(5)
@@ -175,8 +197,8 @@ func _trade() -> void:
 		_expect(g.contracts.describe(c) != "" and int(c.coins) > 0, "%s, %d coins" % [g.contracts.describe(c), int(c.coins)])
 
 
-func _places() -> void:
-	var p := _poi("lighthouse")
+func _landmarks() -> void:
+	var p := await _land_with("lighthouse")
 	await _go(Vector3(p.x, world.data.height_at(p.x, p.z) + 0.5, p.z + 14.0))
 	await _frames(30)
 	var known := g.chart.heard.size()
@@ -199,10 +221,12 @@ func _places() -> void:
 		var a := -PI * 0.5 + TAU * 1.22 * k / 62.0
 		spiral.append(Vector3(cos(a) * 3.82, sin(a) * 3.82, 13.0 * k / 62.0))
 	await _stair(p, "lighthouse", Vector3(-1.5, -3.9, 0.3), spiral, 12.0)
-	await _stair(_poi("castle"), "castle_keep", Vector3(5.1, -4.6, 0.4), [Vector3(5.1, 5.0, 3.0), Vector3(-5.0, 5.1, 5.6), Vector3(-5.1, -4.4, 7.6)], 6.6)
+	await _stair(await _land_with("castle"), "castle_keep", Vector3(5.1, -4.6, 0.4), [Vector3(5.1, 5.0, 3.0), Vector3(-5.0, 5.1, 5.6), Vector3(-5.1, -4.4, 7.6)], 6.6)
 	_expect(g.chart.viewed.has(_poi("castle").id), "the wall walk of the castle gives a wide view")
 	for type: String in ["castle", "mine", "lab_ruin", "great_tree", "nest", "crystals", "lost_village", "aqueduct", "landing"]:
-		p = _poi(type)
+		p = await _land_with(type)
+		if p.is_empty():
+			continue
 		var c := Vector2(p.x, p.z)
 		var start := c + Vector2(0, 26.0).rotated(-p.rot)
 		await _go(Vector3(start.x, world.data.height_at(start.x, start.y) + 0.3, start.y))

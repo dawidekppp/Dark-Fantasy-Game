@@ -33,6 +33,52 @@
 		"text": "A second storey with your own rooms and a store, reached by an outer stair. Beds for two people who work for you.",
 		"shop": 2
 	},
+	"room_north": {
+		"title": "Back room",
+		"cat": "Shop",
+		"room": "north",
+		"model": "",
+		"size": [
+			-2.6,
+			0.3,
+			5.2,
+			4.4
+		],
+		"high": 3.1,
+		"coins": 70,
+		"goods": {
+			"log": 8,
+			"plank": 6
+		},
+		"rank": 0,
+		"max": 1,
+		"work": 9,
+		"text": "A room of 5 by 4 metres behind the shop, with a doorway through the back wall. Furnish it as you like."
+	},
+	"room_west": {
+		"title": "Side room",
+		"cat": "Shop",
+		"room": "west",
+		"tier": 1,
+		"model": "",
+		"size": [
+			-2.6,
+			0.3,
+			5.2,
+			4.4
+		],
+		"high": 3.1,
+		"coins": 150,
+		"goods": {
+			"log": 10,
+			"plank": 10,
+			"nails": 2
+		},
+		"rank": 0,
+		"max": 1,
+		"work": 11,
+		"text": "A second sales room to the left of the shop, with a doorway between the shelves."
+	},
 	"field": {
 		"title": "Field",
 		"cat": "Production",

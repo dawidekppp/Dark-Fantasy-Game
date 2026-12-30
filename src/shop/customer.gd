@@ -109,7 +109,7 @@ func _arrived() -> void:
 			_plan = flow.plan_for(type, purse)
 			if _plan.is_empty():
 				# Look around at one shelf before giving up.
-				var f := flow.shop.fixtures[flow.rng.randi() % 2]
+				var f: ShelfFixture = flow.shop.fixtures.pick_random()
 				_plan = [[f, 4]]
 				remarks.append("Nothing here for me.")
 			_look_next()
@@ -119,7 +119,8 @@ func _arrived() -> void:
 			body.face(_plan[0][0].spot(_plan[0][1]))
 			body.play_gesture(&"think")
 		State.QUEUE:
-			body.face(flow.shop.to_global(Vector3(flow.shop.layout.queue[0].x, 0, -0.5)))
+			var desk := flow.shop.furnishing.first("counter")
+			body.face(flow.shop.to_global(Vector3(desk.x, 0, desk.z)))
 		State.LEAVING:
 			state = State.GONE
 
@@ -205,7 +206,7 @@ func pay(served: bool) -> void:
 	book.record_visit(mood, true)
 	var what := ", ".join(basket.map(func(s: ItemStack) -> String: return "%d x %s" % [s.count, s.title().to_lower()]))
 	book.note("%s (%s) bought %s for %d." % [title, CustomerTypes.all()[type].title.to_lower(), what, bill])
-	flow.shop.game.sound(&"coins", flow.shop.to_global(Vector3(flow.shop.layout.queue[0].x, 1.3, 0.3)))
+	flow.shop.game.sound(&"coins", flow.shop.to_global(flow.shop.layout.queue[0] + Vector3.UP))
 	flow.shop.game.ui.sale(bill + tip)
 	say("A fine shop!" if mood > 0.78 else ("Thank you." if mood > 0.45 else "Hm."))
 	body.play_gesture(&"nod")

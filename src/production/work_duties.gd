@@ -324,7 +324,7 @@ func post_of(w: Worker) -> Dictionary:
 				"out":
 					return _spot("gate:%d" % w.act.n, sites.gate(w.id), 0.0, "idle", "", "", true)
 				"home":
-					return _spot("store:%d" % w.act.n, sites.shop_point("store"), sites.shop_yaw(PI * 0.5), "pickup", "", "sack")
+					return _spot("store:%d" % w.act.n, sites.shop_point("store"), sites.face_store("storage", sites.shop_point("store")), "pickup", "", "sack")
 			return _spot("rest", sites.shop_point("porch", w.id), sites.shop_yaw(0.0), "idle")
 		"builder":
 			var open := game.property.sites()
@@ -338,7 +338,7 @@ func post_of(w: Worker) -> Dictionary:
 				var f := _fixture(w.act.fixture)
 				var at := game.shop.to_global(f.stand)
 				return _spot("shelf:" + w.act.fixture, at, atan2(f.global_position.x - at.x, f.global_position.z - at.z), "reach")
-			return _spot("till", sites.shop_point("till"), sites.shop_yaw(0.0), "idle")
+			return _spot("till", sites.shop_point("till"), sites.shop_yaw(int(game.shop.furnishing.first("counter").turn) * PI / 2), "idle")
 	var p := prod.works[w.place]
 	var t: Dictionary = WorksData.trades()[w.trade]
 	if w.act.has("bed"):

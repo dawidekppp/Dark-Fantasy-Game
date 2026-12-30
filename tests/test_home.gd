@@ -1,5 +1,5 @@
 extends Node
-## godot --headless --fixed-fps 60 res://tests/test_home.tscn -- part=land|build|people|save    The permanent property.
+## godot --headless --fixed-fps 60 res://tests/test_home.tscn -- part=land|build|inside|people|save    The permanent property.
 
 const SLOT := 95
 var world: World
@@ -149,7 +149,7 @@ func _build() -> void:
 	while world.hud._fade.modulate.a > 0.01 if "_fade" in world.hud else false:
 		await get_tree().process_frame
 	await _frames(200)
-	_expect(g.book.tier == 1 and g.shop.fixtures.size() == 5, "the shop is a house now")
+	_expect(g.book.tier == 1 and g.shop.fixtures.size() == 3, "the shop is a house now")
 	_expect(g.shop.stocks(&"rope"), "the goods are still on the shelf")
 	await _hold(40, p.place("shop_tall", Vector2.ZERO, 0.0))
 	await _frames(200)
@@ -305,3 +305,112 @@ func _essence() -> Dictionary:
 	var inv := func(i: Inventory) -> Array: return i.stacks.map(func(s: ItemStack) -> String: return "%s %d" % [s.id, s.count])
 	return JSON.parse_string(JSON.stringify({built = d.property.all.map(func(e: Dictionary) -> String: return "%s %.2f %.2f %.2f %.2f" % [e.kind, e.x, e.z, e.yaw, e.done]), land = g.property.land, yard = inv.call(g.property.yard), shelves = shelves, storage = inv.call(g.shop.storage), pantry = inv.call(g.shop.pantry), saw = inv.call(g.production.works.sawmill.input),
 		orders = g.production.works.sawmill.queue.map(func(o: Dictionary) -> String: return "%s %d" % [o.id, o.left]), staff = g.production.staff().map(func(w: Worker) -> String: return "%d %s" % [w.id, w.trade]), money = g.book.money, tier = g.book.tier, limit = g.shop.storage.max_bulk, stage = g.shop.kitchen.stage, pot = g.shop.kitchen.vessels.pot.count()}))
+
+
+## The inside: every start layout is sound, furniture moves, rooms are added, customers use a shelf in the new room.
+func _inside() -> void:
+	var f := g.shop.furnishing
+	_rich()
+	for t in 3:
+		g.book.tier = t
+		g.shop.rebuild()
+		var bad := PackedStringArray()
+		for p in f.pieces:
+			if f.blocked(p) != "":
+				bad.append("%s: %s" % [p.id, f.blocked(p)])
+		_expect(bad.is_empty(), "size %d is furnished soundly %s" % [t, bad])
+		_expect(g.shop.layout.queue.size() >= 4 and g.shop.layout.queue.all(g.shop.layout.is_free), "   %d people can queue" % g.shop.layout.queue.size())
+	g.book.tier = 0
+	f.tier = 0
+	f.pieces = Furnishing.start(0)
+	f.spare.clear()
+	g.shop.rebuild()
+	g.shop.fixtures[0].put(2, ItemStack.make(&"rope", 3, 0.5))
+	# The planning view, as with the mouse.
+	world.player.teleport(g.shop.to_global(Vector3(0, 0.45, 2.0)), 0.0)
+	await _frames(5)
+	g.ui.open_plans()
+	var v := g.ui.station as FurnishView
+	_expect(v != null, "the plans open inside the shop")
+	v.take_up(f.find("shelf_a"))
+	v.at = Vector2(0, 3.4)
+	v.turn = 0
+	_expect(not v.set_down(), "a shelf cannot stand in the door (%s)" % v._why)
+	v.at = Vector2(-0.8, 1.0)
+	v.turn = 0
+	_expect(not v.set_down(), "nor cut off the shop (%s)" % v._why)
+	v.at = Vector2(-2.16, 2.65)
+	v.turn = 1
+	var ok := v.set_down()
+	_expect(ok, "but it can move along the wall (%s)" % v._why)
+	_expect(g.shop.fixtures.any(func(q: ShelfFixture) -> bool: return q.slots[2] != null and q.slots[2].id == &"rope"), "its goods came along")
+	var money := g.book.money
+	v.choose("stool")
+	v.at = Vector2(-2.19, -1.0)
+	_expect(v.set_down() and g.book.money == money - 6, "a stool is bought (%s)" % v._why)
+	g.ui.close()
+	# A room behind, then the house, which carries it along.
+	var saw := g.property.place("room_north", Vector2.ZERO, 0.0)
+	_expect(saw != null, "a back room is marked out")
+	await _hold(12, saw)
+	await _frames(160)
+	_expect("north" in f.rooms and f.find("bed").z < -2.1, "it stands, and the bed moved out of the new doorway (%s)" % f.find("bed"))
+	await _walk_to(Vector3(0.85, 0.4, -0.9), Vector3(0.85, 0, -3.4), "through the doorway into the back room")
+	await _hold(40, g.property.place("shop_house", Vector2.ZERO, 0.0))
+	await _frames(260)
+	_expect(g.book.tier == 1 and "north" in f.rooms and f.pieces.any(func(p: Dictionary) -> bool: return p.id.begins_with("stool_n")), "the house keeps the room and the stool")
+	var bad := f.pieces.filter(func(p: Dictionary) -> bool: return f.blocked(p) != "").map(func(p: Dictionary) -> String: return "%s: %s" % [p.id, f.blocked(p)])
+	_expect(bad.is_empty(), "everything stands well %s" % [bad])
+	await _walk_to(Vector3(0.85, 0.4, -4.4), Vector3(0.85, 0, -7.6), "through the house into it")
+	await _hold(14, g.property.place("room_west", Vector2.ZERO, 0.0))
+	await _frames(160)
+	_expect("west" in f.rooms, "a side room")
+	await _walk_to(Vector3(-3.6, 0.4, 1.25), Vector3(-7.4, 0, 1.25), "into the side room")
+	var why := f.add("shelf", Vector2(-9.3, 1.2), 1, 0)
+	_expect(why == "", "a shelf stands at its far wall (%s)" % why)
+	g.shop.refurnish()
+	for q in g.shop.fixtures:
+		for i in q.slots.size():
+			q.slots[i] = null
+		q.refresh()
+	var far: ShelfFixture = g.shop.fixtures[-1]
+	for i in 9:
+		far.put(i, ItemStack.make([&"bread", &"candle", &"apple"][i % 3], 6, 0.7))
+	world.env.hour = 10.0
+	g.shop.set_open(true)
+	var sold: int = g.book.today().sold
+	for i in 5:
+		g.shop.customers.send()
+	var deep := 0.0
+	for i in 60 * 80:
+		await get_tree().physics_frame
+		for c in g.shop.customers.people:
+			deep = minf(deep, c.at().x)
+		if g.shop.customers.waiting():
+			g.shop.customers.serve()
+	_expect(deep < -7.0 and g.book.today().sold > sold, "customers walk in there and buy (%.1f, %d sold)" % [deep, g.book.today().sold - sold])
+	_expect(g.shop.customers.people.is_empty(), "and all find the way out")
+	var before := JSON.stringify(f.to_dict())
+	world.save_game(false)
+	Session.save_data = SaveManager.read(SLOT)
+	await _open()
+	f = g.shop.furnishing
+	_expect(JSON.stringify(JSON.parse_string(JSON.stringify(f.to_dict()))) == JSON.stringify(JSON.parse_string(before)), "rooms and furniture survive a save")
+	_expect(g.shop.fixtures[-1].slots.any(func(s: ItemStack) -> bool: return s != null), "with the goods on the new shelf")
+
+
+func _walk_to(from: Vector3, to: Vector3, what: String) -> void:
+	world.player.set_physics_process(true)
+	world.player.controls_enabled = true
+	world.player.teleport(g.shop.to_global(from), 0.0)
+	await _frames(20)
+	var d := g.shop.to_global(to) - world.player.global_position
+	world.rig.yaw = atan2(-d.x, -d.z)
+	Input.action_press("move_forward")
+	for i in 200:
+		await get_tree().physics_frame
+		if Vector2(g.shop.to_local(world.player.global_position).x - to.x, g.shop.to_local(world.player.global_position).z - to.z).length() < 0.5:
+			break
+	Input.action_release("move_forward")
+	var l := g.shop.to_local(world.player.global_position)
+	_expect(Vector2(l.x - to.x, l.z - to.z).length() < 0.6 and l.y > 0.2 and g.shop.is_inside(world.player.global_position), "%s (%s)" % [what, l])
