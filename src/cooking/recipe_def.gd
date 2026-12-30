@@ -44,7 +44,7 @@ static func part_text(part: Dictionary) -> String:
 	var names := PackedStringArray()
 	for a: String in part.any:
 		names.append("any " + a.substr(1) if a.begins_with("#") else Items.of(StringName(a)).title.to_lower())
-	return "%d x %s%s" % [int(part.n), "chopped " if part.get("prep", "") == "chop" else "", " or ".join(names)]
+	return "%d x %s%s" % [int(part.n), " or ".join(names), ", chopped" if part.get("prep", "") == "chop" else ""]
 
 
 ## Assigns the contents to the parts of this recipe. {ok, met: pieces per need, extras: extras used, prep, strays}

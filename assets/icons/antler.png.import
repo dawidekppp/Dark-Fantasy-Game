@@ -3,21 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c70g81th0awuy"
-path.bptc="res://.godot/imported/antler.png-fd232fd4f286b6659fe0a7109d993903.bptc.ctex"
+path="res://.godot/imported/antler.png-fd232fd4f286b6659fe0a7109d993903.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/icons/antler.png"
-dest_files=["res://.godot/imported/antler.png-fd232fd4f286b6659fe0a7109d993903.bptc.ctex"]
+dest_files=["res://.godot/imported/antler.png-fd232fd4f286b6659fe0a7109d993903.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

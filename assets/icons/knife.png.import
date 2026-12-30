@@ -3,21 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cfthnrsd56s30"
-path.bptc="res://.godot/imported/knife.png-3158b8cda0e3d6d8205677b57334a33f.bptc.ctex"
+path="res://.godot/imported/knife.png-3158b8cda0e3d6d8205677b57334a33f.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/icons/knife.png"
-dest_files=["res://.godot/imported/knife.png-3158b8cda0e3d6d8205677b57334a33f.bptc.ctex"]
+dest_files=["res://.godot/imported/knife.png-3158b8cda0e3d6d8205677b57334a33f.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

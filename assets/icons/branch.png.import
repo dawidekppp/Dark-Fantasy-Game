@@ -3,21 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cemecwtdd6i26"
-path.bptc="res://.godot/imported/branch.png-39a2fb1490a100784831e1bbc804ae5b.bptc.ctex"
+path="res://.godot/imported/branch.png-39a2fb1490a100784831e1bbc804ae5b.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/icons/branch.png"
-dest_files=["res://.godot/imported/branch.png-39a2fb1490a100784831e1bbc804ae5b.bptc.ctex"]
+dest_files=["res://.godot/imported/branch.png-39a2fb1490a100784831e1bbc804ae5b.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

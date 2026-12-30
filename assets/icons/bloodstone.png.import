@@ -3,21 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dsno0yye6omjb"
-path.bptc="res://.godot/imported/bloodstone.png-6a23948d218cdc8d907f6433c881a573.bptc.ctex"
+path="res://.godot/imported/bloodstone.png-6a23948d218cdc8d907f6433c881a573.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/icons/bloodstone.png"
-dest_files=["res://.godot/imported/bloodstone.png-6a23948d218cdc8d907f6433c881a573.bptc.ctex"]
+dest_files=["res://.godot/imported/bloodstone.png-6a23948d218cdc8d907f6433c881a573.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

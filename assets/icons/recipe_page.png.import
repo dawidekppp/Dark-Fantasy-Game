@@ -3,21 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ce7beseiy3v08"
-path.bptc="res://.godot/imported/recipe_page.png-ae7b2247b1bf5094e80f1659e49da4ed.bptc.ctex"
+path="res://.godot/imported/recipe_page.png-ae7b2247b1bf5094e80f1659e49da4ed.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/icons/recipe_page.png"
-dest_files=["res://.godot/imported/recipe_page.png-ae7b2247b1bf5094e80f1659e49da4ed.bptc.ctex"]
+dest_files=["res://.godot/imported/recipe_page.png-ae7b2247b1bf5094e80f1659e49da4ed.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

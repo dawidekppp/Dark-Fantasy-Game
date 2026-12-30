@@ -6,6 +6,9 @@ const FILE := "res://data/items/items.json"
 static var _all: Dictionary[StringName, ItemDef] = {}
 
 
+static var _icons: Dictionary[StringName, Texture2D] = {}
+
+
 static func all() -> Dictionary[StringName, ItemDef]:
 	if _all.is_empty():
 		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
@@ -24,7 +27,9 @@ static func of(id: StringName) -> ItemDef:
 
 static func icon(id: StringName) -> Texture2D:
 	var p := "res://assets/icons/%s.png" % id
-	return load(p) if ResourceLoader.exists(p) else null
+	if not _icons.has(id):   # Kept, because drawing by hand does not hold on to a texture.
+		_icons[id] = load(p) if ResourceLoader.exists(p) else null
+	return _icons[id]
 
 
 ## Model of one piece with game materials, or a small sack when no model exists.

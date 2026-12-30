@@ -3,21 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b0l1wx63qhh11"
-path.bptc="res://.godot/imported/candle.png-430bd4d49a4ca9ed99b63f8a2994779f.bptc.ctex"
+path="res://.godot/imported/candle.png-430bd4d49a4ca9ed99b63f8a2994779f.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/icons/candle.png"
-dest_files=["res://.godot/imported/candle.png-430bd4d49a4ca9ed99b63f8a2994779f.bptc.ctex"]
+dest_files=["res://.godot/imported/candle.png-430bd4d49a4ca9ed99b63f8a2994779f.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

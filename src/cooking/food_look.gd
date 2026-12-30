@@ -31,8 +31,8 @@ static func color(id: StringName) -> Color:
 
 ## Blend of everything in a pot. Browns with cooking.
 static func broth(contents: Array[ItemStack], t: float) -> Color:
-	var c := Color(0.14, 0.15, 0.13)
-	var w := 0.6
+	var c := Color(0.30, 0.20, 0.09) * 1.6   # Stock.
+	var w := 1.6
 	for s in contents:
 		var k := s.count * (0.5 if s.def().food == &"water" else (2.2 if s.def().food in [&"dairy", &"berry"] else 0.8))
 		c += color(s.id) * k

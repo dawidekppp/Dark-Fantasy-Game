@@ -3,21 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://di5wbjphxfggf"
-path.bptc="res://.godot/imported/crab_shell.png-dae15bc1d1fa5736be7971bb4b795f5a.bptc.ctex"
+path="res://.godot/imported/crab_shell.png-dae15bc1d1fa5736be7971bb4b795f5a.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/icons/crab_shell.png"
-dest_files=["res://.godot/imported/crab_shell.png-dae15bc1d1fa5736be7971bb4b795f5a.bptc.ctex"]
+dest_files=["res://.godot/imported/crab_shell.png-dae15bc1d1fa5736be7971bb4b795f5a.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

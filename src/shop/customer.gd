@@ -94,7 +94,7 @@ func _arrived() -> void:
 	match state:
 		State.COMING:
 			state = State.BROWSING
-			_plan = flow.plan_for(type)
+			_plan = flow.plan_for(type, purse)
 			if _plan.is_empty():
 				# Look around at one shelf before giving up.
 				var f := flow.shop.fixtures[flow.rng.randi() % 3]

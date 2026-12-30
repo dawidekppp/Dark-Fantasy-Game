@@ -3,21 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bp6vwgnxylb64"
-path.bptc="res://.godot/imported/rabbit_pelt.png-82e025371489fc34f03ee6c2ee067690.bptc.ctex"
+path="res://.godot/imported/rabbit_pelt.png-82e025371489fc34f03ee6c2ee067690.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/icons/rabbit_pelt.png"
-dest_files=["res://.godot/imported/rabbit_pelt.png-82e025371489fc34f03ee6c2ee067690.bptc.ctex"]
+dest_files=["res://.godot/imported/rabbit_pelt.png-82e025371489fc34f03ee6c2ee067690.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

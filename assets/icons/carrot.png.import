@@ -3,21 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c0wiyf71x0b8t"
-path.bptc="res://.godot/imported/carrot.png-5a4ef91bf141b5f11417f99d94dda84b.bptc.ctex"
+path="res://.godot/imported/carrot.png-5a4ef91bf141b5f11417f99d94dda84b.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/icons/carrot.png"
-dest_files=["res://.godot/imported/carrot.png-5a4ef91bf141b5f11417f99d94dda84b.bptc.ctex"]
+dest_files=["res://.godot/imported/carrot.png-5a4ef91bf141b5f11417f99d94dda84b.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

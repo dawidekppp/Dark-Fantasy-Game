@@ -3,21 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://jh8ojk0wwrt2"
-path.bptc="res://.godot/imported/wolf_meat.png-f3498a45305bf8100548392e48574f6c.bptc.ctex"
+path="res://.godot/imported/wolf_meat.png-f3498a45305bf8100548392e48574f6c.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/icons/wolf_meat.png"
-dest_files=["res://.godot/imported/wolf_meat.png-f3498a45305bf8100548392e48574f6c.bptc.ctex"]
+dest_files=["res://.godot/imported/wolf_meat.png-f3498a45305bf8100548392e48574f6c.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

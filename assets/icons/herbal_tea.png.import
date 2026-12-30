@@ -3,21 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://5alvs1nnp883"
-path.bptc="res://.godot/imported/herbal_tea.png-7f9aab9470dedb58a3be8a1d1fe4cc07.bptc.ctex"
+path="res://.godot/imported/herbal_tea.png-7f9aab9470dedb58a3be8a1d1fe4cc07.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/icons/herbal_tea.png"
-dest_files=["res://.godot/imported/herbal_tea.png-7f9aab9470dedb58a3be8a1d1fe4cc07.bptc.ctex"]
+dest_files=["res://.godot/imported/herbal_tea.png-7f9aab9470dedb58a3be8a1d1fe4cc07.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

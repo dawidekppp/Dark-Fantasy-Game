@@ -3,21 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cr3qh57b5v5yw"
-path.bptc="res://.godot/imported/barley_porridge.png-3a4a003c705b1e1a122769eb16c7ba12.bptc.ctex"
+path="res://.godot/imported/barley_porridge.png-3a4a003c705b1e1a122769eb16c7ba12.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/icons/barley_porridge.png"
-dest_files=["res://.godot/imported/barley_porridge.png-3a4a003c705b1e1a122769eb16c7ba12.bptc.ctex"]
+dest_files=["res://.godot/imported/barley_porridge.png-3a4a003c705b1e1a122769eb16c7ba12.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

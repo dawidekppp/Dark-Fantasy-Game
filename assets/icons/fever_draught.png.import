@@ -3,21 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b6p52b4djnpyc"
-path.bptc="res://.godot/imported/fever_draught.png-9a6ef7169f3c009c9ce2877c754f7aba.bptc.ctex"
+path="res://.godot/imported/fever_draught.png-9a6ef7169f3c009c9ce2877c754f7aba.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/icons/fever_draught.png"
-dest_files=["res://.godot/imported/fever_draught.png-9a6ef7169f3c009c9ce2877c754f7aba.bptc.ctex"]
+dest_files=["res://.godot/imported/fever_draught.png-9a6ef7169f3c009c9ce2877c754f7aba.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

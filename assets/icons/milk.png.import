@@ -3,21 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bng0bxdcp32w4"
-path.bptc="res://.godot/imported/milk.png-06d5b122e5d755dbb093a44e73af64f9.bptc.ctex"
+path="res://.godot/imported/milk.png-06d5b122e5d755dbb093a44e73af64f9.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/icons/milk.png"
-dest_files=["res://.godot/imported/milk.png-06d5b122e5d755dbb093a44e73af64f9.bptc.ctex"]
+dest_files=["res://.godot/imported/milk.png-06d5b122e5d755dbb093a44e73af64f9.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

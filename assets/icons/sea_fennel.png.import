@@ -3,21 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bbfya42hxmu2c"
-path.bptc="res://.godot/imported/sea_fennel.png-5f18e232f5b2a658fda92c892dc91794.bptc.ctex"
+path="res://.godot/imported/sea_fennel.png-5f18e232f5b2a658fda92c892dc91794.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/icons/sea_fennel.png"
-dest_files=["res://.godot/imported/sea_fennel.png-5f18e232f5b2a658fda92c892dc91794.bptc.ctex"]
+dest_files=["res://.godot/imported/sea_fennel.png-5f18e232f5b2a658fda92c892dc91794.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

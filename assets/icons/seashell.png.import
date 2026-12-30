@@ -3,21 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ryeam5k7a3dr"
-path.bptc="res://.godot/imported/seashell.png-71436e287c6defba165139ea53b52103.bptc.ctex"
+path="res://.godot/imported/seashell.png-71436e287c6defba165139ea53b52103.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/icons/seashell.png"
-dest_files=["res://.godot/imported/seashell.png-71436e287c6defba165139ea53b52103.bptc.ctex"]
+dest_files=["res://.godot/imported/seashell.png-71436e287c6defba165139ea53b52103.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

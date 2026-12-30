@@ -3,21 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dajxaiuqdr423"
-path.bptc="res://.godot/imported/berry_preserves.png-3aa697ce89f84d011117e4f71ed187a5.bptc.ctex"
+path="res://.godot/imported/berry_preserves.png-3aa697ce89f84d011117e4f71ed187a5.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/icons/berry_preserves.png"
-dest_files=["res://.godot/imported/berry_preserves.png-3aa697ce89f84d011117e4f71ed187a5.bptc.ctex"]
+dest_files=["res://.godot/imported/berry_preserves.png-3aa697ce89f84d011117e4f71ed187a5.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

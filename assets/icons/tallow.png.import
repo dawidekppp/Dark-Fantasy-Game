@@ -3,21 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://pamvidv8eq8o"
-path.bptc="res://.godot/imported/tallow.png-5214854ce34376c9f7862f9a9028acb4.bptc.ctex"
+path="res://.godot/imported/tallow.png-5214854ce34376c9f7862f9a9028acb4.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/icons/tallow.png"
-dest_files=["res://.godot/imported/tallow.png-5214854ce34376c9f7862f9a9028acb4.bptc.ctex"]
+dest_files=["res://.godot/imported/tallow.png-5214854ce34376c9f7862f9a9028acb4.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

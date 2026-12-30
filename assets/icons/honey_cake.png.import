@@ -3,21 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cgsq41gr2f5lf"
-path.bptc="res://.godot/imported/honey_cake.png-af2ec6824a0ba4104269b7145199a9d2.bptc.ctex"
+path="res://.godot/imported/honey_cake.png-af2ec6824a0ba4104269b7145199a9d2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/icons/honey_cake.png"
-dest_files=["res://.godot/imported/honey_cake.png-af2ec6824a0ba4104269b7145199a9d2.bptc.ctex"]
+dest_files=["res://.godot/imported/honey_cake.png-af2ec6824a0ba4104269b7145199a9d2.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

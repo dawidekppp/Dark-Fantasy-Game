@@ -85,7 +85,7 @@ func send(kind := "") -> Customer:
 
 
 ## Shelves worth visiting, best first: at most three places.
-func plan_for(type: String) -> Array[Array]:
+func plan_for(type: String, coins: int) -> Array[Array]:
 	var list: Array[Array] = []
 	for f in shop.fixtures:
 		if not f.enabled:
@@ -93,7 +93,9 @@ func plan_for(type: String) -> Array[Array]:
 		for i in f.slots.size():
 			if f.slots[i]:
 				var a := shop.game.book.appeal(f.slots[i], type)
-				if a > 0.15:
+				if shop.game.book.asking(f.slots[i]) > coins:
+					a *= 0.12   # They look at things they can pay for first.
+				if a > 0.05:
 					list.append([f, i, a * rng.randf_range(0.5, 1.5)])
 	list.sort_custom(func(a: Array, b: Array) -> bool: return a[2] > b[2])
 	return list.slice(0, rng.randi_range(2, 3))
@@ -125,7 +127,7 @@ func quick_visit() -> void:
 	var coins := rng.randi_range(int(t.purse[0]), int(t.purse[1]))
 	var bought := false
 	var mood := 0.42
-	for step in plan_for(type):
+	for step in plan_for(type, coins):
 		var s: ItemStack = step[0].slots[step[1]]
 		if s == null:
 			continue

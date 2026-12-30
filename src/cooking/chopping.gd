@@ -106,9 +106,9 @@ func cut() -> void:
 	# The gap the blade leaves, and a few crumbs.
 	var gap := MeshInstance3D.new()
 	var b := BoxMesh.new()
-	b.size = Vector3(0.007, 0.11, 0.26)
+	b.size = Vector3(0.006, 0.003, 0.25)
 	gap.mesh = b
-	gap.position = Vector3(blade_x, 0.05, 0)
+	gap.position = Vector3(blade_x, 0.0015, 0)
 	gap.material_override = MaterialLibrary.get_material("c_b48a58_85")
 	_items.add_child(gap)
 	var crumbs := FoodLook.pieces(FoodLook.color(stack.id), 5, Vector3(0.03, 0.01, 0.13), best * 7 + 1, 0.6)

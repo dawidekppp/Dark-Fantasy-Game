@@ -3,21 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b6ktf2kfqdhsr"
-path.bptc="res://.godot/imported/old_coin.png-7c29819da5f4e6c7898d557be9b51e4f.bptc.ctex"
+path="res://.godot/imported/old_coin.png-7c29819da5f4e6c7898d557be9b51e4f.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/icons/old_coin.png"
-dest_files=["res://.godot/imported/old_coin.png-7c29819da5f4e6c7898d557be9b51e4f.bptc.ctex"]
+dest_files=["res://.godot/imported/old_coin.png-7c29819da5f4e6c7898d557be9b51e4f.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

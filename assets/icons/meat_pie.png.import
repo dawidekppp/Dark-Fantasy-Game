@@ -3,21 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dlpo6q2rjq8de"
-path.bptc="res://.godot/imported/meat_pie.png-5daf3dff68fb2ee4e10b9d04b58a2986.bptc.ctex"
+path="res://.godot/imported/meat_pie.png-5daf3dff68fb2ee4e10b9d04b58a2986.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/icons/meat_pie.png"
-dest_files=["res://.godot/imported/meat_pie.png-5daf3dff68fb2ee4e10b9d04b58a2986.bptc.ctex"]
+dest_files=["res://.godot/imported/meat_pie.png-5daf3dff68fb2ee4e10b9d04b58a2986.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

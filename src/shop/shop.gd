@@ -27,6 +27,7 @@ var _signs: Array[Node3D] = []
 var _lamps: Array[OmniLight3D] = []
 var _dressing := Node3D.new()      ## Hidden when the player is far away.
 var _sleeping := false
+var _probe: ReflectionProbe
 
 
 func setup(g: Gameplay) -> void:
@@ -219,7 +220,7 @@ func _build_lights() -> void:
 		_model("lantern", p)
 		var o := OmniLight3D.new()
 		o.position = p - Vector3(0, 0.62, 0)
-		o.light_color = Color(1.0, 0.66, 0.36)
+		o.light_color = Color(1.0, 0.77, 0.54)
 		o.omni_range = l[2]
 		o.omni_attenuation = 1.1
 		o.shadow_enabled = l[3]
@@ -239,11 +240,12 @@ func _build_lights() -> void:
 	probe.enable_shadows = false
 	probe.intensity = 0.35
 	probe.ambient_mode = ReflectionProbe.AMBIENT_COLOR
-	probe.ambient_color = Color(0.85, 0.66, 0.48)
+	probe.ambient_color = Color(0.86, 0.76, 0.66)
 	probe.ambient_color_energy = 0.34
 	probe.update_mode = ReflectionProbe.UPDATE_ONCE
 	probe.max_distance = 14.0
 	_dressing.add_child(probe)
+	_probe = probe
 
 
 func is_inside(p: Vector3) -> bool:
@@ -261,6 +263,7 @@ func advance(delta: float, dh: float) -> void:
 	if near:
 		var flick := 1.0 + 0.04 * sin(Time.get_ticks_msec() * 0.011) + 0.03 * sin(Time.get_ticks_msec() * 0.027)
 		var dark := 1.0 - smoothstep(5.5, 8.5, game.world.env.hour) * smoothstep(20.5, 17.5, game.world.env.hour)
+		_probe.ambient_color_energy = snappedf(lerpf(0.62, 0.24, dark), 0.02)   # Daylight from the windows.
 		for l in _lamps:
 			l.light_energy = l.get_meta("energy") * l.get_meta("extra") * flick * lerpf(0.75, 1.25, dark)
 	kitchen.advance(delta, dh, near)

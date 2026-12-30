@@ -3,21 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ife0kje5g7ax"
-path.bptc="res://.godot/imported/pottage.png-a2cb940731da7e907f5cbc1ec941a7ea.bptc.ctex"
+path="res://.godot/imported/pottage.png-a2cb940731da7e907f5cbc1ec941a7ea.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/icons/pottage.png"
-dest_files=["res://.godot/imported/pottage.png-a2cb940731da7e907f5cbc1ec941a7ea.bptc.ctex"]
+dest_files=["res://.godot/imported/pottage.png-a2cb940731da7e907f5cbc1ec941a7ea.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

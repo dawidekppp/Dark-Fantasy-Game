@@ -3,21 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dcvhsme0voopc"
-path.bptc="res://.godot/imported/ancient_scale.png-51734ffd390163efd367b36bd3503fa5.bptc.ctex"
+path="res://.godot/imported/ancient_scale.png-51734ffd390163efd367b36bd3503fa5.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/icons/ancient_scale.png"
-dest_files=["res://.godot/imported/ancient_scale.png-51734ffd390163efd367b36bd3503fa5.bptc.ctex"]
+dest_files=["res://.godot/imported/ancient_scale.png-51734ffd390163efd367b36bd3503fa5.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

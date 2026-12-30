@@ -29,6 +29,9 @@ The result is one `.exe` with all game data inside. Check a build with `Hollowme
 | Shift / Alt | Sprint / walk |
 | Space | Jump, swim up |
 | Ctrl or C | Dive |
+| E / R | Use or take / second action (stock a shelf, take one, pull the cart) |
+| Tab / B | Pack / recipe book |
+| G | Put down what you carry in your arms |
 | F | Lantern |
 | M | Map |
 | Mouse wheel | Camera distance |
@@ -41,6 +44,7 @@ The result is one `.exe` with all game data inside. Check a build with `Hollowme
 godot --headless res://tests/compile_check.tscn
 godot --headless res://tests/test_world.tscn -- 1 7 42
 godot --headless --fixed-fps 60 res://tests/test_play.tscn
+godot --headless --fixed-fps 60 res://tests/test_shop.tscn -- part=selling   # also part=cooking, part=save
 ```
 
 ## Rebuilding assets

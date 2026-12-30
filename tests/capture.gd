@@ -86,7 +86,14 @@ func _shoot(s: Dictionary, out: String) -> void:
 		if s.has("page"):
 			world.gameplay.ui.panel.page = s.page
 			world.gameplay.ui.panel.refresh()
+		if world.gameplay.ui.panel and world.gameplay.ui.panel.card:
+			world.gameplay.ui.panel.card.show_stack(world.gameplay.pack.stacks[2], world.gameplay)
 		if world.gameplay.ui.station:
+			var st := world.gameplay.ui.station
+			if st.chopping:
+				st.chopping.add(ItemStack.make(&"carrot", 3, 0.6), world.gameplay.pack)
+				st.chopping.blade_x = st.chopping.marks[1]
+				st.chopping.cut()
 			for i in 60:
 				await get_tree().process_frame
 	world.gameplay.ui.visible = s.has("hud") or s.has("ui")

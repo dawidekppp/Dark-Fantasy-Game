@@ -92,7 +92,7 @@ func _spot(kind: String, size: Vector3, at: Vector3, shown: Node3D, text: String
 
 func _build_fire(h: Node3D) -> void:
 	_fire_light.position = Vector3(-0.35, 0.62, 0.5)
-	_fire_light.light_color = Color(1.0, 0.45, 0.14)
+	_fire_light.light_color = Color(1.0, 0.60, 0.32)
 	_fire_light.omni_range = 5.5
 	_fire_light.shadow_enabled = false
 	h.add_child(_fire_light)
@@ -246,7 +246,8 @@ func _rebuild_food(k: String) -> void:
 		disc.position.y = 0.21 if k == "pot" else 0.045 + 0.005 * v.count()
 		var m := StandardMaterial3D.new()
 		m.albedo_color = FoodLook.broth(v.contents, v.t) if k == "pot" else FoodLook.broth(v.contents, 0.0).lerp(Color(0.80, 0.72, 0.56), 0.6)
-		m.roughness = 0.12 if k == "pot" else 0.8
+		m.metallic_specular = 0.25
+		m.roughness = 0.35 if k == "pot" else 0.8
 		disc.material_override = m
 		root.add_child(disc)
 		if k == "bowl" and mixed > 0.3:
@@ -274,7 +275,7 @@ func _rebuild_food(k: String) -> void:
 					var whole := Items.model(s.id)
 					whole.scale = Vector3.ONE * minf(0.75, 0.16 / maxf(ShelfFixture.size_of(s.id).x, 0.05))
 					var a := i * 1.9 + q * 2.1
-					whole.position = Vector3(cos(a) * 0.09, 0.212 if k == "pot" else 0.06, sin(a) * 0.09)
+					whole.position = Vector3(cos(a) * 0.09, 0.198 if k == "pot" else 0.06, sin(a) * 0.09)
 					whole.rotation.y = a
 					root.add_child(whole)
 		return
@@ -293,7 +294,7 @@ func _rebuild_food(k: String) -> void:
 				var whole := Items.model(s.id)
 				var size := ShelfFixture.size_of(s.id)
 				whole.scale = Vector3.ONE * minf(1.0, (0.26 if k == "pan" else 0.3) / maxf(size.x, size.z))
-				whole.position = Vector3((n % 2 - 0.5) * 0.02, 0.016 + 0.01 * n, (n - 0.5) * 0.11 - 0.05)
+				whole.position = Vector3((n % 2 - 0.5) * 0.02, 0.016 + 0.01 * n, [0.0, 0.085, -0.085][n % 3])
 				whole.rotation.y = 0.3 + n * 0.4 + (PI if v.turned_at >= 0.0 else 0.0)
 				root.add_child(whole)
 				_toast_surface(whole, v.t, burn)

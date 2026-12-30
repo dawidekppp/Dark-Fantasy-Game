@@ -3,21 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dkrufijovcv3r"
-path.bptc="res://.godot/imported/nightbell_ragout.png-4be9dac86c805be88d9757ffffcdf805.bptc.ctex"
+path="res://.godot/imported/nightbell_ragout.png-4be9dac86c805be88d9757ffffcdf805.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/icons/nightbell_ragout.png"
-dest_files=["res://.godot/imported/nightbell_ragout.png-4be9dac86c805be88d9757ffffcdf805.bptc.ctex"]
+dest_files=["res://.godot/imported/nightbell_ragout.png-4be9dac86c805be88d9757ffffcdf805.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

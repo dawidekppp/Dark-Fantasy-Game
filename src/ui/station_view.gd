@@ -46,7 +46,7 @@ func enter(u: GameUi, k: String) -> void:
 	kitchen = game.shop.kitchen
 	kind = k
 	vessel = kitchen.vessels.get(k)
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_STOP
 	_place_camera()
 	if kind == "board":
@@ -69,6 +69,7 @@ func _place_camera() -> void:
 	_cam.global_transform = from.global_transform
 	_cam.make_current()
 	game.world.player.visible = false
+	game.world.hud.visible = false
 	var e: Array = EYES[kind]
 	var goal := Transform3D(Basis.IDENTITY, e[0]).looking_at(e[1], Vector3.UP)
 	var t := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -82,6 +83,7 @@ func leave() -> void:
 	if kind == "oven":
 		kitchen.create_tween().tween_property(kitchen.oven_door, "rotation:y", 0.0, 0.5)
 	game.world.player.visible = true
+	game.world.hud.visible = true
 	game.world.rig.camera.make_current()
 	_cam.queue_free()
 	queue_free()
