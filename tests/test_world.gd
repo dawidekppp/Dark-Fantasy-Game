@@ -83,8 +83,8 @@ func _flood(w: WorldData) -> void:
 	var escaped := 0
 	var from := PackedInt32Array()
 	from.resize(n * n)
-	var on_rim := 0
-	var deepest := 0.0
+	var highest := 0.0
+	var highest_at := 0
 	var edge := int((4096.0 - Player.EDGE - 160.0) / STEP)
 	while k < q.size():
 		var i := q[k]
@@ -111,14 +111,21 @@ func _flood(w: WorldData) -> void:
 			q.append(o)
 			var rx := (o % n + 0.5) * STEP - 4096.0
 			var rz := (o / n + 0.5) * STEP - 4096.0
-			var past := w.rim_at(rx, rz)
-			if past > 160.0 and h[o] > 0.0:
-				if on_rim == 0:
-					_trace(w, o, from, n)
-				on_rim += 1
-				deepest = maxf(deepest, past)
+			if h[o] > 0.0 and w.rim_at(rx, rz) > 20.0:
+				# How far up the wall this is: height here against the crest straight outward from it.
+				var out := (1 if rx > 0.0 else -1) if absf(rx) > -rz else -n
+				var steps := (n - 1 - o % n if rx > 0.0 else o % n) if absf(rx) > -rz else o / n
+				var crest := h[o]
+				for s in steps:
+					crest = maxf(crest, h[o + out * s])
+				var share := h[o] / crest
+				if share > highest:
+					highest = share
+					highest_at = o
 	_expect(escaped == 0, "nobody walks off the edge of the world (%d leaks)" % escaped)
-	_expect(on_rim == 0, "the boundary wall cannot be climbed (%d cells beyond it, furthest %.0f m)" % [on_rim, deepest])
+	if highest > 0.7:
+		_trace(w, highest_at, from, n)
+	_expect(highest < 0.7, "the boundary wall cannot be climbed (highest foothold %.0f %% of the crest, at %.0f m)" % [highest * 100.0, h[highest_at]])
 	var reach := {}
 	for z in range(4, n, 12):
 		for x in range(4, n, 12):

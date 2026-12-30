@@ -30,7 +30,7 @@ func _ready() -> void:
 	add_child(world)
 	while not world.ready_to_play:
 		await get_tree().process_frame
-	get_viewport().disable_3d = true
+		get_viewport().disable_3d = true
 	JobQueue.hurry = true
 	print("world ready after %d ms" % Time.get_ticks_msec())
 	for s in shots:
@@ -56,10 +56,13 @@ func _shoot(s: Dictionary, out: String) -> void:
 	world.env.frozen_time = true
 	world.env.hour = float(s.get("hour", "13"))
 	world.env._mood_ready = false
+	Settings.values.brightness = float(s.get("brightness", "1"))
+	world.env._apply_quality()
 	world._biome = w.biome_at(p.x, p.y)
 	world._focus_all()
 	world.env.set_weather(StringName(s.get("weather", "clear")), true)
 	world.hud.visible = s.has("hud")
+	world.player.visible = not s.has("noplayer")
 	world.player.set_lantern(s.has("lantern"))
 	await world.wait_until_settled()
 	world.player.set_physics_process(true)
@@ -74,6 +77,17 @@ func _shoot(s: Dictionary, out: String) -> void:
 	if s.has("pause"):
 		world.pause_menu.visible = true
 	get_viewport().disable_3d = false
+	# Sky light is built up over several frames. Do that without drawing the world, which is slow here.
+	var cam := get_viewport().get_camera_3d()
+	var mask := cam.cull_mask
+	cam.cull_mask = 0
+	world.env._sun.shadow_enabled = false
+	world.env._moon.shadow_enabled = false
+	for i in 20:
+		await RenderingServer.frame_post_draw
+	cam.cull_mask = mask
+	world.env._sun.shadow_enabled = true
+	world.env._moon.shadow_enabled = true
 	for i in int(s.get("frames", "2")):
 		await RenderingServer.frame_post_draw
 		print("  frame %d at %d ms, %d draw calls, %d primitives" % [i, Time.get_ticks_msec(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])

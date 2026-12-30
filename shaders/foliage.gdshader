@@ -11,6 +11,7 @@ uniform float alpha_cut = 0.45;
 global uniform float wetness;
 varying float shade;
 varying vec3 inst_tint;
+varying vec3 world_pos;
 
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
@@ -23,7 +24,7 @@ void vertex() {
 		wp += sin(wind_time * 2.7 + dot(wp, vec3(0.9, 0.7, 1.1)) + UV.y * 3.0) * 0.035 * wind_strength * (1.0 - UV.y) * vec3(1.0, 0.6, 1.0);
 		vec3 c = vec3(0.0, tree_height * 0.52, 0.0);
 		NORMAL = normalize(mix(normalize((VERTEX - c) * vec3(1.0, 0.55, 1.0) + vec3(0.0, tree_height * 0.05, 0.0)), vec3(0.0, 1.0, 0.0), 0.15));
-		shade = mix(0.52, 1.12, smoothstep(0.0, 1.0, length((VERTEX - c).xz) / (tree_height * 0.26) * 0.6 + k * 0.55));
+		shade = mix(0.7, 1.15, smoothstep(0.0, 1.0, length((VERTEX - c).xz) / (tree_height * 0.26) * 0.6 + k * 0.55));
 		if (d > tree_mesh_distance) { wp = origin - vec3(0.0, 60.0, 0.0); }
 	} else {
 		float k = 1.0 - UV.y;
@@ -38,6 +39,7 @@ void vertex() {
 		NORMAL = normalize(vec3(0.0, 1.0, 0.0) + NORMAL * 0.25);
 		shade = mix(0.62, 1.22, smoothstep(0.0, 0.8, k));
 	}
+	world_pos = wp;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(wp, 1.0)).xyz;
 }
 
@@ -47,8 +49,17 @@ void fragment() {
 	float lod = log2(max(max(length(dFdx(UV)), length(dFdy(UV))) * 512.0, 1.0));
 	ALPHA = t.a * (1.0 + min(lod, 4.0) * 0.09);
 	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
+	if (tree_height > 0.0 && !IN_SHADOW_PASS) {
+		// Branches between the camera and the player dissolve, so they never hide the character.
+		float near = distance(world_pos, CAMERA_POSITION_WORLD);
+		float gap = distance(CAMERA_POSITION_WORLD, focus_position) + 0.4;
+		float side = length(cross(normalize(focus_position + vec3(0.0, 1.2, 0.0) - CAMERA_POSITION_WORLD), world_pos - CAMERA_POSITION_WORLD));
+		float keep = max(smoothstep(gap, gap + 1.5, near), smoothstep(1.0, 2.4, side) * smoothstep(0.5, 2.0, near));
+		float dither = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
+		if (keep <= dither) { discard; }
+	}
 	ALBEDO = t.rgb * tint * mix(vec3(1.0), inst_tint * 2.0, step(0.01, inst_tint.r)) * shade * mix(1.0, 0.8, wetness);
 	ROUGHNESS = 0.9;
-	BACKLIGHT = t.rgb * vec3(0.55, 0.6, 0.3) * shade;
+	BACKLIGHT = t.rgb * vec3(0.8, 0.85, 0.4) * shade;
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }  // Undo the automatic flip: both sides use the canopy normal.
 }

@@ -67,12 +67,15 @@ func _smoke_test() -> void:
 		await get_tree().process_frame
 		frames += 1
 	Input.action_release("move_forward")
-	note.call("walked %.1f m in 5 s at %.1f fps" % [from.distance_to(world.player.global_position), frames / 5.0])
+	var walked := from.distance_to(world.player.global_position)
+	note.call("walked %.1f m in 5 s at %.1f fps" % [walked, frames / 5.0])
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("user://smoke_test.png")
 	world.save_game(false)
-	note.call("save readable: %s" % (int(SaveManager.read(SLOT).get("seed", -1)) == 1))
+	var readable := int(SaveManager.read(SLOT).get("seed", -1)) == 1
+	note.call("save readable: %s" % readable)
 	SaveManager.erase(SLOT)
-	note.call("SMOKE TEST PASSED")
-	get_tree().quit()
+	var passed := readable and walked > 1.0
+	note.call("SMOKE TEST PASSED" if passed else "SMOKE TEST FAILED")
+	get_tree().quit(0 if passed else 1)

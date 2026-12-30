@@ -29,6 +29,7 @@ func _init() -> void:
 	_slider("Render scale", "render_scale", 0.5, 1.0, 0.05, true)
 	_slider("View distance", "view_distance", 0.5, 1.5, 0.1, true)
 	_slider("Field of view", "fov", 55.0, 95.0, 1.0, false)
+	_slider("Brightness", "brightness", 0.6, 1.8, 0.05, true)
 	_slider("Mouse sensitivity", "mouse_sensitivity", 0.2, 3.0, 0.05, true)
 	_check("Invert vertical look", "invert_y")
 	_slider("Master volume", "master_volume", 0.0, 1.0, 0.05, true)

@@ -62,6 +62,7 @@ func setup(world: WorldData) -> void:
 	_env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	_env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	_env.tonemap_exposure = 1.15
+	_env.tonemap_agx_contrast = 1.15
 	_env.fog_enabled = true
 	_env.fog_aerial_perspective = 0.25
 	_env.fog_sky_affect = 0.0
@@ -71,7 +72,7 @@ func setup(world: WorldData) -> void:
 	_env.glow_bloom = 0.03
 	_env.glow_hdr_threshold = 1.1
 	_env.ssao_radius = 1.4
-	_env.ssao_intensity = 2.2
+	_env.ssao_intensity = 1.5
 	_env.adjustment_enabled = true
 	_env.adjustment_saturation = 0.94
 	_env.adjustment_contrast = 1.06
@@ -87,7 +88,6 @@ func setup(world: WorldData) -> void:
 		l.directional_shadow_split_1 = 0.07
 		l.directional_shadow_split_2 = 0.2
 		l.directional_shadow_split_3 = 0.45
-		l.directional_shadow_blend_splits = true
 		l.directional_shadow_fade_start = 0.85
 		l.shadow_normal_bias = 1.6
 		l.shadow_bias = 0.05
@@ -105,8 +105,13 @@ func setup(world: WorldData) -> void:
 
 func _apply_quality() -> void:
 	var q := Settings.preset()
+	_env.tonemap_exposure = 1.15 * Settings.values.brightness
 	_env.ssao_enabled = q.ssao
 	_env.volumetric_fog_enabled = q.volumetric
+	for l: DirectionalLight3D in [_sun, _moon]:
+		l.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q.cascades == 4 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		l.directional_shadow_split_1 = 0.07 if q.cascades == 4 else 0.22
+		l.directional_shadow_blend_splits = q.volumetric
 	_sun.directional_shadow_max_distance = q.shadows
 	_moon.directional_shadow_max_distance = q.shadows * 0.7
 	RenderingServer.global_shader_parameter_set("tree_mesh_distance", q.trees)
@@ -271,8 +276,10 @@ func _update_light(delta: float) -> void:
 	_sky_mat.set_shader_parameter("haze_color", haze)
 	_sky_mat.set_shader_parameter("cloud_lit", Color(0.17, 0.20, 0.26).lerp(Color(0.90, 0.90, 0.89), daylight).lerp(Color(0.95, 0.62, 0.45), dusk * 0.6) * lerpf(1.0, 0.72, grey))
 	_sky_mat.set_shader_parameter("cloud_dark", Color(0.055, 0.065, 0.09).lerp(Color(0.45, 0.48, 0.52), daylight).lerp(Color(0.36, 0.27, 0.31), dusk * 0.6) * lerpf(1.0, 0.66, grey))
-	_env.ambient_light_energy = lerpf(1.25, 0.95, daylight) * lerpf(1.0, _mood.energy, 0.4)
-	_env.ambient_light_sky_contribution = 1.0
+	# Half from the sky picture, half an even fill, so the ground under dense trees stays readable by day.
+	_env.ambient_light_color = horizon.lerp(zenith, 0.35)
+	_env.ambient_light_sky_contribution = lerpf(1.0, 0.5, daylight)
+	_env.ambient_light_energy = lerpf(1.25, 3.0, daylight) * lerpf(1.0, _mood.energy, 0.4)
 	if _underwater:
 		_env.fog_light_color = Color(0.05, 0.13, 0.14) * lerpf(0.2, 1.0, daylight)
 		_env.fog_density = 0.085

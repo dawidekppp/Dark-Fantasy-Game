@@ -5,15 +5,15 @@ signal changed
 
 const PATH := "user://settings.cfg"
 const DEFAULTS := {
-	fullscreen = true, vsync = true, quality = 1, render_scale = 1.0, view_distance = 1.0, fov = 70.0,
+	fullscreen = true, vsync = true, quality = 1, render_scale = 1.0, view_distance = 1.0, fov = 70.0, brightness = 1.0,
 	mouse_sensitivity = 1.0, invert_y = false, master_volume = 0.8, music_volume = 0.6, ambience_volume = 0.9, show_fps = false,
 }
 const QUALITY_NAMES: Array[String] = ["Low", "Medium", "High"]
-## Per preset: grass amount, grass range, near-tree distance, shadow distance and map size, ssao, volumetric fog, msaa
+## Per preset: grass amount, grass range, near-tree distance, shadow distance, cascades and map size, ssao, volumetric fog, msaa
 const QUALITY: Array[Dictionary] = [
-	{grass = 0.45, grass_range = 50.0, trees = 70.0, shadows = 80.0, shadow_map = 2048, ssao = false, volumetric = false, msaa = Viewport.MSAA_DISABLED},
-	{grass = 0.8, grass_range = 70.0, trees = 90.0, shadows = 130.0, shadow_map = 3072, ssao = true, volumetric = false, msaa = Viewport.MSAA_DISABLED},
-	{grass = 1.2, grass_range = 88.0, trees = 140.0, shadows = 220.0, shadow_map = 4096, ssao = true, volumetric = true, msaa = Viewport.MSAA_2X},
+	{grass = 0.45, grass_range = 50.0, trees = 60.0, shadows = 80.0, cascades = 2, shadow_map = 2048, ssao = false, volumetric = false, msaa = Viewport.MSAA_DISABLED},
+	{grass = 0.8, grass_range = 70.0, trees = 76.0, shadows = 120.0, cascades = 4, shadow_map = 3072, ssao = true, volumetric = false, msaa = Viewport.MSAA_DISABLED},
+	{grass = 1.2, grass_range = 88.0, trees = 140.0, shadows = 220.0, cascades = 4, shadow_map = 4096, ssao = true, volumetric = true, msaa = Viewport.MSAA_2X},
 ]
 const KEYS := {
 	move_forward = [KEY_W, KEY_UP], move_back = [KEY_S, KEY_DOWN], move_left = [KEY_A, KEY_LEFT], move_right = [KEY_D, KEY_RIGHT],
