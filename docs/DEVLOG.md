@@ -33,8 +33,8 @@ You can create a world from a seed, walk out of a small village and cross an 8 x
 | `compile_check`: every script, scene and shader loads | 0 failures |
 | `test_world`, seeds 1, 7 and 42 | 0 failures. Same seed gives the same world, all 10 biomes exist and can be reached, no river flows uphill, every place can be reached, nobody leaves the map |
 | `test_play` (simulated input) | 0 failures. Movement speeds, jump, wall, swimming, diving, sea current, unloading after 5 km of travel, save and restore, damaged save |
-| Screenshots of the biomes, village and menus | Looked at one by one, on a software renderer |
-| Windows `.exe` | @@WIN@@ |
+| Screenshots of the biomes, village, weather and menus | Looked at one by one, on a software renderer. Underwater was not looked at |
+| Windows `.exe` | Exported (150 MB, one file). In Wine 10 it built a world, drew it, walked, saved and read the save back: `SMOKE TEST PASSED`, both without and with graphics (software rendering) |
 
 ### Not tested
 
@@ -60,7 +60,7 @@ You can create a world from a seed, walk out of a small village and cross an 8 x
 - Time passed while the world was loading.
 - Forests were nearly black at midday. The daylight fill was raised and a Brightness setting added.
 - Branches could cover the whole screen when the camera sat inside a tree. They now dissolve between the camera and the player.
-- The wall test once failed on seed 42 (two cells). Its rule measured distance to the wall line, which the later wall buttresses had made meaningless. The test now measures how high someone can climb compared with the crest.
+- The wall test once failed on seed 42 (two cells). The rule measured distance to the wall line, which the later wall buttresses had made meaningless. The test now measures how high someone can climb compared with the crest.
 
 ### Files
 
