@@ -14,6 +14,9 @@ const LAKE_MAX_CELLS := 1500
 const RIM_CLEARANCE := -70.0       ## Rivers start this far inside the boundary wall so they cannot carve ramps into it.
 const NB := [1, -1, G, -G, G + 1, G - 1, -G + 1, -G - 1]
 
+var river_cells := RIVER_CELLS     ## Lower for the small maps of expeditions.
+var lake_spacing := 750.0
+
 var _w: WorldData
 var _filled := PackedFloat32Array()
 var _to := PackedInt32Array()      ## Downstream cell.
@@ -87,7 +90,7 @@ func _choose_basins() -> void:
 			continue
 		var ok := true
 		for k in kept:
-			ok = ok and Vector2(k.cx - b.cx, k.cz - b.cz).length() > 750.0
+			ok = ok and Vector2(k.cx - b.cx, k.cz - b.cz).length() > lake_spacing
 		if ok:
 			kept.append(b)
 			for i: int in b.cells:
@@ -262,7 +265,7 @@ func _find_lakes() -> void:
 
 
 func _is_river(i: int) -> bool:
-	return _acc[i] >= RIVER_CELLS and _lake_core[i] < 0 and _w.height[i] >= 0.25 and _w.rim[i] < RIM_CLEARANCE
+	return _acc[i] >= river_cells and _lake_core[i] < 0 and _w.height[i] >= 0.25 and _w.rim[i] < RIM_CLEARANCE
 
 
 func _trace_rivers() -> void:
