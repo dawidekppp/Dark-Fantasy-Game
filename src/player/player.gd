@@ -29,6 +29,8 @@ var in_current := false
 var lantern_on := false
 var controls_enabled := true
 var god_mode := false
+var load_factor := 1.0           ## Set by Gameplay: heavy packs, full arms and carts slow the player.
+var arms_full := false
 
 var _rig: CameraRig
 var _animator: CharacterAnimator
@@ -83,6 +85,11 @@ func teleport(p: Vector3, yaw := 0.0) -> void:
 	_yaw = yaw
 	_model.rotation.y = yaw
 	reset_physics_interpolation()
+
+
+## Node that turns with the body, for things carried in the arms.
+func hold_model() -> Node3D:
+	return _model
 
 
 func facing() -> float:
@@ -142,9 +149,9 @@ func _physics_process(delta: float) -> void:
 
 func _walk(delta: float, wish: Vector3, depth: float) -> void:
 	var on_floor := is_on_floor()
-	var sprinting := controls_enabled and Input.is_action_pressed("sprint") and not _exhausted and wish.length() > 0.5
+	var sprinting := controls_enabled and Input.is_action_pressed("sprint") and not _exhausted and not arms_full and wish.length() > 0.5
 	var speed := SPRINT if sprinting else (WALK if controls_enabled and Input.is_action_pressed("walk") else RUN)
-	speed *= surface_factor(depth)
+	speed *= surface_factor(depth) * load_factor
 	if sprinting and on_floor:
 		stamina -= delta * 9.0
 	if on_floor:

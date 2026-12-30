@@ -84,15 +84,7 @@ const GATE_NAMES := ["River Gate", "Mere Gate", "Hill Gate"]
 ## The well and the shop appear at once, the rest is queued.
 func build() -> void:
 	_put(&"well", 0, 0, 0.3)
-	_put(&"shop", 0, -19, 0.0)
-	var porch := OmniLight3D.new()
-	porch.position = Vector3(1.6, 2.7, 4.7)
-	porch.light_color = Color(1.0, 0.6, 0.28)
-	porch.omni_range = 10.0
-	porch.light_energy = 0.0
-	porch.add_to_group("night_lights")
-	porch.set_meta("energy", 2.4)
-	(_b.root.get_child(1) as Node3D).add_child(porch)
+	# The shop at (0, -19) is built by src/shop/shop.gd.
 	for h: Array in HOUSES:
 		_b.put(h[0], h[3], h[4], h[5])
 	_square()

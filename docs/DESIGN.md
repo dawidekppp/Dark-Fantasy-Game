@@ -96,20 +96,25 @@ The sea is split into bands: shallows, shelf, deep. Fish schools are swarm-class
 
 The current water already has waves that grow with storms, depth colouring, foam, swimming, diving, breath and currents. Boats need buoyancy sampled from the same wave function, which is why the waves are simple sums.
 
-## 9. Physical loot and cargo (Planned, milestone 2)
+## 9. Physical loot and cargo (Built, version 0.2.0)
 
-- Items are Resources with id, category, value, weight, bulk, rarity, uses, biomes and stack size.
-- World items are real objects placed by the same deterministic chunk function as rocks and trees. Taking one records its slot in `WorldChanges`, which is already saved and loaded.
-- Cargo uses **weight and bulk**. Bulk limits what fits, weight slows the player, so a feather bed and an anvil are different problems.
-- Packs are visible on the character. Carts and pack animals follow behind and cannot take steep ground, which makes passes and roads matter.
+- `data/items/items.json` holds 122 items (written by `tools/data/make_items.py`), each with its own model and icon. `ItemStack` adds quality, freshness and preparation, `Inventory` adds limits.
+- World items are placed by a deterministic rule per chunk, chosen by biome. Taking one records it in `WorldChanges`. Ruins, camps and cabins get chests.
+- Cargo uses **weight and bulk**. Bulk limits what fits, weight slows the player. Very heavy things fill both arms.
+- Everything usable follows one contract: group `interactable`, `interact_prompt(player)` and `interact(player)`, optional `interact_alt*`, `interact_hold`, `interact_at`, `interact_visual`. `Hotspot` implements it for boxes.
 
-## 10. Shop economy (Planned, milestone 4)
+## 10. Shop economy (Built, version 0.2.0)
 
-Customers arrive with a type, a purse, a need and patience. For each item they want:
+- `ShopBook` holds money, prices, demand, reputation, orders and statistics without any nodes. `Shop` is the building, `ShelfFixture` a shelf with visible goods, `CustomerFlow` and `Customer` the visits.
+- A customer has a type (`data/shop/customers.json`), a purse and patience. They walk to the goods that appeal to them, judge the price against quality and demand, take goods from the shelf, queue and pay. Without service they use the coin box and leave a little less happy.
+- Demand per product falls with each sale and recovers daily, so one product cannot carry the shop. One group of goods is in fashion each day.
+- Far from the shop, visits are worked out on paper with the same rules.
+- Paths come from a small grid built from the furniture list in `ShopLayout`. **Moving furniture means changing that list and `tools/blender/shop_models.py` together.**
 
-`chance = need x affordability x quality x price tolerance`
+## 10b. Cooking (Built, version 0.2.0)
 
-Price tolerance falls smoothly above the reference value and differs by customer type, so overpricing works on a collector and fails on a farmer. Each settlement keeps stock and target stock per product. Price follows the ratio between them, limited to 0.5 to 2 times the reference and moving slowly, which prevents buy-and-resell loops. Reputation only comes from filled orders, quality and kept stock.
+- `data/cooking/recipes.json` holds the dishes. `Recipes.find` picks the most demanding recipe that the contents satisfy, `Recipes.finish` turns ingredients, freshness, cuts, timing and care into a quality. Unknown mixes become pottage or something burnt.
+- `KitchenVessel` is the rule side (pot, pan, oven, bowl), `Kitchen` the visible side, `StationView` the hands-on view, `Chopping` the cutting board. A new station for alchemy or crafting can reuse all four with its own recipe file.
 
 ## 11. Production and automation (Planned, milestone 5)
 
@@ -123,6 +128,8 @@ A building is a set of recipe slots with input and output storage. Manual work a
 Both read the same schedule, so a resident is wherever they should be when the player arrives. Rent and prosperity are calculated daily from housing quality, services, supply and safety.
 
 ## 13. Saving (Built for the current systems)
+
+Goods, shop and kitchen are saved in the `gameplay` section. Saves without it (version 0.1.0) get the starting goods.
 
 A save holds the seed and the differences: player, time, weather, discoveries, explored map and removed objects. Generated data is never saved, so files stay in the kilobyte range. Files are written to a temporary name first, and the previous save is kept as a backup that loads automatically if the main file is damaged. There are five slots, an autosave every three minutes, and a save on exit.
 
@@ -153,9 +160,9 @@ Complexity is relative: S is small, XL is the largest.
 | Milestone | Size | Main risk |
 |---|---|---|
 | 1 World foundation | L | Done, see `DEVLOG.md` for limits |
-| 2 Exploration and loot | M | Making carrying interesting, not tedious |
+| 2 Exploration and loot | M | Loot, packs and handcart done. Caves open |
 | 3 Creatures | L | Animation and models |
-| 4 Shop and economy | L | Customer behaviour that reads clearly |
+| 4 Shop and economy | L | First shop done. Several settlements with own markets open |
 | 5 Production | M | Interface clarity |
 | 6 Settlement | L | Building placement, schedules |
 | 7 Large world content | XL | Colossal creatures, boats, ocean life |
@@ -169,6 +176,10 @@ Complexity is relative: S is small, XL is the largest.
 src/core     settings, save files, session, materials, ambience
 src/data     resource classes and libraries (biomes, vegetation)
 src/world    generation, streaming, water, weather, places, the World scene script
+src/items    stacks and inventories
+src/gameplay interaction, gathering, loot, fishing, handcart, player goods
+src/shop     building, shelves, customers, the books
+src/cooking  recipes, vessels, kitchen, cutting board
 src/player   controller, camera, procedural animation
 src/ui       theme, HUD, map, menus
 data/        .tres resources, edited without touching code

@@ -62,8 +62,11 @@ static func _make(name: String, tree_height: float) -> Material:
 		return m
 	if WORLD_MATERIALS.has(name):
 		return _world_material(WORLD_MATERIALS[name])
+	if name.begins_with("c_") or name.begins_with("glow_"):
+		return _plain(name)
 	var s := StandardMaterial3D.new()
 	s.roughness = 0.9
+	s.vertex_color_use_as_albedo = true   # White on models without vertex colours.
 	match name:
 		"planks", "planks_dark", "plaster", "masonry", "shingle", "leather":
 			var t := name.trim_suffix("_dark")
@@ -81,6 +84,11 @@ static func _make(name: String, tree_height: float) -> Material:
 			s.cull_mode = BaseMaterial3D.CULL_DISABLED
 			s.albedo_color = {cloth = Color(0.42, 0.38, 0.30), cloth_cloak = Color(0.20, 0.215, 0.19), cloth_tunic = Color(0.27, 0.22, 0.16), cloth_dark = Color(0.13, 0.12, 0.115), cloth_red = Color(0.30, 0.085, 0.07)}[name]
 			s.roughness = 0.95
+		"shop_glass":
+			s.albedo_color = Color(0.55, 0.58, 0.5, 0.22)
+			s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			s.roughness = 0.12
+			s.cull_mode = BaseMaterial3D.CULL_DISABLED
 		"iron":
 			s.albedo_color = Color(0.16, 0.16, 0.17)
 			s.metallic = 0.8
@@ -124,6 +132,28 @@ static func _make(name: String, tree_height: float) -> Material:
 		_:
 			push_warning("No material mapping for '%s'" % name)
 			s.albedo_color = Color.MAGENTA
+	return s
+
+
+## Untextured materials of items and kitchenware. c_<hex>_<roughness %>[_m for metal], glow_<name> for things that shine.
+static func _plain(name: String) -> StandardMaterial3D:
+	const GLOW := {glow_blue = [Color(0.10, 0.22, 0.42), Color(0.18, 0.5, 1.0), 1.4], glow_pale = [Color(0.72, 0.76, 0.86), Color(0.5, 0.6, 0.95), 0.35], glow_ember = [Color(0.5, 0.1, 0.03), Color(1.0, 0.28, 0.05), 2.2],
+		glow_frost = [Color(0.62, 0.78, 0.86), Color(0.3, 0.65, 0.95), 0.5], glow_moss = [Color(0.2, 0.4, 0.1), Color(0.4, 0.9, 0.25), 1.2], glow_flame = [Color(1.0, 0.6, 0.2), Color(1.0, 0.55, 0.16), 5.0]}
+	var s := StandardMaterial3D.new()
+	s.vertex_color_use_as_albedo = true
+	if name.begins_with("glow_"):
+		var g: Array = GLOW.get(name, GLOW.glow_pale)
+		s.albedo_color = g[0]
+		s.emission_enabled = true
+		s.emission = g[1]
+		s.emission_energy_multiplier = g[2]
+		s.roughness = 0.4
+		return s
+	var part := name.split("_")
+	s.albedo_color = Color.html(part[1]).darkened(0.12)
+	s.roughness = float(part[2]) / 100.0
+	if part.size() > 3:
+		s.metallic = 0.85
 	return s
 
 

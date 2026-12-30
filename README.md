@@ -29,7 +29,9 @@ The result is one `.exe` with all game data inside. Check a build with `Hollowme
 | Shift / Alt | Sprint / walk |
 | Space | Jump, swim up |
 | Ctrl or C | Dive |
-| E | Open and close doors |
+| E / R | Use or take / second action (stock a shelf, take one, pull the cart) |
+| Tab / B | Pack / recipe book |
+| G | Put down what you carry in your arms |
 | F | Lantern |
 | M | Map |
 | Mouse wheel | Camera distance |
@@ -42,6 +44,7 @@ The result is one `.exe` with all game data inside. Check a build with `Hollowme
 godot --headless res://tests/compile_check.tscn
 godot --headless res://tests/test_world.tscn -- 1 7 42
 godot --headless --fixed-fps 60 res://tests/test_play.tscn
+godot --headless --fixed-fps 60 res://tests/test_shop.tscn -- part=selling   # also part=cooking, part=save
 godot --headless --fixed-fps 60 res://tests/test_places.tscn      # every door, stair, cave and some bridges
 godot --headless --fixed-fps 60 res://tests/bench_walk.tscn       # cost of the game logic per frame
 ```

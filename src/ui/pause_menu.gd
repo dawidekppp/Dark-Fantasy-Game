@@ -35,7 +35,7 @@ func _ready() -> void:
 	v.add_child(UiKit.button("Save", func() -> void: save_requested.emit()))
 	v.add_child(UiKit.button("Settings", _open_settings))
 	v.add_child(UiKit.button("Save and quit to menu", func() -> void: quit_requested.emit()))
-	v.add_child(UiKit.label("Move WASD, Shift sprint, Alt walk, Space jump or swim up\nCtrl dive, F lantern, M map, scroll to zoom the camera", 18, UiKit.DIM))
+	v.add_child(UiKit.label("Move WASD, Shift sprint, Alt walk, Space jump or swim up\nCtrl dive, F lantern, M map, scroll to zoom the camera\nE use or take, R second action, G put down, Tab pack, B recipe book", 18, UiKit.DIM))
 
 
 func _open_settings() -> void:
