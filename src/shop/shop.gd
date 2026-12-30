@@ -77,8 +77,17 @@ func _build_house() -> void:
 		if k.begins_with("shelf") or k == "table":
 			continue
 		_solid(solids, Vector3(s[2], s[4], s[3]), Transform3D(Basis.IDENTITY, Vector3(s[0], ShopLayout.F + s[4] * 0.5, s[1])))
-	# Smooth ramp over the porch steps.
-	_solid(solids, Vector3(3.0, 0.1, 1.2), Transform3D(Basis(Vector3.RIGHT, atan2(0.36, 1.0)), Vector3(0, 0.135, 6.27)))
+	# One smooth surface from the ground over steps, porch and sill into the room. The player catches on lips of 2 cm.
+	var line: Array[Vector2] = [Vector2(2.7, 0.30), Vector2(3.0, 0.368), Vector2(5.9, 0.368), Vector2(6.25, 0.31), Vector2(7.3, -0.2), Vector2(2.7, -0.2)]   # z, y
+	var points := PackedVector3Array()
+	for q in line:
+		points.append(Vector3(-1.45, q.y, q.x))
+		points.append(Vector3(1.45, q.y, q.x))
+	var way := CollisionShape3D.new()
+	var hull := ConvexPolygonShape3D.new()
+	hull.points = points
+	way.shape = hull
+	solids.add_child(way)
 	_door = _model("door", Vector3.ZERO, 0.0, self).find_child("door*", true, false)
 	var leaf := AnimatableBody3D.new()
 	leaf.sync_to_physics = false
