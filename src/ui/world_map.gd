@@ -86,7 +86,7 @@ func show_region(reach: float, title: String) -> void:
 	_reach = reach
 	_title.text = title
 	_home_button.text = "Camp"
-	_canvas._zoom = clampf(WorldData.HALF / reach, 1.0, 6.0)
+	_canvas._zoom = clampf(WorldData.HALF / reach * 0.95, 1.0, 6.0)
 
 
 ## Marks ground around the player as seen; high ground reveals more.
@@ -125,7 +125,10 @@ func open(player: Vector3, yaw: float) -> void:
 		_dirty = false
 	_canvas.player = Vector2(player.x, player.z)
 	_canvas.player_yaw = yaw
-	_canvas.center_on_player()
+	if _reach < WorldData.HALF:   # The whole land of an expedition fits on the screen.
+		_canvas.center_on(Vector2.ZERO)
+	else:
+		_canvas.center_on_player()
 	_info.text = "%.1f%% of the land explored, %d places visited." % [explored_fraction() * 100.0, _canvas.poi.found.size()]
 	visible = true
 

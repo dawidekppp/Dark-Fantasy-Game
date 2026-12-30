@@ -150,6 +150,10 @@ func _shoot(s: Dictionary, out: String) -> void:
 	var free: Camera3D = null
 	if s.has("trade"):
 		world.gameplay.ui.open_trade(world.gameplay.outposts.all.values()[0], Villager.create(5, "trader"))
+	if s.has("wagon"):   # The window at the wagon, with some goods.
+		for id: String in ["log", "venison", "chanterelle", "resin", "honeycomb", "iron_ore", "silver_ring", "idol", "old_coin"]:
+			world.gameplay.pack.add(ItemStack.make(StringName(id), 3, 0.6))
+		world.away.open_wagon()
 	if s.has("ui"):
 		world.hud.visible = true
 		world.gameplay.ui.call("open_" + String(s.ui).get_slice(":", 0), _ui_arg(String(s.ui))) if String(s.ui).contains(":") else world.gameplay.ui.call("open_" + String(s.ui))
@@ -175,7 +179,7 @@ func _shoot(s: Dictionary, out: String) -> void:
 				v.grind(1.6)
 			for i in 60:
 				await get_tree().process_frame
-	world.gameplay.ui.visible = s.has("hud") or s.has("ui") or s.has("trade")
+	world.gameplay.ui.visible = s.has("hud") or s.has("ui") or s.has("trade") or s.has("wagon")
 	if s.has("cam"):   # Free camera in shop coordinates: cam=x,y,z,tx,ty,tz
 		var c: PackedFloat64Array = String(s.cam).split_floats(",")
 		free = Camera3D.new()

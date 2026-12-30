@@ -15,7 +15,7 @@ func fill() -> void:
 	h.add_theme_constant_override("separation", 26)
 	body.add_child(h)
 	_list.add_theme_constant_override("separation", 7)
-	h.add_child(GamePanel.scroll(_list, 690, 370))
+	h.add_child(GamePanel.scroll(_list, 690, 400))
 	_page.custom_minimum_size = Vector2(760, 690)
 	_page.add_theme_constant_override("separation", 11)
 	h.add_child(_page)
@@ -42,7 +42,7 @@ func _entry(k: String) -> Control:
 	var def := Regions.of(k)
 	var shut := game.journeys.locked(k) != ""
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(350, 78)
+	b.custom_minimum_size = Vector2(382, 78)
 	b.focus_mode = Control.FOCUS_NONE
 	b.pressed.connect(choose.bind(k))
 	if k == kind:
@@ -59,7 +59,7 @@ func _entry(k: String) -> Control:
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_theme_constant_override("separation", -2)
-	v.add_child(UiKit.label(def.title, 22, UiKit.DIM if shut else UiKit.BONE, true))
+	v.add_child(UiKit.label(def.title, 20, UiKit.DIM if shut else UiKit.BONE, true))
 	var seen := int(game.journeys.record(k).visits)
 	v.add_child(UiKit.label("Not open to you yet" if shut else ("%s, %s" % [Regions.DANGER[int(def.danger)].to_lower().capitalize(), "never visited" if seen == 0 else "visited %d time%s" % [seen, "" if seen == 1 else "s"]]), 17, UiKit.DIM))
 	for l: Label in v.get_children():
@@ -122,7 +122,7 @@ func _describe() -> void:
 	var beasts := PackedStringArray()
 	for d in Regions.beasts(kind):
 		if d.damage > 0.0:
-			beasts.append(d.title if game.seen_beasts.has(String(d.id)) else "something unknown")
+			beasts.append(d.title if game.seen_beasts.has(String(d.id)) else "Something unknown")
 	var shown := PackedStringArray()
 	for s in beasts:
 		if not shown.has(s):

@@ -255,7 +255,7 @@ func _mark_compass(p: Vector3) -> void:
 	_markers.clear()
 	for poi in data.pois:
 		var v := Vector2(poi.x - p.x, poi.z - p.z)
-		if poi.type in ["settlement", "arrival"] or (gameplay.chart.knows(poi.id) and v.length() < 1200.0):
+		if poi.type in ["settlement", "arrival"] or (gameplay.chart.knows(poi.id) and (v.length() < 1200.0 or poi.id == "heart")):
 			_markers.append({angle = atan2(v.x, -v.y), color = UiKit.GOLD if poi.type in ["settlement", "arrival"] else (UiKit.BONE if places.found.has(poi.id) else Color(UiKit.BONE, 0.45)), icon = PlaceInfo.icon(poi.type) if v.length() > 45.0 or poi.type in ["settlement", "arrival"] else ""})
 	var goal := gameplay.chart.goal()
 	hud.goal = ""
