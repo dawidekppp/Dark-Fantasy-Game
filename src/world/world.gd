@@ -184,6 +184,7 @@ func _terrain_material(tex: Array[ImageTexture]) -> ShaderMaterial:
 	m.set_shader_parameter("aux_map", tex[2])
 	m.set_shader_parameter("road_map", tex[3])
 	m.set_shader_parameter("settlement", Vector2(data.settlement.x, data.settlement.z))
+	m.set_shader_parameter("trodden", 0.0 if at_home else 1.0)
 	var layers: Array[Vector4] = []
 	var tints := PackedColorArray()
 	for b in Biomes.all():
