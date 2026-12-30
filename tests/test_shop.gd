@@ -35,7 +35,35 @@ func _shop_go(x: float, z: float) -> void:
 	await _frames(30)
 
 
+## Walks from the square up the steps, through the door and into the room.
+func _walk_in() -> void:
+	await _go(g.shop.to_global(Vector3(0, 0, 10.0)).x, g.shop.to_global(Vector3(0, 0, 10.0)).z)
+	g.shop.set_door(true)
+	await _frames(60)
+	world.rig.yaw = g.shop.global_rotation.y
+	Input.action_press("move_forward")
+	await _frames(240)
+	Input.action_release("move_forward")
+	var l := g.shop.to_local(world.player.global_position)
+	_expect(l.z < 2.5 and absf(l.y - ShopLayout.F) < 0.1, "player walks up the steps and through the door (ends at %s)" % l)
+	world.rig.yaw += PI
+	Input.action_press("move_forward")
+	await _frames(240)
+	Input.action_release("move_forward")
+	l = g.shop.to_local(world.player.global_position)
+	_expect(l.z > 7.0, "and out again (ends at %s)" % l)
+	# Through the inner opening into the kitchen.
+	await _shop_go(0.85, 1.0)
+	world.rig.yaw = g.shop.global_rotation.y
+	Input.action_press("move_forward")
+	await _frames(90)
+	Input.action_release("move_forward")
+	l = g.shop.to_local(world.player.global_position)
+	_expect(l.z < -2.0, "and into the kitchen (ends at %s)" % l)
+
+
 func _items() -> void:
+	await _walk_in()
 	await _shop_go(0.0, 1.0)
 	var y := g.shop.to_local(world.player.global_position).y
 	_expect(absf(y - ShopLayout.F) < 0.08, "player stands on the shop floor (%.2f)" % y)

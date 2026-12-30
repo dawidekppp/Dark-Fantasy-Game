@@ -98,6 +98,7 @@ Models: 122 items and 37 shop and kitchen pieces, all made by `tools/blender/ite
 
 ### Mistakes found and fixed on the way
 
+- The player got stuck on the porch steps and the door sill and could not walk into the shop. The first tests had placed the player inside. A test now walks in, out and into the kitchen.
 - Item icons were white squares, because drawing by hand does not keep a texture loaded.
 - Lamp and fire light turned every wall orange. The rooms now get daylight from the windows too.
 - Customers walked straight to goods they could never pay for.
