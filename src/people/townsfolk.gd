@@ -7,6 +7,7 @@ const JOBS := ["smith", "farmer", "porter", "trader", "innkeeper", "carpenter", 
 const JOB_PLACE := {smith = "smithy", farmer = "farm", porter = "warehouse", trader = "market", innkeeper = "tavern", carpenter = "workshop", guard = "gate", water = "well"}
 const JOB_POSE := {smith = "hammer", farmer = "fork", trader = "idle", innkeeper = "sweep", carpenter = "hammer", guard = "guard", water = "idle", porter = "idle", idler = "idle"}
 const JOB_PROP := {smith = "hammer", farmer = "fork", innkeeper = "broom", carpenter = "hammer", guard = "spear"}
+const TOOLS: Array[String] = ["hammer", "fork", "broom", "knife", "ladle"]   ## Everybody but the guards can be hired, so everybody can hold these.
 const ACTIVE := 190.0
 const MAX_VISITORS := 3
 
@@ -62,7 +63,7 @@ func _set_active(on: bool) -> void:
 		if not nav.map.is_valid():
 			_building = true
 			_find_places()
-			nav.bake(data, _root)
+			nav.bake(data, _root, [world.gameplay.shop] as Array[Node3D])
 			await nav.ready_to_walk
 			for i in 3:   # The walk mesh becomes usable after the next physics steps.
 				await get_tree().physics_frame
@@ -84,6 +85,10 @@ func _set_active(on: bool) -> void:
 
 
 func _exit_tree() -> void:
+	for r in residents:   # Resident and worker know each other; let go so both can be freed.
+		if r.worker:
+			r.worker.resident = null
+			r.worker = null
 	nav.free_map()
 
 
@@ -126,9 +131,12 @@ func _settle() -> void:
 		jobs.append("guard")
 	for i in jobs.size():
 		var r := Resident.new()
+		r.worker = world.gameplay.production.people.get(i)
+		if r.worker:
+			r.worker.resident = r
 		r.id = i
 		r.job = jobs[i]
-		r.role = {smith = &"worker", farmer = &"villager", porter = &"worker", trader = &"merchant", carpenter = &"worker", guard = &"guard"}.get(r.job, &"villager")
+		r.role = role_of(r.job)
 		r.home = homes[i % homes.size()]
 		var fitting := _of_kind(JOB_PLACE.get(r.job, "well"))
 		if r.job == "carpenter":
@@ -142,6 +150,14 @@ func _settle() -> void:
 		residents.append(r)
 
 
+static func role_of(job: String) -> StringName:
+	return {smith = &"worker", farmer = &"villager", porter = &"worker", trader = &"merchant", carpenter = &"worker", guard = &"guard"}.get(job, &"villager")
+
+
+func _hired(r: Resident) -> bool:
+	return r.worker != null and r.worker.hired()
+
+
 ## Creates the body and puts it straight where the hour says the person should be.
 func _embody(r: Resident) -> void:
 	if r.body or not active:
@@ -151,10 +167,15 @@ func _embody(r: Resident) -> void:
 		props.append(JOB_PROP[r.job])
 	if r.job == "guard":
 		props.append("sword")
+	elif r.job != "visitor":
+		props = TOOLS.duplicate()
 	r.body = Villager.create(hash([data.world_seed, r.id, "person"]), r.role, props)
 	r.body.data = data
 	r.body.nav_map = nav.map
 	r.body.on_talk = _talk.bind(r)
+	if r.worker:
+		r.body.on_deal = func(_p: Player) -> void: world.gameplay.ui.open_hire(r.worker)
+		r.body.deal_text = func() -> String: return "Talk about the work" if r.worker.hired() else "Offer work"
 	add_child(r.body)
 	if r.job == "visitor":
 		r.body.place(_road_end(r.id), 0.0)
@@ -184,7 +205,7 @@ func _choose(r: Resident, plan: String, at_once := false) -> void:
 	r.arrived = false
 	r.carrying_back = false
 	r.spot = _spot(r, plan)
-	r.body.carrying = ""
+	r.body.carry(r.spot.get("carry", ""))
 	r.body.visible = true
 	r.body.pose = "idle"
 	r.body.hold("spear" if r.job == "guard" else "")
@@ -198,6 +219,10 @@ func _choose(r: Resident, plan: String, at_once := false) -> void:
 ## Where someone stands for a plan. Slots around shared places depend on the id, so people do not overlap.
 func _spot(r: Resident, plan: String) -> Dictionary:
 	var side := float(r.id % 5) - 2.0
+	if plan == "work" and _hired(r):
+		var s := world.gameplay.production.post_of(r.worker)
+		s.pos = nav.snap(s.pos)
+		return s
 	match plan:
 		"sleep":
 			if r.home.has("inside"):
@@ -252,7 +277,9 @@ func _settle_down(r: Resident) -> void:
 	r.body.face_yaw(r.spot.yaw)
 	r.body.pose = r.spot.pose
 	r.body.visible = not r.spot.hidden
-	if r.plan == "work" and JOB_PROP.has(r.job):
+	if r.plan == "work" and _hired(r):
+		r.body.hold(r.spot.tool)
+	elif r.plan == "work" and JOB_PROP.has(r.job):
 		r.body.hold(JOB_PROP[r.job])
 
 
@@ -272,6 +299,8 @@ func _update(dt: float) -> void:
 		var plan := r.wanted_plan(world.env.hour, wet)
 		if plan != r.plan:
 			_choose(r, plan)
+		if r.plan == "work" and _hired(r):
+			_follow_orders(r)
 		if not r.arrived:
 			if not r.body.walking:
 				if r.plan == "leave":
@@ -291,9 +320,28 @@ func _update(dt: float) -> void:
 		residents.erase(r)
 
 
+## Hired people go where their work is now and show what they are doing.
+func _follow_orders(r: Resident) -> void:
+	var s := world.gameplay.production.post_of(r.worker)
+	if s.key != r.spot.get("key", ""):
+		s.pos = nav.snap(s.pos)
+		r.spot = s
+		r.arrived = false
+		r.body.visible = true
+		r.body.pose = "idle"
+		r.body.hold("")
+		r.body.carry(s.carry)
+		r.body.walk_to(s.pos)
+	elif r.arrived and (s.pose != r.spot.pose or s.tool != r.spot.tool):
+		r.spot.pose = s.pose
+		r.spot.tool = s.tool
+		r.body.pose = s.pose
+		r.body.hold(s.tool)
+
+
 ## Short trips away from the workplace: porters and water carriers haul, others stretch their legs.
 func _errands(r: Resident, dt: float) -> void:
-	if r.plan != "work" and r.plan != "visit":
+	if (r.plan != "work" and r.plan != "visit") or (r.plan == "work" and _hired(r)):
 		return
 	r.errand -= dt
 	if r.errand > 0.0 or r.job == "guard":

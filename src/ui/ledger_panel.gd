@@ -3,6 +3,7 @@ extends GamePanel
 ## The shop's books: today, prices, supplies and improvements.
 
 var page := "Overview"
+var trade := ""                    ## Staff page: trade somebody is wanted for.
 var _tabs := HBoxContainer.new()
 var _page := VBoxContainer.new()
 var _scroll: ScrollContainer
@@ -21,7 +22,7 @@ func refresh() -> void:
 	var book := game.book
 	sub.text = "%s   %d coins" % [ShopBook.RANKS[book.rank()], book.money]
 	GamePanel.clear(_tabs)
-	for t: String in ["Overview", "Prices", "Supplies", "Improvements"]:
+	for t: String in ["Overview", "Prices", "Supplies", "Improvements", "Works", "Staff"]:
 		var b := GamePanel.small_button(t, func() -> void:
 			page = t
 			_scroll.scroll_vertical = 0
@@ -128,6 +129,14 @@ func _show_supplies() -> void:
 			h.add_child(b)
 		h.add_child(UiKit.label("%d coming" % n if n > 0 else "", 20, UiKit.MOSS))
 		g.add_child(h)
+
+
+func _show_works() -> void:
+	StaffList.works(_page, game)
+
+
+func _show_staff() -> void:
+	StaffList.staff(_page, game, trade)
 
 
 func _show_improvements() -> void:

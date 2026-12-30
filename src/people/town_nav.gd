@@ -14,7 +14,7 @@ var _region := RID()
 var _mesh := NavigationMesh.new()
 
 
-func bake(data: WorldData, root: Node3D) -> void:
+func bake(data: WorldData, root: Node3D, more: Array[Node3D] = []) -> void:
 	map = NavigationServer3D.map_create()
 	NavigationServer3D.map_set_cell_size(map, CELL)
 	NavigationServer3D.map_set_cell_height(map, CELL)
@@ -43,8 +43,11 @@ func bake(data: WorldData, root: Node3D) -> void:
 				q.append(Vector3(x + o.x, data.height_at(x + o.x, z + o.y), z + o.y))
 			faces.append_array([q[0], q[1], q[2], q[0], q[2], q[3]])
 	geo.add_faces(faces, Transform3D.IDENTITY)
-	for body: StaticBody3D in root.find_children("*", "StaticBody3D", true, false):
-		if body.is_in_group("interactable"):
+	var bodies: Array[Node] = root.find_children("*", "StaticBody3D", true, false)
+	for extra in more:
+		bodies.append_array(extra.find_children("*", "StaticBody3D", true, false))
+	for body: StaticBody3D in bodies:
+		if body.is_in_group("interactable") or body is AnimatableBody3D:
 			continue
 		for cs: CollisionShape3D in body.find_children("*", "CollisionShape3D", true, false):
 			if cs.shape == null or cs.disabled:
@@ -52,6 +55,14 @@ func bake(data: WorldData, root: Node3D) -> void:
 			var t := cs.global_transform
 			if cs.shape is ConcavePolygonShape3D:
 				geo.add_faces((cs.shape as ConcavePolygonShape3D).get_faces(), t)
+			elif cs.shape is ConvexPolygonShape3D:
+				var points := (cs.shape as ConvexPolygonShape3D).points
+				var box := AABB(points[0], Vector3.ZERO)
+				for q in points:
+					box = box.expand(q)
+				var solid := BoxMesh.new()
+				solid.size = box.size
+				geo.add_mesh_array(solid.get_mesh_arrays(), t * Transform3D(Basis.IDENTITY, box.get_center()))
 			else:
 				geo.add_mesh_array(_shape_mesh(cs.shape).get_mesh_arrays(), t)
 	NavigationServer3D.bake_from_source_geometry_data_async(_mesh, geo, _on_baked)

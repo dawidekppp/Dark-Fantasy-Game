@@ -294,7 +294,9 @@ func _land_strike() -> void:
 	if _strike_target is Creature:
 		(_strike_target as Creature).take_hit(def.damage * size, self)
 	elif _strike_target is Player:
-		(_strike_target as Player).take_hit(def.damage * size, global_position, "Killed by a %s" % def.title.to_lower() if not def.title.begins_with("The ") else "%s took you" % def.title)
+		var hit := (_strike_target as Player).take_hit(def.damage * size, global_position, "Killed by a %s" % def.title.to_lower() if not def.title.begins_with("The ") else "%s took you" % def.title)
+		if hit and def.venom > 0.0:
+			(_strike_target.get_parent() as World).gameplay.tonics.poison(def.venom)
 
 
 func take_hit(amount: float, from: Node3D) -> void:

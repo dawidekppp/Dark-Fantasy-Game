@@ -4,7 +4,7 @@ extends RefCounted
 ## Layout code calls put(), many() and after(); work() then does as much as fits in the given time.
 
 ## Besides the buildings, these keep grass away from their floors.
-const ROOFED: Array[StringName] = [&"temple_base", &"cave_rock", &"cave_ice", &"cave_sea", &"cabin", &"cabin_ruin", &"house_burned", &"house_abandoned", &"watchtower", &"tower_ruin", &"windmill", &"paving"]
+const ROOFED: Array[StringName] = [&"temple_base", &"cave_rock", &"cave_ice", &"cave_sea", &"cabin", &"cabin_ruin", &"house_burned", &"house_abandoned", &"watchtower", &"tower_ruin", &"windmill", &"paving", &"bed_soil"]
 
 var data: WorldData
 var root: Node3D

@@ -7,6 +7,7 @@ const M := "res://assets/models/shop/"
 const SUPPLIES := {   ## Goods the carrier brings overnight, with the price factor.
 	flour = 1.1, grain = 1.1, milk = 1.2, butter = 1.2, egg = 1.2, salt = 1.15, pepper = 1.25, carrot = 1.15, turnip = 1.15, cabbage = 1.15, apple = 1.2, rabbit_meat = 1.35, boar_meat = 1.35, trout = 1.35,
 	firewood = 1.2, candle = 0.85, rope = 0.85, lantern_oil = 0.85, bandage = 0.85, knife = 0.85, blanket = 0.85,
+	iron_ore = 1.25, coal = 1.3, log = 1.5, flax = 1.3, hide = 1.35, tallow = 1.3, reed_bundle = 1.4, nails = 1.3, honeycomb = 1.4, yarrow = 1.5,
 }
 
 var game: Gameplay
@@ -267,7 +268,7 @@ func advance(delta: float, dh: float) -> void:
 	var p := game.world.player.global_position
 	var near := p.distance_to(global_position) < 90.0
 	_dressing.visible = near
-	door_open = move_toward(door_open, 1.0 if _door_wanted or customers.wants_door() else 0.0, delta * 1.8)
+	door_open = move_toward(door_open, 1.0 if _door_wanted or customers.wants_door() or game.production.staff_at(to_global(ShopLayout.DOOR)) else 0.0, delta * 1.8)
 	_door.rotation.y = -smoothstep(0.0, 1.0, door_open) * 1.75
 	if near:
 		var flick := 1.0 + 0.04 * sin(Time.get_ticks_msec() * 0.011) + 0.03 * sin(Time.get_ticks_msec() * 0.027)

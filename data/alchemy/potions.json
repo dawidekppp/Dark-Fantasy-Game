@@ -1,0 +1,15 @@
+{
+	"salve": {"base": "tallow", "aim": [1.0, 0.0, 0.1], "power": 3.0, "band": [0.22, 0.44], "time": 24, "makes": 2, "known": true, "usual": {"yarrow": 3}, "hint": "Yarrow in soft fat, never hotter than a hand can bear."},
+	"stamina_potion": {"base": "water", "aim": [0.68, 0.72, 0.1], "power": 3.0, "band": [0.50, 0.72], "time": 30, "makes": 2, "known": true, "usual": {"nettle": 3, "thyme": 1}, "hint": "Living heat: nettle and thyme in water, kept at a brisk simmer."},
+	"spirit": {"base": "water", "mash": {"grain": 3}, "power": 0.0, "band": [0.52, 0.76], "time": 30, "makes": 2, "known": true, "usual": {"grain": 3}, "hint": "Barley and water, driven off below the boil. Nothing else in the flask."},
+	"healing_potion": {"base": "spirit", "aim": [0.99, 0.08, 0.06], "power": 6.0, "band": [0.34, 0.56], "time": 44, "makes": 2, "usual": {"yarrow": 2, "honeycomb": 2}, "hint": "Pure life in clear spirit. Yarrow is a start, honey carries it."},
+	"fever_draught": {"base": "water", "aim": [0.68, -0.72, 0.1], "power": 4.0, "band": [0.40, 0.62], "time": 34, "makes": 2, "usual": {"fenroot": 3}, "hint": "Life and cold in equal parts. The fen grows both in one root."},
+	"antidote": {"base": "spirit", "aim": [0.70, 0.0, 0.70], "power": 5.0, "band": [0.44, 0.64], "time": 42, "makes": 2, "usual": {"yarrow": 2, "quartz": 1, "bone": 1}, "hint": "Life held fast by stone, in spirit. Venom finds nothing to grip."},
+	"sleeping_draught": {"base": "water", "aim": [-0.15, -0.30, -0.94], "power": 5.0, "band": [0.18, 0.38], "time": 40, "makes": 2, "usual": {"nightbell": 1, "gravecurrant": 2}, "hint": "Dream and a little cold, barely warmed. Look where graves are old."},
+	"ember_draught": {"base": "spirit", "aim": [0.08, 0.99, 0.08], "power": 6.0, "band": [0.76, 0.96], "time": 38, "makes": 2, "usual": {"emberroot": 2}, "hint": "Fire, and nothing but fire, driven hard in spirit."},
+	"stoneskin_draught": {"base": "spirit", "aim": [0.10, 0.0, 0.99], "power": 7.0, "band": [0.68, 0.88], "time": 56, "makes": 2, "usual": {"quartz": 3, "bone": 1}, "hint": "Powdered stone in spirit, near the boil. Shells and scales are stone too."},
+	"grave_perfume": {"base": "tallow", "aim": [0.42, 0.15, -0.90], "power": 4.0, "band": [0.12, 0.32], "time": 46, "makes": 2, "usual": {"gravecurrant": 3, "honeycomb": 3}, "hint": "Dream made sweet with a little life, drawn out in cool fat."},
+	"night_drops": {"base": "spirit", "aim": [-0.20, -0.12, -0.97], "power": 6.0, "band": [0.30, 0.48], "time": 48, "makes": 2, "usual": {"nightbell": 1, "monster_eye": 1}, "hint": "Dream in spirit. An eye that saw in the dark remembers how."},
+	"frost_ink": {"base": "water", "aim": [0.0, -0.99, 0.12], "power": 7.0, "band": [0.03, 0.18], "time": 50, "makes": 2, "usual": {"frost_crystal": 2}, "hint": "Pure cold in water. Any real heat ruins it."},
+	"moon_elixir": {"base": "spirit", "aim": [0.61, -0.33, -0.72], "power": 9.0, "band": [0.40, 0.52], "time": 70, "makes": 2, "usual": {"moonpetal": 3}, "hint": "The pale flower alone, in spirit, on the steadiest heat you can hold."}
+}

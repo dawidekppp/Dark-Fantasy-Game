@@ -91,6 +91,8 @@ func _shoot(s: Dictionary, out: String) -> void:
 			world.creatures.spawn_group(Species.of(StringName(g.get_slice("*", 0))), world.player.global_position + side, int(g.get_slice("@", 0).get_slice("*", 1)))
 	if s.has("act"):
 		world.player.combat.call(s.act)
+	if s.has("demo"):
+		_works_demo()
 	if s.has("stock"):
 		_stock(int(s.stock))
 	for i in int(s.get("wait", "30")):
@@ -111,11 +113,20 @@ func _shoot(s: Dictionary, out: String) -> void:
 		if world.gameplay.ui.panel and world.gameplay.ui.panel.card:
 			world.gameplay.ui.panel.card.show_stack(world.gameplay.pack.stacks[2], world.gameplay)
 		if world.gameplay.ui.station:
-			var st := world.gameplay.ui.station
-			if st.chopping:
+			var st := world.gameplay.ui.station as StationView
+			if st and st.chopping:
 				st.chopping.add(ItemStack.make(&"carrot", 3, 0.6), world.gameplay.pack)
 				st.chopping.blade_x = st.chopping.marks[1]
 				st.chopping.cut()
+			if world.gameplay.ui.station is CraftView:
+				var v := world.gameplay.ui.station as CraftView
+				v.begin(v.place.available()[int(s.get("craft", "0"))])
+				v.hands.progress = float(s.get("progress", "0.4"))
+				v.hands.heat = 0.8
+			if world.gameplay.ui.station is AlchemyView:
+				var v := world.gameplay.ui.station as AlchemyView
+				v.mortar = ItemStack.make(&"nettle", 3, 0.6)
+				v.grind(1.6)
 			for i in 60:
 				await get_tree().process_frame
 	world.gameplay.ui.visible = s.has("hud") or s.has("ui")
@@ -205,6 +216,50 @@ func _find(at: String, w: WorldData) -> Vector2:
 
 
 ## Fills shelves, larders, pots and the queue so that there is something to see.
+## Every workplace owned and staffed, beds planted, goods on the racks.
+func _works_demo() -> void:
+	var g := world.gameplay
+	var prod := g.production
+	g.book.reputation = 900.0
+	g.book.money = 2340
+	for p: Workplace in prod.works.values():
+		p.owned = true
+		p.set_level(2)
+		var list := p.available()
+		for i in mini(list.size(), 3):
+			p.add_order(list[i].id, [-1, 5, 3][i])
+		if p.id == "kitchen":
+			continue
+		for i in mini(list.size(), 4):
+			p.output.add(ItemStack.make(list[i].id, 6, 0.3 + i * 0.15))
+			for part in list[i].parts:
+				if not String(part.any[0]).begins_with("#"):
+					p.input.add(ItemStack.make(StringName(part.any[0]), part.n * 2, 0.5))
+		p.input.add(ItemStack.make(&"firewood", 2, 0.5))
+		for i in p.beds.size():
+			if i < p.open_beds():
+				p.beds[i].sow(list[i % list.size()].id, 0.5)
+				p.beds[i].water = 1.0
+				p.beds[i].t = [1.0, 0.7, 0.4, 0.9, 1.0][i % 5]
+	for id: String in ["moonpetal", "venom_gland", "quartz", "emberroot", "honeycomb", "nettle", "spirit", "tallow", "nightbell"]:
+		prod.works.alchemy.input.add(ItemStack.make(StringName(id), 3, 0.6))
+	for t: String in WorksData.trades():
+		var free: Array = prod.people.values().filter(func(w: Worker) -> bool: return not w.hired())
+		free.sort_custom(func(a: Worker, b: Worker) -> bool: return a.skill(t) > b.skill(t))
+		prod.hire(free[0], t)
+		if free[0].place != "" and not prod.works[free[0].place].is_farm():
+			free[0].act = {craft = String(prod.works[free[0].place].queue[0].id), t = 0.3, q = 0.5}
+	var f := g.alchemy.flask
+	f.pour_base(ItemStack.make(&"spirit", 1, 0.6))
+	f.add(ItemStack.make(&"emberroot", 3, 0.6))
+	f.fuel = 200.0
+	f.fire = 0.8
+	f.heat = 0.78
+	f.t = 0.6
+	g.alchemy.learn(&"healing_potion", true)
+	g.alchemy.learn(&"ember_draught", true)
+
+
 func _stock(customers: int) -> void:
 	var g := world.gameplay
 	var ids := "bread honey_cake berry_pie honeycomb apple yarrow candle blanket meat_stew frostmint rabbit_pelt iron_ore salve hatchet lantern_oil rope moonpetal bloodstone meat_pie herbal_tea".split(" ")

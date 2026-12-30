@@ -6,14 +6,14 @@ extends Node3D
 const RANGE := 170.0
 ## place type -> [loose finds, crates, common, rare]
 const PLACES := {
-	ruin_tower = [4, 2, {old_coin = 5, bone = 3, candle = 2, silver_ring = 2, rope = 2, knife = 1.5, recipe_page = 1.5}, {idol = 3, rune_tablet = 2, funeral_mask = 1.4, old_kings_crown = 0.15}],
+	ruin_tower = [4, 2, {old_coin = 5, bone = 3, candle = 2, silver_ring = 2, rope = 2, knife = 1.5, recipe_page = 1.5, formula_page = 1.5}, {idol = 3, rune_tablet = 2, funeral_mask = 1.4, old_kings_crown = 0.15}],
 	ruin_arch = [3, 1, {old_coin = 5, bone = 2, silver_ring = 1.5, quartz = 1}, {rune_tablet = 3, statue = 2.5, marble_bust = 1.2, idol = 2}],
-	ruin_cabin = [4, 2, {rope = 2, candle = 3, salt = 3, blanket = 2, hatchet = 1.2, lantern_oil = 2, firewood = 2, recipe_page = 2.5, bandage = 2}, {strongbox = 3, silver_ring = 2, honeycomb = 1}],
-	camp = [3, 1, {bandage = 2, rope = 2, blanket = 2, knife = 1.5, pepper = 1.2, recipe_page = 2, hide = 1.5, firewood = 2}, {strongbox = 1.5, wolf_pelt = 2, silver_ring = 1}],
+	ruin_cabin = [4, 2, {rope = 2, candle = 3, salt = 3, blanket = 2, hatchet = 1.2, lantern_oil = 2, firewood = 2, recipe_page = 2.5, formula_page = 2.5, bandage = 2}, {strongbox = 3, silver_ring = 2, honeycomb = 1}],
+	camp = [3, 1, {bandage = 2, rope = 2, blanket = 2, knife = 1.5, pepper = 1.2, recipe_page = 2, formula_page = 2, hide = 1.5, firewood = 2}, {strongbox = 1.5, wolf_pelt = 2, silver_ring = 1}],
 	stone_circle = [3, 0, {old_coin = 3, bone = 3, moonpetal = 2, quartz = 2}, {idol = 3, bloodstone = 2, rune_tablet = 2, funeral_mask = 1}],
 	shipwreck = [5, 3, {rope = 3, seashell = 2, old_coin = 3, lantern_oil = 2, salt = 3, pepper = 2, driftwood = 2}, {strongbox = 3, marble_bust = 1.5, silver_ring = 2, old_kings_crown = 0.1}],
-	ruin_house = [3, 1, {candle = 2, blanket = 1.5, rope = 2, old_coin = 3, recipe_page = 2, knife = 1}, {silver_ring = 2, strongbox = 1.5, marble_bust = 1}],
-	temple = [5, 2, {old_coin = 4, bone = 3, candle = 2, silver_ring = 1.5}, {idol = 3, funeral_mask = 2.5, rune_tablet = 3, statue = 1.5, old_kings_crown = 0.4}],
+	ruin_house = [3, 1, {candle = 2, blanket = 1.5, rope = 2, old_coin = 3, recipe_page = 2, formula_page = 2, knife = 1}, {silver_ring = 2, strongbox = 1.5, marble_bust = 1}],
+	temple = [5, 2, {old_coin = 4, bone = 3, candle = 2, silver_ring = 1.5, formula_page = 2}, {idol = 3, funeral_mask = 2.5, rune_tablet = 3, statue = 1.5, old_kings_crown = 0.4}],
 	graveyard = [3, 0, {bone = 4, candle = 2, old_coin = 2, nightbell = 1.5}, {silver_ring = 2, funeral_mask = 1}],
 	battlefield = [6, 1, {knife = 2.5, bone = 3, old_coin = 3, bandage = 1.5, hatchet = 1.5}, {silver_ring = 2, strongbox = 1.5}],
 	watchtower = [2, 1, {lantern_oil = 2, rope = 2, firewood = 2, bandage = 1.5}, {strongbox = 1, silver_ring = 1}],
@@ -23,7 +23,7 @@ const PLACES := {
 }
 ## Distance from the middle: outside the walls of the larger places.
 const RING := {temple = [11.0, 20.0], ruin_house = [5.5, 11.0], watchtower = [4.5, 9.0], battlefield = [3.0, 20.0], graveyard = [4.0, 13.0], giant_bones = [5.0, 18.0], cave_rock = [10.0, 18.0], cave_ice = [10.0, 18.0], cave_sea = [10.0, 18.0]}
-const ANYWHERE := [2, 1, {old_coin = 3, bone = 2, rope = 1.5, candle = 1.5, recipe_page = 1.2}, {idol = 2, silver_ring = 2, strongbox = 1}]
+const ANYWHERE := [2, 1, {old_coin = 3, bone = 2, rope = 1.5, candle = 1.5, recipe_page = 1.2, formula_page = 1.2}, {idol = 2, silver_ring = 2, strongbox = 1}]
 
 var game: Gameplay
 var data: WorldData

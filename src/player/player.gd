@@ -35,6 +35,7 @@ var animator: PlayerAnimator
 var combat := PlayerCombat.new()
 var load_factor := 1.0           ## Set by Gameplay: heavy packs, full arms and carts slow the player.
 var arms_full := false
+var resist := 1.0                ## Share of a blow that comes through. Set by Tonics.
 
 var _rig: CameraRig
 var _model: Node3D
@@ -321,7 +322,7 @@ func hurt(amount: float, reason: String, _impact := true) -> void:
 func take_hit(amount: float, from: Vector3, reason: String) -> bool:
 	if combat.is_safe() or health <= 0.0:
 		return false
-	hurt(amount, reason)
+	hurt(amount * resist, reason)
 	var away := (global_position - from) * Vector3(1, 0, 1)
 	_push = away.normalized() * clampf(amount * 0.9, 4.0, 45.0)
 	if amount > 30.0 and is_on_floor():

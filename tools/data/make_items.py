@@ -124,6 +124,44 @@ blanket|Wool blanket|trade||30|1.8|6.0|0|5|0||Scratchy and warm.
 bandage|Linen bandages|medicine||14|0.1|0.3|0|20|0||Clean strips, boiled twice.
 salve|Yarrow salve|medicine||32|0.2|0.2|0|10|40||Stings, then helps.
 fever_draught|Fever draught|medicine||54|0.3|0.3|1|10|40||Fenroot and spirit. Tastes the way it smells.
+log|Felled log|material||7|9.0|14.0|0|4|0||Green timber, bark and all. Heavy, honest, and it wants a saw.
+plank|Sawn planks|material||6|2.0|4.0|0|12|0||Straight enough. Everything in the village starts as this.
+iron_ingot|Iron ingot|material||34|2.5|0.6|0|10|0||Grey, dense, still faintly warm if you imagine it.
+copper_ingot|Copper ingot|material||44|2.5|0.6|1|10|0||Red metal, poured clean.
+silver_ingot|Silver ingot|material||165|2.2|0.5|2|10|0||White metal. Things in the dark dislike it.
+nails|Box of nails|material||12|0.6|0.3|0|20|0||Forty square nails, no two alike.
+horseshoe|Horseshoes|tool||26|1.6|1.2|0|10|0||A set of four, with the holes punched true.
+copper_pot|Copper pot|trade||118|2.2|5.0|1|3|0||Hammered walls and a rolled rim.
+candlestick|Silver candlestick|trade||390|1.2|1.6|2|3|0||For tables where nobody counts the candles.
+short_sword|Short sword|tool||190|1.3|3.0|1|3|0||Plain guard, good balance. It will be needed.
+fang_blade|Fang blade|monster||420|1.1|2.4|3|1|0||Iron toothed with claws. The wound it leaves does not close politely.
+wooden_bowl|Turned bowls|trade||9|0.4|0.9|0|10|0||Three to a stack, smooth as river stone.
+oak_stool|Oak stool|trade||38|3.0|9.0|0|3|0||Three legs, so it never wobbles.
+keepsake_chest|Keepsake chest|trade||96|5.0|14.0|1|2|0||A small chest with a tight lid and an iron clasp.
+heartwood_casket|Heartwood casket|monster||760|3.5|6.0|4|1|0||The lid opens by itself on certain nights. Collectors ask which.
+reed_basket|Reed basket|trade||15|0.5|4.0|0|5|0||Tightly woven, smells of the fen.
+linen|Bolt of linen|material||26|0.7|1.6|0|10|0||Undyed cloth with an even weave.
+linen_tunic|Linen tunic|trade||78|0.5|1.4|0|5|0||Double seams at the shoulders.
+fur_cloak|Fur-lined cloak|trade||148|2.6|7.0|1|2|0||Wolf fur inside, weather outside.
+hoar_cloak|Cloak of ancient wool|monster||520|3.0|8.0|3|1|0||Snow does not settle on it. Nobody has worked out why.
+leather|Cured leather|material||30|1.0|1.6|0|10|0||Supple, brown, smells of oak bark.
+leather_boots|Leather boots|trade||96|1.4|3.0|0|3|0||Greased seams and a double sole.
+leather_coat|Leather coat|trade||165|3.0|6.0|1|2|0||Stops thorns, rain and small teeth.
+chitin_mail|Chitin mail|monster||460|5.0|9.0|3|1|0||Curved plates on leather. Lighter than iron and quieter.
+cider|Rough cider|food|drink|14|0.6|0.6|0|10|40||Cloudy, sharp and stronger than it admits.
+spirit|Clear spirit|material||20|0.5|0.5|0|10|0||Twice through the still. Dissolves herbs, varnish and judgement.
+healing_potion|Healing potion|medicine||92|0.3|0.3|1|10|60||Red and warm. Flesh remembers its shape.
+stamina_potion|Runner's draught|medicine||44|0.3|0.3|1|10|50||Your legs forget to complain for a while.
+antidote|Antidote|medicine||78|0.3|0.3|1|10|60||Bitter as the thing it cures.
+stoneskin_draught|Stoneskin draught|medicine||165|0.4|0.3|2|10|60||Skin goes grey and dull. So do blows.
+ember_draught|Ember draught|medicine||120|0.3|0.3|2|10|60||Sits in the belly like a coal. The cold gives up.
+sleeping_draught|Sleeping draught|medicine||88|0.3|0.3|1|10|60||Nine drops for sleep. Nobody sells the tenth.
+night_drops|Nightsight drops|medicine||260|0.2|0.2|3|10|40||The dark thins out to a cold blue dusk.
+grave_perfume|Gravebloom perfume|trade||180|0.2|0.2|2|10|0||Sweet, dark, faintly of rain on stone. The court adores it.
+frost_ink|Frost ink|trade||340|0.2|0.2|3|10|0||Writing that shows only when the page is cold.
+moon_elixir|Moon elixir|medicine||640|0.3|0.3|4|5|0||Silver light in a bottle. It mends what sleep cannot.
+murky_mixture|Murky mixture|medicine||3|0.3|0.3|0|10|0||It separates. Then it looks at you.
+formula_page|Alchemist's formula|artifact||30|0.01|0.05|1|10|0||Cramped notes and a burn mark. Read it from your pack to learn a mixture.
 '''
 o={}
 for l in T.strip().splitlines():
@@ -133,7 +171,7 @@ for l in T.strip().splitlines():
     if float(p[9]): e['spoil_days']=float(p[9])
     if p[10]: e['prep']=p[10].split(',')
     if e['weight']>=20: e['two_handed']=True
-    if p[0] in('burnt_food','water','dough','pastry'): e['sellable']=False
+    if p[0] in('burnt_food','water','dough','pastry','murky_mixture'): e['sellable']=False
     o[p[0]]=e
 s='{\n'+',\n'.join('\t%s: %s'%(json.dumps(k),json.dumps(v)) for k,v in o.items())+'\n}\n'
 open('data/items/items.json','w').write(s); print(len(o))

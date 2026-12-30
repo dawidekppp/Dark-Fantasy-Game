@@ -1,0 +1,15 @@
+{
+	"cook": {"title": "Cook", "pay": 22, "tool": "ladle", "pose": "stir", "text": "Cooks dishes you have mastered."},
+	"cashier": {"title": "Shopkeeper", "pay": 19, "tool": "", "pose": "idle", "text": "Serves customers and refills the shelves from the storeroom."},
+	"carrier": {"title": "Carrier", "pay": 15, "tool": "", "pose": "idle", "text": "Carries goods between the workplaces and your storeroom."},
+	"gatherer": {"title": "Gatherer", "pay": 20, "tool": "", "pose": "idle", "text": "Leaves in the morning and brings back what you ask for."},
+	"farmer": {"title": "Farmer", "pay": 15, "tool": "fork", "pose": "fork", "text": "Sows, waters and harvests your field."},
+	"gardener": {"title": "Gardener", "pay": 20, "tool": "", "pose": "reach", "text": "Looks after the greenhouse."},
+	"miller": {"title": "Miller", "pay": 15, "tool": "", "pose": "stir", "text": "Runs the hand mill."},
+	"sawyer": {"title": "Sawyer", "pay": 17, "tool": "", "pose": "chop", "text": "Runs the sawmill."},
+	"tanner": {"title": "Tanner", "pay": 20, "tool": "knife", "pose": "chop", "text": "Cures hides and sews leather."},
+	"weaver": {"title": "Weaver", "pay": 20, "tool": "", "pose": "sweep", "text": "Works the loom."},
+	"carpenter": {"title": "Carpenter", "pay": 20, "tool": "hammer", "pose": "hammer", "text": "Builds furniture and small goods."},
+	"smith": {"title": "Smith", "pay": 26, "tool": "hammer", "pose": "hammer", "text": "Smelts ore and forges iron."},
+	"alchemist": {"title": "Alchemist", "pay": 29, "tool": "ladle", "pose": "stir", "text": "Brews mixtures you have written into the journal."}
+}

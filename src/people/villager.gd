@@ -21,6 +21,8 @@ var pose := "idle"                  ## Clip played while standing: idle, sit, ha
 var carrying := ""                  ## "", "basket" or "sack" changes how they walk and stand.
 var speed_scale := 1.0
 var on_talk := Callable()           ## Called with the player when they speak to this person.
+var on_deal := Callable()           ## Optional second thing to do with them, and its text.
+var deal_text := Callable()
 
 var _anim: AnimationPlayer
 var _speeds: Dictionary[String, float] = {}
@@ -57,6 +59,15 @@ func interact_prompt(_player: Node) -> String:
 func interact(player: Player) -> void:
 	if on_talk.is_valid():
 		on_talk.call(player)
+
+
+func interact_alt_prompt(_player: Node) -> String:
+	return deal_text.call() if on_deal.is_valid() and not busy and visible else ""
+
+
+func interact_alt(player: Player) -> void:
+	if on_deal.is_valid():
+		on_deal.call(player)
 
 
 func _build(props: Array[String]) -> void:

@@ -19,9 +19,12 @@ var line := 0
 var leaves_at := INF                ## Visitors only, in game seconds.
 var foe: Creature
 var strike := 0.0
+var worker: Worker                  ## Set when the player has hired this person.
 
 
 func wanted_plan(hour: float, wet: bool) -> String:
+	if worker and worker.hired():
+		return worker.plan_at(hour)
 	if job == "visitor":
 		return "leave" if leaves_at <= 0.0 else "visit"
 	var h := fposmod(hour + shift, 24.0)

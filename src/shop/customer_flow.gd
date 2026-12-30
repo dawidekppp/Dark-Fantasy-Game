@@ -60,7 +60,7 @@ func advance(delta: float, dh: float, near: bool) -> void:
 		return
 	if dh > 0.5 or not near:   # Hours slept through or spent far away: the coin box keeps working, a bit worse.
 		_away += dh * 60.0
-		var step := interval() * 1.7
+		var step := interval() * (1.15 if shop.game.production.staff().any(func(w: Worker) -> bool: return w.trade == "cashier") else 1.7)
 		while _away > step:
 			_away -= step
 			quick_visit()

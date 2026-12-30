@@ -54,6 +54,8 @@ func _draw() -> void:
 		draw_texture_rect(icon, Rect2(pad, pad - 2, size.x - pad * 2, size.y - pad * 2), false, Color(1, 1, 1, 0.4 if dimmed else 1.0))
 	if stack.prep == &"chop":
 		draw_string(_font, Vector2(6, 19), "chopped", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiKit.BONE)
+	elif stack.prep == &"grind":
+		draw_string(_font, Vector2(6, 19), "ground", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiKit.BONE)
 	if stack.count > 1:
 		_text(Vector2(0, size.y - 8), str(stack.count), 22, UiKit.BONE, HORIZONTAL_ALIGNMENT_RIGHT)
 	for i in stack.tier() + 1:   # One mark per quality step.

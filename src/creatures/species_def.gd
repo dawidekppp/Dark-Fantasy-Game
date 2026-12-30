@@ -42,6 +42,7 @@ enum Hours { ANY, DAY, NIGHT }
 @export var cooldown := 1.6
 @export var flee_below := 0.25                        ## Share of health at which it gives up.
 @export var chase_time := 14.0
+@export var venom := 0.0                              ## Damage per second after a bite, for half a minute.
 
 @export_group("Yield")
 @export var drops: Dictionary[StringName, Vector3] = {}   ## Item id -> least, most, chance.

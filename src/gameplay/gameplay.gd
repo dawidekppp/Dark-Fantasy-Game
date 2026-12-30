@@ -19,6 +19,10 @@ var shop := Shop.new()
 var forage := Forage.new()
 var loot := Loot.new()
 var fishing := Fishing.new()
+var alchemy := AlchemyBook.new()
+var production := Production.new()
+var sites := WorkSites.new()
+var tonics := Tonics.new()
 var interactor := Interactor.new()
 var ui := GameUi.new()
 var cart: Handcart
@@ -39,10 +43,14 @@ func setup(w: World) -> void:
 	for r in Recipes.all().values():
 		if r.known:
 			known[r.id] = true
-	for n: Node in [shop, forage, loot, fishing, interactor, ui]:
+	for n: Node in [shop, forage, loot, fishing, production, sites, tonics, interactor, ui]:
 		add_child(n)
 	ui.setup(self)
+	alchemy.setup(self)
 	shop.setup(self)
+	production.setup(self)
+	sites.setup(self)
+	tonics.setup(self)
 	forage.setup(self)
 	loot.setup(self)
 	fishing.setup(self)
@@ -84,6 +92,7 @@ func _process(delta: float) -> void:
 		_tick_goods(_age)
 		_age = 0.0
 	shop.advance(delta, dh)
+	production.advance(dh)
 	if world.env.day != _last_day:
 		_last_day = world.env.day
 		_morning()
@@ -111,6 +120,10 @@ func _pack_level() -> String:
 func _tick_goods(hours: float) -> void:
 	pack.age(hours)
 	shop.age(hours)
+	for p in production.works.values():
+		if p.id != "kitchen":
+			p.input.age(hours)
+			p.output.age(hours)
 	if cart:
 		cart.cargo.age(hours)
 	for d in _drops:
@@ -120,6 +133,7 @@ func _tick_goods(hours: float) -> void:
 
 func _morning() -> void:
 	book.new_day(world.env.day, rng)
+	production.morning(world.env.day)
 	shop.deliver()
 	ui.refresh()
 
@@ -234,6 +248,16 @@ func use_item(s: ItemStack) -> bool:
 		pack.take(s, 1)
 		learn(unknown[rng.randi() % unknown.size()].id)
 		return true
+	if s.id == &"formula_page":
+		if not alchemy.read_page(rng):
+			world.hud.toast("There is nothing in it you do not know.")
+			return false
+		pack.take(s, 1)
+		return true
+	if Tonics.does(s.id) != "":
+		tonics.drink(pack.take(s, 1))
+		sound(&"eat")
+		return true
 	if d.food in [&"dish", &"drink", &"berry", &"fruit"]:
 		var q := s.quality * s.freshness_factor()
 		pack.take(s, 1)
@@ -255,8 +279,12 @@ func use_item(s: ItemStack) -> bool:
 
 func can_use(s: ItemStack) -> String:
 	var d := s.def()
-	if s.id == &"recipe_page":
+	if s.id in [&"recipe_page", &"formula_page"]:
 		return "Read"
+	if Tonics.does(s.id) != "":
+		return "Drink"
+	if s.id == &"murky_mixture":
+		return ""
 	if d.category == &"medicine":
 		return "Use"
 	return {dish = "Eat", drink = "Drink", berry = "Eat", fruit = "Eat"}.get(String(d.food), "")
@@ -321,6 +349,9 @@ func to_dict() -> Dictionary:
 		d.hands = hands.to_dict()
 	if cart:
 		d.cart = cart.to_dict()
+	d.production = production.to_dict()
+	d.alchemy = alchemy.to_dict()
+	d.tonics = tonics.to_dict()
 	d.drops = []
 	for p in _drops:
 		if is_instance_valid(p) and p.stack.count > 0:
@@ -343,6 +374,9 @@ func from_dict(d: Dictionary) -> void:
 		forage.taken[k] = int(d.forage[k])
 	for k: String in d.get("loot", []):
 		loot.taken[k] = true
+	production.from_dict(d.get("production", {}))   # Saves before 0.3.0 have none of these three.
+	alchemy.from_dict(d.get("alchemy", {}))
+	tonics.from_dict(d.get("tonics", {}))
 	_apply_upgrades()
 	if d.has("hands"):
 		var s := ItemStack.from_dict(d.hands)

@@ -9,6 +9,7 @@ var _open: StringName
 
 func fill() -> void:
 	sub.text = "%d of %d dishes known" % [game.known.size(), Recipes.all().size()]
+	body.add_child(GamePanel.small_button("Alchemy journal", func() -> void: ui.open_journal(), 220))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 30)
 	body.add_child(h)

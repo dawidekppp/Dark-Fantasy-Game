@@ -4,7 +4,7 @@ extends CanvasLayer
 
 var game: Gameplay
 var panel: GamePanel
-var station: StationView
+var station: Control                 ## StationView, CraftView or AlchemyView.
 
 var _root := Control.new()
 var _shade := ColorRect.new()
@@ -14,6 +14,7 @@ var _ring := HoldRing.new()
 var _coins := UiKit.shadowed(UiKit.label("", 27, UiKit.GOLD))
 var _gain := UiKit.shadowed(UiKit.label("", 24, UiKit.MOSS))
 var _load := UiKit.shadowed(UiKit.label("", 19, UiKit.DIM))
+var _effects := UiKit.shadowed(UiKit.label("", 20, UiKit.TIDE))
 var _notes := VBoxContainer.new()
 var _busy := false
 
@@ -41,7 +42,7 @@ func setup(g: Gameplay) -> void:
 	purse.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 30)
 	purse.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	purse.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	for l: Label in [_gain, _coins, _load]:
+	for l: Label in [_effects, _gain, _coins, _load]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		purse.add_child(l)
 	_gain.modulate.a = 0.0
@@ -72,6 +73,11 @@ func _update_purse() -> void:
 	if game.hands:
 		_load.text += "\nCarrying: %s   G puts it down" % game.hands.def().title
 	_load.add_theme_color_override("font_color", UiKit.DIM if w <= Gameplay.EASY_LOAD[game._pack_level()] else Color(0.88, 0.52, 0.3))
+
+
+func _process(_delta: float) -> void:
+	if game and Engine.get_process_frames() % 15 == 0:
+		_effects.text = "\n".join(game.tonics.lines())
 
 
 func show_prompt(main: String, alt: String) -> void:
@@ -174,8 +180,45 @@ func open_shelf(f: ShelfFixture) -> void:
 	_open(p, f.title)
 
 
-func open_ledger() -> void:
-	_open(LedgerPanel.new(), "Shop ledger")
+func open_ledger(page := "Overview", trade := "") -> void:
+	var p := LedgerPanel.new()
+	p.page = page
+	p.trade = trade
+	_open(p, "Shop ledger")
+
+
+func open_works(id: String) -> void:
+	var p := WorksPanel.new()
+	p.place = game.production.works[id]
+	_open(p, p.place.def.title)
+
+
+func open_hire(w: Worker) -> void:
+	var p := HirePanel.new()
+	p.worker = w
+	_open(p, w.name)
+
+
+func open_journal() -> void:
+	_open(JournalPanel.new(), "Alchemy journal")
+
+
+func open_craft(id: String) -> void:
+	close()
+	var v := CraftView.new()
+	station = v
+	_root.add_child(v)
+	v.enter(self, id)
+	_take_mouse(true)
+
+
+func open_lab() -> void:
+	close()
+	var v := AlchemyView.new()
+	station = v
+	_root.add_child(v)
+	v.enter(self)
+	_take_mouse(true)
 
 
 func open_orders() -> void:
@@ -188,9 +231,10 @@ func open_recipes() -> void:
 
 func open_station(kind: String) -> void:
 	close()
-	station = StationView.new()
-	_root.add_child(station)
-	station.enter(self, kind)
+	var v := StationView.new()
+	station = v
+	_root.add_child(v)
+	v.enter(self, kind)
 	_take_mouse(true)
 
 

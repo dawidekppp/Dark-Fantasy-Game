@@ -81,10 +81,30 @@ func finds(k: Vector2i) -> Array[Array]:
 	return out
 
 
+## Fallen trunks for the sawmill. Own random numbers, so the older finds stay where they are.
+const LOGS := {WorldData.Biome.TEMPERATE: 1.5, WorldData.Biome.ANCIENT: 1.2, WorldData.Biome.DARK: 1.0, WorldData.Biome.GRASSLAND: 0.25}
+
+
+func _logs(k: Vector2i) -> Array[Array]:
+	var out: Array[Array] = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([data.world_seed, k.x, k.y, 23])
+	for i in 2:
+		var x := (k.x + rng.randf()) * CHUNK
+		var z := (k.y + rng.randf()) * CHUNK
+		var yaw := rng.randf() * TAU
+		var q := clampf(rng.randfn(0.45, 0.15), 0.1, 0.9)
+		var chance := rng.randf() * 2.0
+		var h := data.height_at(x, z)
+		if chance < LOGS.get(data.biome_at(x, z, h), 0.0) and h > 0.3 and data.water_level_at(x, z, h) < h and data.normal_at(x, z, 1.0).y > 0.85 and Vector2(x - data.settlement.x, z - data.settlement.z).length() > 75.0:
+			out.append([&"log", 1, Vector3(x, h, z), yaw, q, 900 + i, 6])
+	return out
+
+
 func _build(k: Vector2i) -> Node3D:
 	var root := Node3D.new()
 	var day := game.world.env.day
-	for f in finds(k):
+	for f in finds(k) + _logs(k):
 		var key := "%d,%d,%d" % [k.x, k.y, f[5]]
 		if taken.has(key):
 			if day - taken[key] < f[6]:

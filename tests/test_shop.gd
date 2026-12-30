@@ -201,7 +201,7 @@ func _cooking() -> void:
 	g.shop.pantry.add(ItemStack.make(&"carrot", 3, 0.6))
 	g.ui.open_station("board")
 	await _frames(40)
-	var st := g.ui.station
+	var st := g.ui.station as StationView
 	var c := st.chopping
 	var src: ItemStack = g.shop.pantry.stacks.filter(func(s: ItemStack) -> bool: return s.id == &"carrot" and s.prep == &"")[0]
 	c.add(g.shop.pantry.take(src, 2), g.shop.pantry)

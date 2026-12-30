@@ -11,7 +11,7 @@ def item(*names):
         return f
     return deco
 def c(h, r=80, m=False): return f'c_{h}_{r}' + ('_m' if m else '')
-TWINE = c('8a7550', 95); WOOD = 'planks'; IRON = 'iron'; CLAY = c('6e4a35', 75)
+BRASSY = c('7a6030', 40, True); TWINE = c('8a7550', 95); WOOD = 'planks'; IRON = 'iron'; CLAY = c('6e4a35', 75)
 
 # ---- plants
 def mush(g, x, z, h, r, cap, stem, kind, tilt=0.0):
@@ -395,6 +395,102 @@ def _(g): g.push((0, .018, 0), rotm('X', pi / 2)); g.tube([(-.2, -.02, 0), (0, .
 def _(g):
     for i in range(4): g.box((0, .02 + i * .034, 0), (.34 - .006 * i, .032, .25), 'cloth_red' if i % 2 else 'cloth_tunic', bevel=.013, uvs=2)
 R['bandage'] = lambda g: [(g.push((x, .022 if y == 0 else .06, z), rotm('Y', a) @ rotm('Z', pi / 2)), g.lathe([(.008, -.03, .6), (.022, -.03), (.0225, 0), (.022, .03), (.008, .03, .6)], c('d2c8b0', 95), 16, jitter=.05), g.pop()) for x, y, z, a in ((-.024, 0, 0, .1), (.024, 0, .004, 0), (0, 1, 0, .25))]
+
+# ---- timber, metal, cloth, leather
+STEEL = c('9a9c9e', 28, True)
+@item('log')
+def _(g): g.push((0, .1, 0), rotm('Z', pi / 2)); g.lathe([(.098, -.36), (.1, -.1), (.094, .2), (.096, .36)], c('4a3a2a', 95), 14, jitter=.18); [g.lathe([(.085, y), (.0, y + .001 * s)], c('b98d5a', 85), 14, close=False) if s > 0 else g.lathe([(0, y - .001), (.085, y)], c('b98d5a', 85), 14, close=False) for y, s in ((.361, 1), (-.361, -1))]; g.pop(); g.tube([(.1, .17, .02), (.13, .25, .05)], [.025, .018], c('4a3a2a', 95), 7)
+@item('plank')
+def _(g): [g.box((random.uniform(-.02, .02), .014 + .029 * (i // 2), -.055 + .11 * (i % 2) + random.uniform(-.006, .006)), (.62, .025, .1), 'planks', rotm('Y', random.uniform(-.03, .03)), 1.2, .002, random.uniform(.9, 1.15)) for i in range(6)]
+def ingot(m, n=3):
+    def f(g):
+        for i in range(n): g.push(((i % 2) * .075 - .037 if i < 2 else 0, 0 if i < 2 else .036, 0), rotm('Y', .06 * i if i < 2 else 1.4)); g.box((0, .018, 0), (.065, .036, .17), m, None, 1, .005, taper=(.78, .9)); g.pop()
+    return f
+R['iron_ingot'] = ingot(c('6a6c70', 42, True)); R['copper_ingot'] = ingot(c('b0623a', 32, True)); R['silver_ingot'] = ingot(c('c4c8cc', 22, True))
+@item('nails')
+def _(g):
+    g.box((0, .006, 0), (.16, .01, .11), WOOD); [g.box((x, .03, z), sz, WOOD) for x, z, sz in ((-.078, 0, (.01, .055, .11)), (.078, 0, (.01, .055, .11)), (0, .052, (.16, .055, .01)), (0, -.052, (.16, .055, .01)))]
+    for i in range(46): a = random.uniform(0, 6.3); p = P(random.uniform(-.055, .055), random.uniform(.02, .055), random.uniform(-.034, .034)); d = P(math.cos(a), random.uniform(-.25, .3), math.sin(a)) * .028; g.beam(p - d, p + d, .0045, c('5a5c60', 45, True)); g.box(p + d, (.009, .004, .009), c('5a5c60', 45, True))
+@item('horseshoe')
+def _(g):
+    for k in range(3): g.push((.012 * k, .008 + .015 * k, -.01 * k), rotm('Y', .5 * k)); g.tube([(math.cos(a) * .062 * (1 if abs(a - pi / 2) > .9 else 1), 0, math.sin(a) * .075 - .01) for a in [-.75 + (pi + 1.5) * i / 16 for i in range(17)]], .0135, c('606266', 45, True), 6, flat=.55); g.pop()
+@item('copper_pot')
+def _(g): m = c('b0623a', 28, True); g.lathe([(.08, 0, .7), (.115, .012), (.135, .07), (.13, .13), (.138, .15), (.14, .156), (.13, .156), (.12, .13, .7), (.122, .06, .5), (0, .02, .4)], m, 26, jitter=.02); [g.tube([(s * .13, .125, -.03), (s * .175, .13, -.02), (s * .175, .13, .02), (s * .13, .125, .03)], .007, c('7a6030', 40, True), 7) for s in (-1, 1)]
+@item('candlestick')
+def _(g):
+    m = c('c4c8cc', 18, True); g.lathe([(.07, 0), (.072, .008), (.05, .018), (.02, .03), (.014, .05), (.026, .07), (.014, .09), (.012, .16), (.022, .175), (.013, .19), (.035, .21), (.036, .218), (.016, .22)], m, 22)
+    for s in (-1, 1): g.tube([(0, .13, 0), (s * .045, .115, 0), (s * .08, .14, 0), (s * .08, .185, 0)], .006, m, 7); g.lathe([(.012, .183), (.026, .195), (.026, .2), (0, .2)], m, 14, (s * .08, 0, 0)); g.lathe([(.01, .2), (.01, .28), (0, .283)], c('d8cba6', 45), 10, (s * .08, 0, 0))
+    g.lathe([(.011, .22), (.011, .31), (0, .313)], c('d8cba6', 45), 10)
+def blade(L, w, m=STEEL): 
+    def f(g, x0=0.0, y=0.0): g.add([(x0, y, -w), (x0 + L * .86, y, -w * .8), (x0 + L, y, 0), (x0 + L * .86, y, w * .8), (x0, y, w), (x0, y + .006, 0), (x0 + L * .9, y + .005, 0), (x0, y - .006, 0), (x0 + L * .9, y - .005, 0)], [(0, 5, 6, 1), (1, 6, 2), (5, 4, 3, 6), (6, 3, 2), (1, 8, 7, 0), (2, 8, 1), (8, 3, 4, 7), (2, 3, 8)], [[(0, 0)] * n for n in (4, 3, 4, 3, 4, 3, 4, 3)], m, False)
+    return f
+@item('short_sword')
+def _(g): blade(.48, .024)(g, 0, .016); g.box((-.004, .016, 0), (.022, .022, .15), c('5a5040', 45, True), bevel=.004); g.push((0, .016, 0), rotm('Z', pi / 2)); g.lathe([(.013, .012), (.015, .06), (.012, .11)], 'leather', 10, uvs=3); g.lathe([(.01, .11), (.022, .122), (.022, .134), (0, .142)], c('5a5040', 45, True), 12); g.pop()
+@item('fang_blade')
+def _(g):
+    blade(.4, .022, c('4c4e54', 35, True))(g, 0, .02); g.push((0, .02, 0), rotm('Z', pi / 2)); g.lathe([(.013, 0), (.016, .05), (.012, .11), (.02, .125), (0, .135)], c('2a1c14', 70), 10); g.pop(); g.box((0, .02, 0), (.02, .024, .08), c('4c4e54', 35, True), bevel=.004)
+    for i in range(7): s = 1 if i % 2 else -1; x = .04 + i * .046; g.tube([(x, .02, s * .016), (x + .012, .02, s * .036), (x + .034, .022, s * .05)], [.009, .006, .001], c('d8ccb0', 45), 6)
+@item('wooden_bowl')
+def _(g):
+    for i in range(3): g.push((0, i * .026, 0), rotm('Y', i)); g.lathe([(.035, 0, .7), (.045, .004), (.082, .035), (.096, .062), (.09, .063), (.076, .036, .75), (.04, .01, .6), (0, .008, .55)], 'planks', 22, uvs=2); g.pop()
+@item('oak_stool')
+def _(g): g.lathe([(.15, .33), (.165, .338), (.165, .362), (.155, .37), (0, .37)], 'planks', 22, uvs=1.5); [g.tube([(math.cos(a) * .165, 0, math.sin(a) * .165), (math.cos(a) * .1, .34, math.sin(a) * .1)], [.016, .021], 'planks_dark', 8) for a in (.4, 2.5, 4.6)]; [g.beam((math.cos(a) * .14, .13, math.sin(a) * .14), (math.cos(a + 2.1) * .14, .13, math.sin(a + 2.1) * .14), .016, 'planks_dark') for a in (.4, 2.5, 4.6)]
+def casket(w, m, trim, glow=None):
+    def f(g):
+        g.box((0, .085, 0), (w, .15, w * .62), m, None, 1.4, .006); g.push((0, .165, 0)); [g.box((0, .012 + .02 * i, 0), (w * (1.02 - .03 * i), .022, w * (.64 - .13 * i)), m, None, 1.4, .006) for i in range(3)]; g.pop()
+        for x in (-w * .36, w * .36): g.box((x, .095, 0), (.022, .185, w * .645), trim); g.box((x, .205, 0), (.022, .02, w * .42), trim)
+        g.box((0, .15, w * .32), (.04, .05, .012), trim, bevel=.004); g.box((0, .01, 0), (w * 1.03, .02, w * .65), 'planks_dark')
+        if glow: [g.tube([(-w * .3 + i * w * .2, .03, w * .313), (-w * .27 + i * w * .2, .08, w * .314), (-w * .32 + i * w * .2, .14, w * .313)], .003, glow, 5) for i in range(4)]
+    return f
+R['keepsake_chest'] = casket(.34, 'planks', 'iron'); R['heartwood_casket'] = casket(.3, c('5a2c1a', 45), c('7a6030', 35, True), 'glow_moss')
+@item('reed_basket')
+def _(g):
+    m = c('a08a52', 90)
+    for i in range(9): r = .085 + .035 * math.sin(i / 8 * 1.7); g.tube([(math.cos(a) * (r + .004 * (-1) ** (k + i)), .01 + i * .017, math.sin(a) * (r + .004 * (-1) ** (k + i))) for k, a in enumerate([2 * pi * j / 20 for j in range(21)])], .0095, m, 5, shade=random.uniform(.8, 1.1), cap=False)
+    g.lathe([(0, .004), (.085, .006)], m, 18, close=False); g.tube([(math.cos(pi * i / 12) * .118, .15 + math.sin(pi * i / 12) * .13, 0) for i in range(13)], .009, m, 6)
+def folded(m, n=4, w=.3, d=.22, h=.024, trim=None):
+    def f(g):
+        for i in range(n): g.box((random.uniform(-.004, .004), h * (i + .5), 0), (w - .006 * i, h * .95, d - .004 * i), m, rotm('Y', random.uniform(-.03, .03)), 2, h * .4, random.uniform(.88, 1.08))
+        if trim: g.box((0, h * n * .5, 0), (.02, h * n + .006, d + .006), trim)
+    return f
+LINEN = c('c8bfa8', 95)
+@item('linen')
+def _(g): g.push((0, .055, 0), rotm('Z', pi / 2)); g.lathe([(.012, -.2, .5), (.052, -.2), (.054, 0), (.052, .2), (.012, .2, .5)], LINEN, 22, jitter=.04); g.pop(); g.box((0, .006, .07), (.39, .006, .1), LINEN)
+@item('linen_tunic')
+def _(g): folded(LINEN, 3, .28, .24, .022)(g); g.box((0, .07, -.05), (.11, .012, .06), LINEN, None, 1, .005, .75); g.tube([(-.02, .07, .0), (0, .071, .05), (.015, .07, .09)], .0025, TWINE, 4)
+@item('fur_cloak')
+def _(g): folded('cloth_cloak', 4, .34, .27, .028)(g); [g.blob((-.15 + i * .037, .118, .1 + .008 * (i % 2)), (.03, .024, .036), c('6c6760', 98), 2, .5, 4, i) for i in range(9)]; g.lathe([(.014, 0), (.018, .004), (0, .007)], BRASSY, 12, (0, .135, .06))
+@item('hoar_cloak')
+def _(g): folded(c('a4aab0', 98), 4, .34, .28, .03)(g); [g.blob((-.15 + (i % 9) * .037, .125 + .012 * (i // 9), .1 - .06 * (i // 9)), (.031, .022, .036), c('d4dade', 98), 2, .55, 4, i) for i in range(18)]; g.blob((0, .152, .08), .013, 'glow_frost', 1)
+@item('leather')
+def _(g): g.push((0, .06, 0), rotm('Z', pi / 2)); g.lathe([(.03, -.19, .5), (.055, -.19), (.058, 0), (.055, .19), (.03, .19, .5)], 'leather', 18, jitter=.1, uvs=2); g.pop(); [(g.push((x, .06, 0), rotm('Z', pi / 2)), g.lathe([(.058, -.006), (.061, 0), (.058, .006)], TWINE, 16, close=False), g.pop()) for x in (-.1, .1)]; g.box((0, .006, .07), (.36, .007, .09), 'leather', None, 2)
+@item('leather_boots')
+def _(g):
+    for s in (-1, 1): g.push((s * .06, 0, 0), rotm('Y', -s * .12)); g.box((0, .008, .03), (.075, .016, .22), c('2a1c12', 80), bevel=.006); g.blob((0, .042, .085), (.038, .034, .06), 'leather', 2, .05, flat_bottom=.014); g.lathe([(.037, .016), (.04, .05), (.036, .1), (.043, .2), (.046, .25), (.041, .25), (.036, .2, .5)], 'leather', 16, (0, 0, -.025), (.92, 1.12), 2, close=False); g.lathe([(.047, .2), (.05, .21), (.05, .25), (.044, .256)], c('4a3018', 75), 16, (0, 0, -.025), (.92, 1.12), close=False); g.pop()
+@item('leather_coat')
+def _(g): folded('leather', 4, .34, .27, .027)(g); g.box((0, .118, -.04), (.17, .022, .1), 'leather', None, 2, .008); [g.lathe([(.008, 0), (.009, .004), (0, .006)], BRASSY, 8, (0, .11, .0 + i * .035)) for i in range(4)]; g.box((0, .112, .09), (.35, .008, .03), c('2a1c12', 70))
+@item('chitin_mail')
+def _(g):
+    folded('leather', 2, .34, .3, .025)(g)
+    for r in range(4):
+        for i in range(5): g.blob((-.13 + i * .065 + (r % 2) * .02, .055 + .014 * r, .11 - r * .065), (.042, .018, .045), c('3c4a44' if (i + r) % 3 else '4c3c44', 22), 2, .06, 2, i + r * 5)
+# ---- distilled and brewed
+@item('cider')
+def _(g): g.lathe([(.05, 0, .7), (.066, .012), (.07, .07), (.055, .125), (.024, .155), (.022, .18), (.028, .184), (.026, .19)], c('7a5a3c', 40), 22, jitter=.02); g.lathe([(.02, .186), (.022, .205), (0, .207)], c('a88a5c', 90), 10); g.tube([(.05, .13, 0), (.085, .14, 0), (.09, .1, 0), (.068, .07, 0)], .008, c('7a5a3c', 40), 7)
+def vial(liquid, wax, shape='round', glow=None, label=True):
+    """Glass with a visible filling. The liquid is modelled as the lower part of the bottle."""
+    def f(g):
+        prof = {'round': [(.02, 0), (.034, .006), (.05, .035), (.046, .068), (.026, .09)], 'tall': [(.024, 0), (.028, .005), (.03, .06), (.028, .1), (.016, .115)], 'square': [(.03, 0), (.036, .004), (.038, .05), (.036, .075), (.016, .09)], 'drop': [(.012, 0), (.026, .008), (.034, .03), (.022, .06), (.011, .08)]}[shape]; top = prof[-1]; k = len(prof) - 1; n = 4 if shape == 'square' else 20
+        lm = glow or c(liquid, 6); g.push((0, 0, 0), rotm('Y', pi / 4 if n == 4 else 0)); g.lathe([(prof[0][0] * .8, 0, .55), *[(r, y, .75 + .3 * i / k) for i, (r, y) in enumerate(prof[:-1])]], lm, n, smooth=n > 4); g.lathe([prof[-2], top, (.011, top[1] + .008), (.011, top[1] + .03), (.0155, top[1] + .032), (.0155, top[1] + .038)], c('8a9a94', 10), n, smooth=n > 4, close=False); g.pop()
+        g.lathe([(.0105, top[1] + .036), (.0125, top[1] + .056), (0, top[1] + .058)], c(wax, 55), 10)
+        if label: y = prof[2][1]; r = max(p[0] for p in prof) * 1.02; g.lathe([(r * 1.0, y - .012), (r * 1.01, y + .012)], c('cbb98e', 95), 20, close=False) if n > 4 else g.box((0, y, r * .72), (.034, .03, .002), c('cbb98e', 95))
+        g.tube([(.0125, top[1] + .034, 0), (.02, top[1] + .02, .012), (.018, top[1] + .002, .018)], .0012, TWINE, 4)
+    return f
+R['spirit'] = vial('b8c4c0', '5a4a34', 'tall'); R['healing_potion'] = vial('8a1420', '5a1a14'); R['stamina_potion'] = vial('5f8a2a', '3a4a1c', 'tall'); R['antidote'] = vial('c4b45a', '2a3a2a', 'square'); R['stoneskin_draught'] = vial('5c5e62', '2a2a2c', 'square'); R['ember_draught'] = vial('', '6a1a0c', 'round', 'glow_ember'); R['sleeping_draught'] = vial('3a2a5a', '1c1830', 'drop'); R['night_drops'] = vial('', '14202c', 'drop', 'glow_blue', False)
+R['grave_perfume'] = vial('5a1430', '7a6030', 'drop', None, False); R['frost_ink'] = vial('', '1c2a3a', 'square', 'glow_frost'); R['moon_elixir'] = vial('', '8a8c94', 'round', 'glow_pale', False); R['murky_mixture'] = vial('3c3a22', '3a3024', 'tall')
+@item('formula_page')
+def _(g):
+    R['recipe_page'](g); [g.tube([(.012 + math.cos(a) * .014, .0165, .03 + math.sin(a) * .014) for a in [2 * pi * i / 12 for i in range(13)]], .0012, c('5a1410', 90), 4, cap=False)]; g.beam((.012, .0165, .016), (.012, .0165, .044), .0016, c('5a1410', 90))
 
 def main():
     import zlib

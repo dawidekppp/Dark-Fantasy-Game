@@ -30,12 +30,16 @@ const HOUSES := [
 	[&"chapel", "chapel", "Chapel of the Still Water", -17.0, 43.5, S - 0.25],
 	[&"shed", "farm", "Tool shed", 6.0, -57.0, 0.0],
 	[&"shed", "farm", "Net shed", -46.0, 26.0, 1.1],
+	[&"sawmill", "works", "Sawmill", -33.0, 35.5, -2.57],
+	[&"greenhouse", "works", "Greenhouse", 41.0, 43.0, -2.35],
+	[&"tannery", "works", "Tannery", -25.0, -43.0, 0.6],
 ]
 ## Door (x, z) and a free spot indoors (x, z) in the model's own space.
 const ENTRANCES := {
 	cottage_a = [-1.09, 2.7, -1.0, 1.0], cottage_b = [-1.18, 2.6, -1.1, 1.0], cottage_c = [-0.99, 2.9, -0.9, 1.1], stone_house = [1.1, 2.9, 0.9, 1.0], townhouse_a = [-1.3, 3.3, -1.2, 1.9], townhouse_b = [-1.3, 3.3, -1.2, 1.9],
 	ell_house = [1.6, 1.7, 1.9, 0.4], tavern = [0.0, 4.5, 0.2, 3.0], smithy = [-1.5, 4.2, 0.0, 0.8], apothecary = [3.6, 2.1, 3.4, 0.9], workshop = [-1.8, 1.2, -1.4, -0.4], warehouse = [0.0, 6.5, 0.0, 3.5], barn = [0.0, 5.5, 0.0, 2.5],
 	granary = [0.0, 4.4, 0.0, 0.6], chapel = [0.0, 4.2, 0.0, 2.6], shed = [0.0, 1.9, 0.0, 0.4], shop = [0.0, 6.5, 0.0, 3.0],
+	sawmill = [0.0, 3.4, 1.0, 1.05], greenhouse = [0.0, 4.6, 0.0, 0.0], tannery = [-2.0, 2.6, -2.0, 1.85],
 }
 
 var _b: PlaceBuilder
@@ -91,6 +95,7 @@ func build() -> void:
 	_walls()
 	_gardens()
 	_farm()
+	_works()
 	_edges()
 
 
@@ -169,7 +174,7 @@ func _turn(g: Array, x: float, z: float, yaw: float) -> Array:
 func _farm() -> void:
 	var rows := {crop_cabbage = [], crop_pumpkin = []}
 	for j in 11:
-		for i in 6:
+		for i in range(3, 6):   # The western half has the beds that can be leased.
 			var x := 1.5 + i * 3.3
 			var z := -52.5 + j * 1.45
 			if Vector2(x, z).length() < 58.0:
@@ -180,7 +185,8 @@ func _farm() -> void:
 	for i in 7:
 		fence.append([-1.6, -52.0 + i * 3.1 - 1.0, E])
 	for i in 6:
-		fence.append([1.5 + i * 3.1, -35.4, 0.0])
+		if i != 1:   # Way in to the beds.
+			fence.append([1.5 + i * 3.1, -35.4, 0.0])
 	_b.many(&"fence_rail", fence, 260.0)
 	_b.put(&"scarecrow", 9.0, -45.5, 0.5)
 	for h: Array in [[49.5, -30.0], [51.5, -26.0], [34.0, -47.0]]:
@@ -189,6 +195,38 @@ func _farm() -> void:
 	_b.put(&"hay_bale", 34.0, -33.5, 0.4)
 	_b.put(&"hay_bale", 33.2, -32.3, 1.3)
 	_b.put(&"trough", 45.5, -47.0, 0.7)
+
+
+## Supplies crate, goods rack, notice board and beds of every place where something is made.
+func _works() -> void:
+	for key: String in WorksData.works():
+		var d: Dictionary = WorksData.works()[key]
+		for part: Array in [["input", &"crate_b"], ["output", &"goods_rack"], ["board", &"works_board"]]:
+			if d.has(part[0]) and not d[part[0]].is_empty():
+				_at(d.place, part[1], d[part[0]])
+		for b: Array in d.get("beds", []):
+			_at(d.place, &"bed_soil", b)
+	_at("sawmill", &"sawbench", [0.6, 0.1, -0.1, 0.0])
+	_at("tannery", &"hidebeam", [-2.0, 0.06, 0.75, 0.0])
+	_at("apothecary", &"athanor", [-2.3, 0.34, 0.5, E])
+
+
+## Puts a model at [x, height, z, yaw] in the space of a building. Height 0 means on the ground.
+func _at(place: String, id: StringName, at: Array) -> void:
+	var o := origin_of(place)
+	var v := Vector2(at[0], at[2]).rotated(-o.z)
+	var opt := {reach = 90.0}
+	if at[1] > 0.0 and place != "field":
+		opt.y = _b.ground(o.x, o.y).y + at[1]
+	_b.put(id, o.x + v.x, o.y + v.y, o.z + at[3], opt)
+
+
+## Where a place stands in settlement space: x, z, yaw. "field" is the settlement itself.
+static func origin_of(place: String) -> Vector3:
+	for h: Array in HOUSES:
+		if String(h[0]) == place:
+			return Vector3(h[3], h[4], h[5])
+	return Vector3.ZERO
 
 
 ## Graves behind the chapel, stores, and the small mess of a lived-in place.

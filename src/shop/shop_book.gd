@@ -181,17 +181,17 @@ func new_day(day: int, rng: RandomNumberGenerator) -> void:
 
 
 func _make_order(day: int, rng: RandomNumberGenerator) -> Dictionary:
-	var pool: Array[StringName] = [&"meat_stew", &"mushroom_soup", &"bread", &"grilled_fish", &"roast_meat", &"herbal_tea", &"yarrow", &"morel", &"hide", &"iron_ore", &"resin", &"blackberry"]
+	var pool: Array[StringName] = [&"meat_stew", &"mushroom_soup", &"bread", &"grilled_fish", &"roast_meat", &"herbal_tea", &"yarrow", &"morel", &"hide", &"iron_ore", &"resin", &"blackberry", &"plank", &"nails", &"linen", &"candle", &"salve", &"horseshoe", &"wooden_bowl", &"stamina_potion"]
 	if rank() >= 1:
-		pool.append_array([&"berry_pie", &"meat_pie", &"fish_chowder", &"fenroot", &"copper_ore", &"honeycomb", &"wolf_pelt"] as Array[StringName])
+		pool.append_array([&"berry_pie", &"meat_pie", &"fish_chowder", &"fenroot", &"copper_ore", &"honeycomb", &"wolf_pelt", &"healing_potion", &"antidote", &"leather_boots", &"oak_stool", &"linen_tunic", &"iron_ingot"] as Array[StringName])
 	if rank() >= 2:
-		pool.append_array([&"berry_venison", &"honey_cake", &"ember_roast", &"moonpetal", &"silver_ore", &"idol"] as Array[StringName])
+		pool.append_array([&"berry_venison", &"honey_cake", &"ember_roast", &"moonpetal", &"silver_ore", &"idol", &"stoneskin_draught", &"sleeping_draught", &"short_sword", &"fur_cloak", &"copper_pot", &"keepsake_chest"] as Array[StringName])
 	if rank() >= 3:
-		pool.append_array([&"moonpetal_broth", &"nightbell_ragout", &"nightbell", &"frost_crystal", &"rune_tablet"] as Array[StringName])
+		pool.append_array([&"moonpetal_broth", &"nightbell_ragout", &"nightbell", &"frost_crystal", &"rune_tablet", &"night_drops", &"grave_perfume", &"frost_ink", &"fang_blade", &"chitin_mail", &"hoar_cloak"] as Array[StringName])
 	var item := pool[rng.randi() % pool.size()]
 	var def := Items.of(item)
 	var n := clampi(roundi(90.0 / def.value * rng.randf_range(0.6, 1.3)), 1, 8)
-	var tier := (1 + (1 if rng.randf() < 0.35 + rank() * 0.1 else 0)) if def.food in [&"dish", &"drink"] else 0
+	var tier := (1 + (1 if rng.randf() < 0.35 + rank() * 0.1 else 0)) if def.food in [&"dish", &"drink"] or def.category in [&"medicine", &"trade", &"tool"] else 0
 	var o := {id = next_order, name = CustomerTypes.random_name(rng), item = String(item), n = n, tier = tier, until = day + rng.randi_range(3, 6),
 		coins = roundi(def.value * n * ItemStack.TIER_VALUE[maxi(tier, 1)] * rng.randf_range(1.45, 1.8)), rep = 8.0 + 3.0 * tier + rank() * 2.0}
 	next_order += 1
