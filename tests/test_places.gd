@@ -81,6 +81,7 @@ func _blockers() -> void:
 	Input.action_release("move_forward")
 
 
+## The smithy, sawmill, greenhouse and tannery are open: no doors and no dark room.
 func _village() -> void:
 	var p := world.player
 	for place in SettlementBuilder.places(world.data):
@@ -96,12 +97,12 @@ func _village() -> void:
 		await _frames(55)
 		var left := await _walk(place.inside, 5.0)
 		var room := Rooms.at(p.global_position + Vector3(0, 1, 0))
-		_expect(left < 0.9 and (not room.is_empty() or place.kind == "smithy") and (opened > 0 or place.kind == "smithy"), "%s: walked in through %d door(s), %.1f m from the middle" % [place.name, opened, left])
+		_expect(left < 0.9 and (not room.is_empty() or place.kind in ["smithy", "works"]) and (opened > 0 or place.kind in ["smithy", "works"]), "%s: walked in through %d door(s), %.1f m from the middle" % [place.name, opened, left])
 		if left >= 0.9:
 			await _blockers()
 		var camera_in := not Rooms.at(world.rig.camera.global_position).is_empty()
 		await _frames(30)
-		_expect(place.kind == "smithy" or world.rig.indoors and (camera_in or world.rig.distance < 3.0), "%s: camera moves in close" % place.name)
+		_expect(place.kind in ["smithy", "works"] or world.rig.indoors and (camera_in or world.rig.distance < 3.0), "%s: camera moves in close" % place.name)
 
 
 ## Finds a building and walks from one point of it to another, in the model's own coordinates.

@@ -166,7 +166,7 @@ func _focus_all() -> void:
 	places.set_focus(p)
 	var cam := rig.camera.global_position
 	var under := cam.y < data.water_level_at(cam.x, cam.z, data.height_at(cam.x, cam.z)) - 0.05
-	env.sheltered = gameplay.shop.is_inside(cam) or not Rooms.at(cam).is_empty()
+	env.sheltered = gameplay.shop.is_inside(cam) or not Rooms.at(cam).is_empty() or gameplay.sites.under_glass(cam)
 	env.set_focus(cam, Biomes.of(maxi(_biome, 0)), under)
 	var room := Rooms.at(p + Vector3(0, 1.0, 0))
 	rig.indoors = gameplay.shop.is_inside(p) or not room.is_empty()

@@ -291,6 +291,7 @@ func _staff() -> void:
 	world.env.hour = 9.0
 	g.shop.set_door(false)
 	store.add(ItemStack.make(&"log", 8, 0.5))
+	prod.works.sawmill.output.add(ItemStack.make(&"plank", 12, 0.5))   # Something is always waiting to be fetched.
 	world.player.set_physics_process(true)
 	await _go(g.shop.to_global(Vector3(0, 0, 9)).x, g.shop.to_global(Vector3(0, 0, 9)).z)
 	for i in 1200:

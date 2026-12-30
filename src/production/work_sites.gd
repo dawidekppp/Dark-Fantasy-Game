@@ -33,6 +33,11 @@ func setup(g: Gameplay) -> void:
 	lab.setup(g)
 
 
+## No rain falls inside the greenhouse.
+func under_glass(p: Vector3) -> bool:
+	return AABB(Vector3(-2.7, 0.0, -4.3), Vector3(5.4, 4.0, 8.6)).has_point(frame("greenhouse").affine_inverse() * p)
+
+
 # ---------------------------------------------------------------- geometry
 
 ## Position and turn of a building in the world.

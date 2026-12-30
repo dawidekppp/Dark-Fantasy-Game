@@ -28,10 +28,11 @@ func frame(u: GameUi, title: String, help: String, eye: Vector3, target: Vector3
 	game.world.player.visible = false
 	game.world.hud.visible = false
 	create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(cam, "global_transform", Transform3D(Basis.IDENTITY, eye).looking_at(target, Vector3.UP), 0.55)
-	for n in get_tree().get_nodes_in_group("interactable"):
-		if n is Villager and n.visible and n.global_position.distance_to((eye + target) * 0.5 - Vector3(0, 1.4, 0)) < 2.4:
-			n.visible = false
-			_aside.append(n)
+	var watch := Timer.new()
+	watch.wait_time = 0.15
+	watch.timeout.connect(_clear_view.bind((eye + target) * 0.5 - Vector3(0, 1.4, 0)))
+	add_child(watch)
+	watch.start()
 	var top := VBoxContainer.new()
 	top.set_anchors_and_offsets_preset(PRESET_TOP_LEFT, PRESET_MODE_MINSIZE, 34)
 	top.add_child(UiKit.shadowed(UiKit.label(title, 36, UiKit.GOLD, true)))
@@ -60,6 +61,14 @@ func frame(u: GameUi, title: String, help: String, eye: Vector3, target: Vector3
 	side.custom_minimum_size.x = 400
 	side.add_theme_constant_override("separation", 8)
 	right.add_child(side)
+
+
+## Hired hands go on working, but do not stand in front of the camera.
+func _clear_view(middle: Vector3) -> void:
+	for n in get_tree().get_nodes_in_group("interactable"):
+		if n is Villager and n.visible and n.global_position.distance_to(middle) < 2.4:
+			n.visible = false
+			_aside.append(n)
 
 
 func leave() -> void:

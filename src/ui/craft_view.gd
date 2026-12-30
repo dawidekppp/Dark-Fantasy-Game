@@ -118,7 +118,7 @@ func _show_piece(id: StringName) -> void:
 	var room: float = {sawmill = 2.2, mill = 0.3, tannery = 1.0, weaver = 0.8}.get(place.id, 0.5)
 	_piece.scale = Vector3.ONE * minf(1.0, room / maxf(maxf(box.x, box.z), 0.01))
 	game.add_child(_piece)
-	_piece.global_transform = _at * Transform3D(Basis(Vector3.UP, PI * 0.5 if place.id == "sawmill" and box.x > box.z else 0.0).scaled(_piece.scale), Vector3(0, 0.62 if place.id == "mill" else (0.45 if place.id == "sawmill" else (0.55 if place.id == "tannery" else 0.0)), 0))
+	_piece.global_transform = _at * Transform3D(Basis(Vector3.UP, PI * 0.5 if place.id == "sawmill" and box.x > box.z else 0.0).scaled(_piece.scale), Vector3(0, 0.62 if place.id == "mill" else (0.45 if place.id == "sawmill" else (0.86 if place.id == "tannery" else 0.0)), 0))
 
 
 func refresh() -> void:
@@ -258,7 +258,7 @@ func _move_tool(delta: float) -> void:
 						mi.material_overlay = m
 					(mi.material_overlay as StandardMaterial3D).albedo_color = Color(1.0, 0.3 + 0.45 * h, 0.06 + 0.3 * h * h, clampf(h * 1.1, 0.0, 0.9))
 		"tannery":
-			_tool.global_transform = _at * Transform3D(Basis(Vector3.RIGHT, -0.7), Vector3(clampf(sin(_travel * 3.0) * 0.12, -0.2, 0.2), 0.66, 0.1 + 0.16 * cos(_travel * 3.0)))
+			_tool.global_transform = _at * Transform3D(Basis(Vector3.RIGHT, -0.7), Vector3(clampf(sin(_travel * 3.0) * 0.12, -0.2, 0.2), 0.92, 0.1 + 0.16 * cos(_travel * 3.0)))
 		"weaver":
 			_tool.global_transform = _at * Transform3D(Basis.IDENTITY, Vector3((hands.marker() - 0.5) * -0.8 if live else 0.0, 0.06, 0.0))
 		"sawmill":
