@@ -133,7 +133,7 @@ def stones(g, a, b, h, t=.4, mat='masonry', course=.32, jitter=.03, top=0.0, uvs
     """A dry stone wall from a to b built stone by stone; `top` > 0 crumbles the upper edge."""
     a, b = V(a), V(b); d = b - a; L = d.length; d.normalize(); yaw = math.atan2(d.y, d.x); z = 0; row = 0
     while z < h:
-        x = -rnd(0, .3); ch = course * rnd(.85, 1.15)
+        x = -rnd(0, .3); ch = course * rnd(.85, 1.15); ch = h - z if not top and h - z - ch < .12 else ch   # the last course ends exactly at h
         while x < L:
             w = rnd(.35, .75); lim = h - (top * abs(noise.noise(V((x * .5, row * .1, a.x + a.y)))) * 2.2 if top else 0)
             if z + ch * .5 < lim: g.box(a + d * min(x + w / 2, L) + Z * (z + ch / 2) + V((rnd(-1, 1), rnd(-1, 1), 0)) * jitter, (w - .015, t * rnd(.88, 1.1), ch - .012), mat, rz(yaw + rnd(-.02, .02)), uvs)

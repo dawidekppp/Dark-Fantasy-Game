@@ -18,7 +18,7 @@ class Building:
     def yaw(s, side): return {'f': 0, 'r': pi / 2, 'b': pi, 'l': -pi / 2}[side]
     def base(s, h=None, mat='masonry', grow=.12, floor='floorboards'):
         h = h or s.F; g = s.g
-        for sd in 'frbl': L = s.length(sd) / 2 + grow; stones(g, s.at(sd, -L, -.5, grow - .2), s.at(sd, L, -.5, grow - .2), h + .5 - .02, .42, mat)
+        for sd in 'frbl': L = s.length(sd) / 2 + grow; stones(g, s.at(sd, -L, -.5, grow - .2), s.at(sd, L, -.5, grow - .2), (h if sd != 'f' else s.F) + .5 - .02, .42, mat)
         W, D = s.W - s.t, s.D - s.t; n = max(4, int(D / .22)); g.box(s.c + Z * (s.F - .1), (W, D, .12), 'planks_dark')
         if floor == 'floorboards': boards(g, s.c + Z * (s.F - .02), (W, D, .04), n, floor, 'y', .008, .003)
         else: g.quad([s.c + V((-W / 2, -D / 2, s.F)), s.c + V((W / 2, -D / 2, s.F)), s.c + V((W / 2, D / 2, s.F)), s.c + V((-W / 2, D / 2, s.F))], floor, .5)
@@ -81,7 +81,7 @@ class Building:
             else:
                 g.box(s.at(sd, u, z - .015, -s.t / 2 + .1), (w, s.t + .3, .05), trim, R, .5); st = s.at(sd, u, 0, 0); m = max(1, round(z / .17)); out = .34 * m + .25
                 for i in range(m): hh = z - .02 - i * z / m; g.box(st + n * (.2 + .34 * (i + .5)) + Z * (hh / 2 - .15), (w + .7, .36, hh + .3), 'masonry', R, .5)
-                ramp(st + n * (.62 + .34 * m) - Z * .04, st + n * .56 + Z * (z + .012), w + .5); ramp(st + n * .6 + Z * (z + .012), st - n * .1 + Z * (z + .012), w + .1); socket(kind if kind != 'door' else door, s.at(sd, u - w / 2, z + .02, -s.t * .4), s.yaw(sd), (1, 1, 1))
+                ramp(st + n * (.56 + (z + .25) * 2.1) - Z * .24, st + n * .56 + Z * (z + .012), w + .5); ramp(st + n * .56 + Z * (z + .012), st - n * .1 + Z * (z + .012), w + .1); socket(kind if kind != 'door' else door, s.at(sd, u - w / 2, z + .02, -s.t * .4), s.yaw(sd), (1, 1, 1))
                 if kind == 'door_barn': SOCKETS.append((kind, s.at(sd, u + w / 2, z + .02, -s.t * .4), s.yaw(sd), V((-1, 1, 1))))
     def ceiling(s, z, mat='planks', gap=.9, hole=None):
         """Boards on joists; hole = (x0, x1, y0, y1) leaves a stairwell."""
@@ -170,7 +170,7 @@ def stair(g, a, b, w, n=None, mat='planks', rail=True):
     if rail:
         beam(g, a + s * w / 2 + Z * .95, b + s * w / 2 + Z * .95, .07, 'planks_dark')
         for i in range(0, n + 1, 3): p = a.lerp(b, i / n) + s * w / 2; beam(g, p, p + Z * .95, .06, 'planks_dark')
-    ramp(a - f * run_ * 1.05, b - f * run_ + Z * .02, w); ramp(b - f * run_ * 1.1 + Z * .02, b + f * .06 + Z * .02, w)   # through the step noses
+    ramp(a - f * run_ * 1.4, b - f * run_ + Z * .02, w); ramp(b - f * run_ + Z * .02, b + f * .06 + Z * .02, w)   # through the step noses
 def awning(g, x0, x1, y, z, drop, depth, mat='shingle', posts=3):
     gsl = [(x0, y - depth, z - drop), (x1, y - depth, z - drop), (x1, y, z), (x0, y, z)]; g.quad(gsl, mat, .4, .1)
     for i in range(posts): x = x0 + .15 + (x1 - x0 - .3) * i / (posts - 1); beam(g, (x, y - depth + .15, 0), (x, y - depth + .15, z - drop - .02), .17, 'planks_dark'); beam(g, (x, y - depth + .15, z - drop - .7), (x, y - depth + .75, z - drop + .05), .09, 'planks_dark')
@@ -255,13 +255,14 @@ def tavern():
     for i, (x, yy, a) in enumerate(((-4.0, -2.9, 0), (-3.9, 2.4, .15), (3.9, -2.8, -.1), (.2, -1.6, .3))):
         socket('table_round' if i % 2 else 'table_a', (x, yy, F), a); [socket('stool_a' if i % 2 else 'chair_a', (x + math.cos(q) * 1.05, yy + math.sin(q) * (.85 if i % 2 == 0 else 1.05), F), q - pi / 2 + rnd(-.3, .3)) for q in ((pi / 2, -pi / 2, 0, pi) if i % 2 else (pi / 2, -pi / 2))]; socket('candle_lit', (x, yy, F + .78)); socket('mugs', (x + .3, yy - .15, F + .77), rnd(0, 6))
     for x in (-3.4, 0, 3.0): socket('chandelier', (x, .2 if x else -1.0, z2 - .3))
-    socket('rug_a', (-4.4, -.4, F + .012), pi / 2); socket('bench_a', (-4.7, 1.0, F), 0); [socket('bed', (-5.6, yy, z2 + .04), pi / 2) for yy in (3.2, .6, -2.4)]; socket('bed', (1.0, 3.4, z2 + .04), 0); socket('wardrobe', (-1.2, 4.3, z2 + .04), 0); socket('chest_a', (-2.9, 4.2, z2 + .04), 0); socket('chest_a', (2.4, 4.2, z2 + .04), 0); socket('table_a', (0, -2.6, z2 + .04), pi / 2); socket('chair_a', (.9, -2.6, z2 + .04), -pi / 2); socket('candle_lit', (0, -2.6, z2 + .82)); socket('candle_lit', (-2.9, 4.2, z2 + .6)); socket('rug_a', (.2, .6, z2 + .055), .1)
+    socket('rug_a', (-4.4, -.4, F + .012), pi / 2); [socket('bed', (-5.6, yy, z2 + .04), pi / 2) for yy in (3.2, .6, -2.4)]; socket('bed', (1.0, 3.4, z2 + .04), 0); socket('wardrobe', (-1.2, 4.3, z2 + .04), 0); socket('chest_a', (-2.9, 4.2, z2 + .04), 0); socket('chest_a', (2.4, 4.2, z2 + .04), 0); socket('table_a', (0, -2.6, z2 + .04), pi / 2); socket('chair_a', (.9, -2.6, z2 + .04), -pi / 2); socket('candle_lit', (0, -2.6, z2 + .82)); socket('candle_lit', (-2.9, 4.2, z2 + .6)); socket('rug_a', (.2, .6, z2 + .055), .1)
+    socket('pot_hang', (-4.9, -2.3, z2 - .3), .2); socket('cauldron_a', (-5.2, 1.1, F)); socket('cupboard', (-4.6, 3.85, F), 0); socket('herbs_hang', (-5.0, 1.8, z2 - .3))   # kitchen corner by the hearth
     sign(g, (1.6, y - .1, F + 2.95), 'mug'); [socket('barrel_a', (5.2 - i * .75, y - .55, 0)) for i in range(2)]; socket('bench_a', (-3.4, y - .5, 0)); socket('lantern_wall', (-.95, y - .02, F + 2.0)); socket('lantern_wall', (.95, y - .02, F + 2.0)); socket('flowerbox', (-1.6, y - J - .22, z2 + .68)); socket('flowerbox', (4.6, y - J - .22, z2 + .68))
     return g
 def smithy():
     """Open forge hall with a closed store room behind it."""
     W, D = 9.0, 7.6; g = Geo(); F = .12; H = 3.1; y = -D / 2; b = Building(g, W, 3.2, F, .36, (0, 2.2), 'cobble', 'cobble', .5); b.base(.3, floor='cobble'); b.walls(F, H, [('f', -2.6, 0, 1.3, 2.2, 'door'), ('b', 2, 1.1, 1.0, .9, 'window'), ('r', 0, 1.1, .9, .9, 'window')]); b.fit(shutters=None, door='door_b')
-    g.quad([(-W / 2, y, F - .02), (W / 2, y, F - .02), (W / 2, .6, F - .02), (-W / 2, .6, F - .02)], 'cobble', .5, .3)
+    g.quad([(-W / 2, y, F - .02), (W / 2, y, F - .02), (W / 2, .6, F - .02), (-W / 2, .6, F - .02)], 'cobble', .5, .3); ramp((0, y - .7, -.16), (0, y + .02, F - .02), W)
     for x in (-W / 2 + .2, 0, W / 2 - .2): beam(g, (x, y + .25, 0), (x, y + .25, F + H), .28, 'planks_dark'); [beam(g, (x, y + .25, F + H - .9), (x + k * .8, y + .25, F + H - .1), .14, 'planks_dark') for k in (-1, 1) if abs(x + k * .8) < W / 2]
     for x in (-W / 2 + .2, W / 2 - .2): beam(g, (x, y + .25, F + H - .1), (x, .7, F + H - .1), .24, 'planks_dark')
     beam(g, (-W / 2, y + .25, F + H - .1), (W / 2, y + .25, F + H - .1), .26, 'planks_dark'); stones(g, (W / 2 - .2, .6, 0), (W / 2 - .2, y + .4, 0), 1.2, .36); rise = 3.1; b2 = Building(g, W, D, F, .2, out='planks'); b2.gables(F + H, rise, 'x', 'planks_dark', 'planks'); gable_roof(g, W, D, F + H, rise, .6, 'slate')
@@ -284,7 +285,7 @@ def warehouse():
 def workshop():
     """Carpenter: a deep covered yard in front of a plank house."""
     W, D = 8.4, 5.2; g = Geo(); F = .24; H = 2.8; b = Building(g, W, D, F, .18, (0, 1.4), 'planks', 'planks', .5); b.base(); y = 1.4 - D / 2; rise = 2.3; b.walls(F, H, [('f', -1.8, 0, DW, DH, 'door'), ('f', 1.4, .9, 2.0, 1.1, 'window'), ('l', 0, .9, 1.0, 1.0, 'window'), ('b', 0, .9, 1.4, 1.0, 'window'), ('r', .6, .9, 1.0, 1.0, 'window')]); b.frame(F, H, 1.6, th=.18, jut=.04); b.gables(F + H, rise, 'x', 'planks_dark', 'planks'); b.fit(shutters='wood_blue', door='door_b'); gable_roof(g, W, D, F + H, rise, .4, 'shingle', c=(0, 1.4)); awning(g, -W / 2, W / 2, y - .05, F + 2.75, .75, 3.0, 'shingle', 4); b.room(F, 3.6)
-    socket('sawhorse', (-.6, y - 1.5, 0), .1); socket('lumber', (2.9, y - 1.3, 0), pi / 2); socket('lumber', (-W / 2 - 1.0, 2.0, 0), 0); socket('workbench', (1.2, 3.35, F), 0); socket('workbench', (-3.5, 1.6, F), pi / 2); socket('shelf_a', (3.6, 2.6, F), -pi / 2); socket('chair_a', (.4, 1.2, F), .5); socket('wheel_a', (3.75, .2, F), pi / 2); socket('table_a', (1.6, .8, F), .2); socket('candle_lit', (1.2, 3.35, F + .93)); socket('barrel_a', (-3.6, -.6, F)); socket('chopping', (-3.0, y - 2.4, 0), .4); socket('ladder_a', (W / 2 + .2, 1.8, 0), -pi / 2); socket('lantern_wall', (-.9, y - .02, F + 1.9)); sign(g, (-3.2, y - 2.95, F + 1.9), 'saw')
+    socket('sawhorse', (.7, y - 1.6, 0), .1); socket('lumber', (2.9, y - 1.3, 0), pi / 2); socket('lumber', (-W / 2 - 1.0, 2.0, 0), 0); socket('workbench', (1.2, 3.35, F), 0); socket('workbench', (-3.5, 1.6, F), pi / 2); socket('shelf_a', (3.6, 2.6, F), -pi / 2); socket('chair_a', (.4, 1.2, F), .5); socket('wheel_a', (3.75, .2, F), pi / 2); socket('table_a', (1.6, .8, F), .2); socket('candle_lit', (1.2, 3.35, F + .93)); socket('barrel_a', (-3.6, -.6, F)); socket('chopping', (-3.0, y - 2.4, 0), .4); socket('ladder_a', (W / 2 + .2, 1.8, 0), -pi / 2); socket('lantern_wall', (-.9, y - .02, F + 1.9)); sign(g, (-3.2, y - 2.95, F + 1.9), 'saw')
     return g
 def apothecary():
     """Eight-sided tower with a low wing: the alchemist's house."""
@@ -322,9 +323,9 @@ def granary():
     for x in (-1.6, 0, 1.6):
         for y in (-1.6, 0, 1.6): lathe(g, (x, y, -.4), [(.26, 0), (.2, 1.0), (.42, 1.04), (.36, 1.2), (0, 1.24)], 'masonry', 9, 2, .5)
     for y in (-1.6, 0, 1.6): beam(g, (-W / 2, y, F - .1), (W / 2, y, F - .1), .2, 'planks_dark')
-    boards(g, (0, 0, F + .0), (W, D, .05), 16, 'floorboards', 'y'); H = 2.4; b.walls(F, H, [('f', 0, 0, DW, DH, 'door')]); b.frame(F, H, 1.4); b.gables(F + H, 2.2, 'x', 'planks_dark', 'planks'); s0 = list(b.open); b.open = []; b.fit(); b.open = s0
+    boards(g, (0, 0, F + .0), (W, D, .05), 16, 'floorboards', 'y'); H = 2.8; b.walls(F, H, [('f', 0, 0, DW, DH, 'door')]); b.frame(F, H, 1.4); b.gables(F + H, 2.2, 'x', 'planks_dark', 'planks'); s0 = list(b.open); b.open = []; b.fit(); b.open = s0
     for k in (-1, 1): g.box((k * (DW / 2 + .05), -D / 2 + .02, F + DH / 2), (.13, .3, DH), 'planks_dark')
-    socket('door_b', (-DW / 2, -D / 2 + .06, F + .02)); stair(g, (0, -D / 2 - 1.9, 0), (0, -D / 2 - .05, F + .02), 1.2, 6, rail=False); gable_roof(g, W, D, F + H, 2.2, .6, 'thatch'); [socket('sack_a', (rnd(-1.6, 1.6), rnd(.2, 1.7), F + .03), rnd(0, 6)) for i in range(7)]; socket('barrel_a', (-1.6, -1.2, F + .03)); b.room(F, 2.8); return g
+    socket('door_b', (-DW / 2, -D / 2 + .06, F + .02)); stair(g, (0, -D / 2 - 1.9, 0), (0, -D / 2 - .05, F + .02), 1.2, 6, rail=False); gable_roof(g, W, D, F + H, 2.2, .45, 'thatch'); [socket('sack_a', (rnd(-1.6, 1.6), rnd(.2, 1.7), F + .03), rnd(0, 6)) for i in range(7)]; socket('barrel_a', (-1.6, -1.2, F + .03)); b.room(F, 2.8); return g
 def shed(open_front=True):
     g = Geo(); W, D = 3.8, 3.0; F = .08
     for x in (-W / 2, W / 2):

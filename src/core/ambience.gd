@@ -2,7 +2,8 @@ class_name Ambience
 extends Node
 ## Mixes looping ambience beds by biome, weather, time and nearby water, plays footsteps, thunder and music.
 
-const BEDS: Array[String] = ["wind", "rain", "shore", "river", "birds", "night", "dark", "swamp"]
+const BEDS: Array[String] = ["wind", "rain", "shore", "river", "birds", "night", "dark", "swamp", "cave"]
+var room: StringName = &""      ## "home", "ruin" or "cave" while the player is indoors.
 var _beds := {}
 var _steps := {}
 var _music := AudioStreamPlayer.new()
@@ -49,8 +50,13 @@ func update(delta: float, env: EnvironmentController, ambience: StringName, sea:
 	var mix := {
 		wind = 0.10 + st.wind * 0.55 + clampf(altitude / 400.0, 0.0, 0.35), rain = st.rain if env.temperature > 0.5 else 0.0,
 		shore = sea, river = river * 0.8, birds = (0.5 if woods else 0.0) * (1.0 - night) * calm,
-		night = (0.45 if woods or ambience == &"swamp" else 0.0) * night * calm, dark = 0.6 if ambience == &"dark" else 0.0, swamp = 0.5 if ambience == &"swamp" else 0.0,
+		night = (0.45 if woods or ambience == &"swamp" else 0.0) * night * calm, dark = 0.6 if ambience == &"dark" else 0.0, swamp = 0.5 if ambience == &"swamp" else 0.0, cave = 0.0,
 	}
+	if room != &"":
+		var through: float = {home = 0.34, ruin = 0.7, cave = 0.12}.get(String(room), 1.0)
+		for b: String in mix:
+			mix[b] *= through
+		mix.cave = 0.7 if room == &"cave" else 0.0
 	for b: String in _beds:
 		var v: float = mix[b] * (0.12 if underwater else 1.0)
 		var p: AudioStreamPlayer = _beds[b]

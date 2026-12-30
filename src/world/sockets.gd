@@ -6,7 +6,7 @@ const BUILDINGS: Array[StringName] = [&"cottage_a", &"cottage_b", &"cottage_c", 
 ## Light that belongs to a prop: position (Godot axes), range, energy, night = only burns after dark.
 const LIGHTS := {
 	candle_lit = {pos = Vector3(0, 0.28, 0), reach = 4.6, energy = 0.55}, candelabra = {pos = Vector3(0, 1.7, 0), reach = 5.5, energy = 0.8}, chandelier = {pos = Vector3(0, -0.45, 0), reach = 9.0, energy = 1.25},
-	lantern_hang = {pos = Vector3(0, -0.3, 0), reach = 9.0, energy = 1.2}, lantern_wall = {pos = Vector3(0, 0.0, 0.34), reach = 9.0, energy = 1.8, night = true}, lamp_post = {pos = Vector3(0.55, 2.2, 0), reach = 14.0, energy = 3.0, night = true},
+	lantern_hang = {pos = Vector3(0, -0.3, 0), reach = 9.0, energy = 1.2}, lantern_wall = {pos = Vector3(0, 0.0, 0.34), reach = 11.0, energy = 3.2, night = true}, lamp_post = {pos = Vector3(0.55, 2.2, 0), reach = 14.0, energy = 5.0, night = true},
 }
 
 

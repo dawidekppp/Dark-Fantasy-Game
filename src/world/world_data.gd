@@ -87,9 +87,15 @@ func build_pads(sizes: Dictionary) -> void:
 			continue
 		var s: Vector2 = sizes[p.type]
 		var level := height_at(p.x, p.z) * 2.0
+		var lowest := INF
 		for i in 8:
-			level += height_at(p.x + cos(i * TAU / 8.0) * s.x * 0.8, p.z + sin(i * TAU / 8.0) * s.x * 0.8)
-		list.append_array([p.x, p.z, level / 10.0, s.x, s.y])
+			var h := height_at(p.x + cos(i * TAU / 8.0) * s.x * 0.8, p.z + sin(i * TAU / 8.0) * s.x * 0.8)
+			level += h
+			lowest = minf(lowest, h)
+		level = lerpf(level / 10.0, lowest, 0.45)   # Sites are cut into a slope more than they are heaped up.
+		if p.type.begins_with("cave"):   # Dug into the slope: level with the ground in front of the mouth.
+			level = height_at(p.x + sin(p.rot) * s.x, p.z + cos(p.rot) * s.x)
+		list.append_array([p.x, p.z, level, s.x, s.y])
 	var cells: Array[PackedInt32Array] = []
 	cells.resize(HASH_N * HASH_N)
 	for i in cells.size():

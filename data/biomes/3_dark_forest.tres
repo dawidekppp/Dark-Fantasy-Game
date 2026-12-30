@@ -26,6 +26,8 @@ edge_trees = Dictionary[StringName, float]({
 &"dead_b": 2.0
 })
 undergrowth = Dictionary[StringName, float]({
+&"tracks_paw": 0.5,
+&"tracks_claw": 0.35,
 &"bush_thorn": 9.0,
 &"bush_dead": 3.0,
 &"fern_a": 7.0,

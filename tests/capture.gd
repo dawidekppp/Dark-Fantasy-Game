@@ -71,6 +71,7 @@ func _shoot(s: Dictionary, out: String) -> void:
 	world.env._apply_quality()
 	world._biome = w.biome_at(p.x, p.y)
 	world._focus_all()
+	world.env.set_focus(Vector3(p.x, y + 2.0, p.y), Biomes.of(world._biome), false)
 	world.env.set_weather(StringName(s.get("weather", "clear")), true)
 	world.hud.visible = s.has("hud")
 	world.player.visible = not s.has("noplayer")

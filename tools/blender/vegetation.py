@@ -198,6 +198,10 @@ def driftwood():
     g = Geo(); g.tube([V((-1.9, 0, .1)), V((-.6, .25, .22)), V((.7, .1, .16)), V((2.0, -.3, .34))], [.17, .2, .15, .05], 'driftwood', 8, .4, True)
     for i in range(5): x = rnd(-1.2, 1.6); g.tube([V((x, .1, .2)), V((x + rnd(-.3, .5), rnd(-.9, .9), rnd(.2, .9)))], [.07, .015], 'driftwood', 5, .4)
     return g
+def tracks(mat):   # a strip of foot prints that bends a little with the ground
+    g = Geo()
+    for i in range(8): y0, y1 = -2 + i * .5, -1.5 + i * .5; g.add([(-.5, y0, 0), (.5, y0, 0), (.5, y1, 0), (-.5, y1, 0)], [(0, 1, 2, 3)], [[(0, i / 8), (1, i / 8), (1, (i + 1) / 8), (0, (i + 1) / 8)]], mat, True)
+    return g
 def shells():
     g = Geo()
     for i in range(12): a, r = rnd(0, 6.28), rnd(0, 1.1); s = rnd(.04, .09); lathe(g, (math.cos(a) * r, math.sin(a) * r, 0), [(s, 0), (s * .8, s * .4), (0, s * .6)], 'bone', 7, 1, 1)
@@ -214,5 +218,5 @@ TREES = {'birch_a': lambda: birch(15), 'birch_b': lambda: birch(11, True), 'mapl
 PLANTS = {'bush_berry': lambda: bush(1.35, 'leaf_bramble', 13, .1), 'bush_scrub': lambda: bush(1.1, 'leaf_scrub', 10), 'bush_thorn': lambda: bush(1.4, 'leaf_thorn', 11, .1), 'bush_rust': lambda: bush(1.3, 'leaf_rust', 11), 'fern_b': big_fern, 'ivy_a': lambda: flat_plant('leaf_vine', 1.0, 6), 'toxic_a': lambda: flat_plant('leaf_toxic', .8, 5),
     'heather_a': lambda: tuft('leaf_heather', .62), 'daisy_a': lambda: tuft('leaf_daisy', .62), 'foxglove_a': lambda: tuft('leaf_foxglove', 1.15), 'poppy_a': lambda: tuft('leaf_poppy', .66), 'tallgrass_a': lambda: tuft('leaf_tallgrass', 1.25, 3, .9), 'lily_a': lily, 'succulent_a': succulent,
     'mushroom_b': lambda: mushrooms('mushroom_pale', 9, .12, .3, .45), 'mushroom_red': lambda: mushrooms('mushroom_red', 5, .12, .34, .4, .7), 'mushroom_giant': lambda: mushrooms('mushroom_giant', 3, 1.3, 2.9, 1.0, .42), 'mushroom_glow': lambda: mushrooms('mushroom_glow', 8, .1, .3, .5, .5, 'mushroom_glow')}
-LITTER = {'stump_b': stump, 'stump_shelf': bracket_stump, 'fallen_tree': fallen_tree, 'log_b': mossy_log, 'branches_a': branches, 'branches_b': lambda: branches(8), 'roots_a': surface_roots, 'pebbles_a': pebbles, 'boulder_a': boulder, 'slabs_a': slabs, 'crag_b': cliff_block, 'hoodoo_a': hoodoo, 'arch_rock': rock_arch, 'ice_a': ice_spikes, 'rock_snow_a': snow_rock, 'driftwood_a': driftwood, 'shells_a': shells, 'bones_a': bones}
+LITTER = {'tracks_paw': lambda: tracks('tracks_paw'), 'tracks_hoof': lambda: tracks('tracks_hoof'), 'tracks_claw': lambda: tracks('tracks_claw'), 'stump_b': stump, 'stump_shelf': bracket_stump, 'fallen_tree': fallen_tree, 'log_b': mossy_log, 'branches_a': branches, 'branches_b': lambda: branches(8), 'roots_a': surface_roots, 'pebbles_a': pebbles, 'boulder_a': boulder, 'slabs_a': slabs, 'crag_b': cliff_block, 'hoodoo_a': hoodoo, 'arch_rock': rock_arch, 'ice_a': ice_spikes, 'rock_snow_a': snow_rock, 'driftwood_a': driftwood, 'shells_a': shells, 'bones_a': bones}
 run(TREES, 'nature', 'trees'); run(PLANTS, 'nature', 'plants'); run(LITTER, 'nature', 'litter')

@@ -154,10 +154,10 @@ def candelabra(g): lathe(g, (0, 0, 0), [(.2, 0), (.18, .03), (.03, .06), (.025, 
 def chandelier(g):
     [g.tube([V((0, 0, .1)), V((math.cos(a) * .55, math.sin(a) * .55, -.7))], [.008] * 2, 'iron', 4) for a in (0, pi / 2, pi, -pi / 2)]; ring(g, (0, 0, -.72), .56, .045, 'planks_dark', 18); [candle(g, (math.cos(i * pi / 4) * .56, math.sin(i * pi / 4) * .56, -.68), .12) for i in range(8)]
 @one
-def lantern(g):   # hangs from the origin
-    ring(g, (0, 0, -.04), .035, .007, 'iron', 10, 1); hip = [(.02, -.08), (.12, -.16)]; lathe(g, (0, 0, -.16), [(.13, 0), (.02, .08), (0, .09)], 'iron', 4 + 2); [g.tube([V((math.cos(a) * .095, math.sin(a) * .095, -.16)), V((math.cos(a) * .095, math.sin(a) * .095, -.4))], [.008] * 2, 'iron', 4) for a in [i * pi / 3 for i in range(6)]]; lathe(g, (0, 0, -.43), [(0, 0), (.115, 0), (.115, .03), (0, .03)], 'iron', 6); g.tube([V((0, 0, -.39)), V((0, 0, -.18))], [.075, .075], 'lantern_glow', 6)
+def lantern(g, glow='lamp_lit'):   # hangs from the origin
+    ring(g, (0, 0, -.04), .035, .007, 'iron', 10, 1); hip = [(.02, -.08), (.12, -.16)]; lathe(g, (0, 0, -.16), [(.13, 0), (.02, .08), (0, .09)], 'iron', 4 + 2); [g.tube([V((math.cos(a) * .095, math.sin(a) * .095, -.16)), V((math.cos(a) * .095, math.sin(a) * .095, -.4))], [.008] * 2, 'iron', 4) for a in [i * pi / 3 for i in range(6)]]; lathe(g, (0, 0, -.43), [(0, 0), (.115, 0), (.115, .03), (0, .03)], 'iron', 6); g.tube([V((0, 0, -.39)), V((0, 0, -.18))], [.075, .075], glow, 6)
 @one
-def lantern_wall(g): g.box((0, 0, .1), (.08, .03, .34), 'iron'); g.tube([V((0, -.0, .2)), V((0, -.2, .27)), V((0, -.32, .2))], [.014] * 3, 'iron', 5); g.tube([V((0, 0, .0)), V((0, -.22, .24))], [.01] * 2, 'iron', 4); put(g, lantern(), (0, -.32, .2))
+def lantern_wall(g): g.box((0, 0, .1), (.08, .03, .34), 'iron'); g.tube([V((0, -.0, .2)), V((0, -.2, .27)), V((0, -.32, .2))], [.014] * 3, 'iron', 5); g.tube([V((0, 0, .0)), V((0, -.22, .24))], [.01] * 2, 'iron', 4); put(g, lantern('lamp_glow'), (0, -.32, .2))
 def flowerbox():
     g = Geo(); boards(g, (0, 0, 0), (1.0, .22, .2), 1, 'planks_dark'); g.box((0, 0, .1), (.94, .17, .02), 'soil')
     for i in range(16): p = V((rnd(-.44, .44), rnd(-.07, .07), .1)); a = rnd(0, 6.3); g.card(p, V((math.cos(a) * .35, math.sin(a) * .35, 1)), V((-math.sin(a), math.cos(a), .2)), rnd(.2, .34), .2, 'leaf_flower' if i % 3 else 'leaf_fern', .2)
@@ -361,7 +361,7 @@ def spears(g): [(beam(g, (x, 0, -.2), (x + rnd(-.4, .4), rnd(-.5, .5), 2.1), .03
 @one
 def stake_wall(g): [g.tube([V((-1.4 + i * .55, .5, -.2)), V((-1.4 + i * .55 + rnd(-.1, .1), -.6, 1.25))], [.075, .01], 'bark_dead', 7) for i in range(6)]; pole(g, (-1.7, .1, .35), (1.7, .1, .4), .09, 'bark_dead')
 @one
-def lamp_post(g): pole(g, (0, 0, -.4), (0, 0, 2.75), .075, 'planks_dark', .06, 8); beam(g, (0, 0, 2.55), (.62, 0, 2.62), .07, 'planks_dark'); beam(g, (0, 0, 2.15), (.4, 0, 2.55), .05, 'planks_dark'); put(g, lantern(), (.55, 0, 2.56)); stones(g, (-.2, 0, 0), (.2, 0, 0), .2, .4)
+def lamp_post(g): pole(g, (0, 0, -.4), (0, 0, 2.75), .075, 'planks_dark', .06, 8); beam(g, (0, 0, 2.55), (.62, 0, 2.62), .07, 'planks_dark'); beam(g, (0, 0, 2.15), (.4, 0, 2.55), .05, 'planks_dark'); put(g, lantern('lamp_glow'), (.55, 0, 2.56)); stones(g, (-.2, 0, 0), (.2, 0, 0), .2, .4)
 def bridge(L=12.0):
     """Timber bridge on trestles along Y, deck at z = 0 in the middle; ends reach the ground."""
     g = Geo(); W = 3.4; n = int(L / .32); arch = lambda y: .35 * (1 - (2 * y / L) ** 2)
@@ -371,6 +371,7 @@ def bridge(L=12.0):
         for i in range(m * 2): a, b = -L / 2 + L * i / (m * 2), -L / 2 + L * (i + 1) / (m * 2); beam(g, (s * 1.35, a, arch(a) - .24), (s * 1.35, b, arch(b) - .24), .24, 'planks_dark'); beam(g, (s * 1.62, a, arch(a) + 1.0), (s * 1.62, b, arch(b) + 1.0), .1, 'planks'); beam(g, (s * 1.62, a, arch(a) + .5), (s * 1.62, b, arch(b) + .5), .07, 'planks')
         for i in range(m * 2 + 1): y = -L / 2 + L * i / (m * 2); beam(g, (s * 1.62, y, arch(y) - .3), (s * 1.62, y, arch(y) + 1.1), .13, 'planks_dark')
         HULLS.append(([(s * 1.55, -L / 2, -.2), (s * 1.75, -L / 2, -.2), (s * 1.75, L / 2, -.2), (s * 1.55, L / 2, -.2), (s * 1.55, -L / 2, 1.1), (s * 1.75, -L / 2, 1.1), (s * 1.75, L / 2, 1.1), (s * 1.55, L / 2, 1.1)], [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]))
+    for s in (-1, 1): ramp((0, s * (L / 2 + 1.5), -.65), (0, s * (L / 2 - .1), .035), W)
     for i in range(1, m): y = -L / 2 + L * i / m; [beam(g, (s * 1.3, y, arch(y) - .3), (s * 1.75, y, -5.5), .3, 'bark_dead') for s in (-1, 1)]; beam(g, (-1.8, y, arch(y) - .42), (1.8, y, arch(y) - .42), .26, 'planks_dark'); beam(g, (-1.4, y, -.6), (1.6, y, -2.6), .14, 'planks_dark'); beam(g, (1.4, y, -.6), (-1.6, y, -2.6), .14, 'planks_dark')
     [stones(g, (-2.0, s * L / 2, -3.0), (2.0, s * L / 2, -3.0), 2.75, .9, 'masonry', .4) for s in (-1, 1)]; return g
 

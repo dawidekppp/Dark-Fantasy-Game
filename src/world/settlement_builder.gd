@@ -63,7 +63,7 @@ static func places(w: WorldData) -> Array[Dictionary]:
 	for i in list.size():
 		var h: Array = list[i]
 		var e: Array = ENTRANCES[String(h[0])]
-		var door := Vector2(e[0], e[1] + 0.9).rotated(-h[5])
+		var door := Vector2(e[0], e[1] + 1.8).rotated(-h[5])
 		var inside := Vector2(e[2], e[3]).rotated(-h[5])
 		out.append({id = "%s_%d" % [h[0], i], kind = h[1], name = h[2], pos = to_world.call(h[3], h[4]), door = to_world.call(h[3] + door.x, h[4] + door.y), inside = to_world.call(h[3] + inside.x, h[4] + inside.y), yaw = w.settlement_rot + h[5]})
 	out.append({id = "well", kind = "well", name = "Well", pos = to_world.call(0, 0), door = to_world.call(0, 2.2), inside = to_world.call(0, 2.2), yaw = w.settlement_rot})

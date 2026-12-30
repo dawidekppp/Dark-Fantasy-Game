@@ -20,6 +20,7 @@ var ambience := Ambience.new()
 var creatures := Ecosystem.new()
 var townsfolk := Townsfolk.new()
 var combat_view := CombatView.new()
+var air := AirParticles.new()
 var ready_to_play := false
 var playtime := 0.0
 
@@ -57,7 +58,7 @@ func _build(map_image: Image) -> void:
 	var tex := data.build_textures()
 	var save := Session.save_data
 	changes.from_dict(save.get("changes", {}))
-	for n: Node in [env, terrain, vegetation, water, places, player, rig, hud, world_map, pause_menu, ambience, creatures, townsfolk, combat_view]:
+	for n: Node in [env, terrain, vegetation, water, places, player, rig, hud, world_map, pause_menu, ambience, air, creatures, townsfolk, combat_view]:
 		add_child(n)
 	env.setup(data)
 	terrain.setup(data, _terrain_material(tex))
@@ -162,7 +163,12 @@ func _focus_all() -> void:
 	places.set_focus(p)
 	var cam := rig.camera.global_position
 	var under := cam.y < data.water_level_at(cam.x, cam.z, data.height_at(cam.x, cam.z)) - 0.05
+	env.sheltered = not Rooms.at(cam).is_empty()
 	env.set_focus(cam, Biomes.of(maxi(_biome, 0)), under)
+	var room := Rooms.at(p + Vector3(0, 1.0, 0))
+	rig.indoors = not room.is_empty()
+	ambience.room = room.get("kind", &"")
+	air.update(cam, _biome, env)
 
 
 func _process(delta: float) -> void:
