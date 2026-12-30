@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="BiomeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/biome_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = 5
+title = "The Ironspine"
+description = "Bare rock, thin air and ore. Three passes cross it and none of them are kind."
+ground_primary = 3
+ground_secondary = 6
+secondary_amount = 0.3
+ground_tint = Color(1.000, 1.000, 1.000, 1)
+tree_density = 0.16
+tree_clumping = 0.8
+trees = Dictionary[StringName, float]({
+&"pine_a": 3.0,
+&"pine_b": 5.0,
+&"pine_c": 1.0,
+&"dead_b": 1.0
+})
+tree_scale = Vector2(0.8, 1.2)
+undergrowth = Dictionary[StringName, float]({
+&"rock_a": 8.0,
+&"rock_b": 8.0,
+&"rock_c": 8.0,
+&"crag_a": 1.0,
+&"bush_dead": 1.0
+})
+grass = Dictionary[StringName, float]({
+&"drygrass_a": 1.0
+})
+grass_density = 0.12
+grass_tint = Color(1.000, 1.000, 1.000, 1)
+fog_color = Color(0.600, 0.639, 0.678, 1)
+fog_density = 0.0008
+height_fog = 0.0
+light_tint = Color(1.000, 1.000, 1.000, 1)
+light_energy = 1.0
+ambience = &"wind"
+temperature = -2.0
+move_factor = 1.0
+weather = Dictionary[StringName, float]({
+&"clear": 4.0,
+&"cloudy": 4.0,
+&"wind": 4.0,
+&"snow": 2.5,
+&"fog": 1.5,
+&"snowstorm": 1.0
+})

@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="BiomeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/biome_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = 7
+title = "The Scoured Lands"
+description = "Cracked ground between broken mesas. Something mined here once and stopped."
+ground_primary = 6
+ground_secondary = 3
+secondary_amount = 0.28
+ground_tint = Color(1.000, 1.000, 1.000, 1)
+tree_density = 0.045
+tree_clumping = 0.6
+trees = Dictionary[StringName, float]({
+&"dead_a": 2.0,
+&"dead_b": 4.0
+})
+tree_scale = Vector2(0.8, 1.2)
+undergrowth = Dictionary[StringName, float]({
+&"rock_a": 7.0,
+&"rock_b": 6.0,
+&"rock_c": 9.0,
+&"crag_a": 1.1,
+&"monolith": 0.12,
+&"bush_dead": 5.0
+})
+grass = Dictionary[StringName, float]({
+&"drygrass_a": 1.0
+})
+grass_density = 0.14
+grass_tint = Color(0.839, 0.765, 0.627, 1)
+fog_color = Color(0.627, 0.561, 0.486, 1)
+fog_density = 0.001
+height_fog = 0.0
+light_tint = Color(1.000, 0.941, 0.847, 1)
+light_energy = 1.08
+ambience = &"wind"
+temperature = 22.0
+move_factor = 1.0
+weather = Dictionary[StringName, float]({
+&"clear": 6.0,
+&"wind": 5.0,
+&"cloudy": 3.0,
+&"fog": 0.6,
+&"storm": 0.8
+})

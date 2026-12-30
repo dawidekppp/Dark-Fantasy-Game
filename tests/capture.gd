@@ -1,0 +1,120 @@
+extends Node
+## Takes screenshots of the running game. Usage:
+##   xvfb-run godot --fixed-fps 30 res://tests/capture.tscn -- --windowed --no-capture seed=1 out=/tmp/shots "shot=name;at=biome:3;yaw=0.5;pitch=-0.1;hour=12;weather=clear"
+## `at` accepts settlement, biome:<id>, poi:<type>, river, lake, shore or x,z.
+
+var world: World
+
+func _ready() -> void:
+	var out := "/tmp/shots"
+	var shots: Array[Dictionary] = []
+	Session.slot = 99
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("seed="):
+			Session.world_seed = int(a.trim_prefix("seed="))
+		elif a.begins_with("out="):
+			out = a.trim_prefix("out=")
+		elif a.begins_with("shot="):
+			var d := {}
+			for kv in a.split(";"):
+				d[kv.get_slice("=", 0)] = kv.get_slice("=", 1)
+			shots.append(d)
+	Settings.values.fullscreen = false
+	Settings.values.quality = 1
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("quality="):
+			Settings.values.quality = int(a.trim_prefix("quality="))
+	DirAccess.make_dir_recursive_absolute(out)
+	get_viewport().disable_3d = true   # Software rendering is slow: only draw 3D for frames that are saved.
+	world = (load(Session.WORLD) as PackedScene).instantiate()
+	add_child(world)
+	while not world.ready_to_play:
+		await get_tree().process_frame
+	print("world ready after %d ms" % Time.get_ticks_msec())
+	for s in shots:
+		await _shoot(s, out)
+	SaveManager.erase(99)
+	get_tree().quit()
+
+
+func _shoot(s: Dictionary, out: String) -> void:
+	var w := world.data
+	var p := _find(s.get("at", "settlement"), w)
+	if s.has("dx"):
+		p += Vector2(float(s.dx), float(s.get("dz", "0")))
+	var y := w.height_at(p.x, p.y)
+	var level := w.water_level_at(p.x, p.y, y)
+	world.player.set_physics_process(false)
+	world.player.teleport(Vector3(p.x, maxf(y, level - 1.3) + 0.05, p.y), float(s.get("face", s.get("yaw", "0"))) + PI)
+	world.rig.yaw = float(s.get("yaw", "0"))
+	world.rig.pitch = float(s.get("pitch", "-0.08"))
+	world.rig._wanted = float(s.get("dist", "4.6"))
+	world.rig.distance = world.rig._wanted
+	world.rig.snap()
+	world.env.frozen_time = true
+	world.env.hour = float(s.get("hour", "13"))
+	world.env._mood_ready = false
+	world._biome = w.biome_at(p.x, p.y)
+	world._focus_all()
+	world.env.set_weather(StringName(s.get("weather", "clear")), true)
+	world.hud.visible = s.has("hud")
+	world.player.set_lantern(s.has("lantern"))
+	await world.wait_until_settled()
+	world.player.set_physics_process(true)
+	for i in int(s.get("wait", "30")):
+		if s.has("walk"):
+			Input.action_press("move_forward")
+			if s.walk == "2":
+				Input.action_press("sprint")
+		await get_tree().process_frame
+	if s.has("map"):
+		world.toggle_map()
+	if s.has("pause"):
+		world.pause_menu.visible = true
+	get_viewport().disable_3d = false
+	for i in int(s.get("frames", "2")):
+		await RenderingServer.frame_post_draw
+		print("  frame %d at %d ms, %d draw calls, %d primitives" % [i, Time.get_ticks_msec(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, s.shot])
+	get_viewport().disable_3d = true
+	Input.action_release("move_forward")
+	Input.action_release("sprint")
+	if s.has("map"):
+		world.toggle_map()
+	print("saved %s at %s height %.1f biome %s  t=%d ms" % [s.shot, p, y, Biomes.of(w.biome_at(p.x, p.y)).title, Time.get_ticks_msec()])
+
+
+func _find(at: String, w: WorldData) -> Vector2:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	if at == "settlement":
+		var q := SettlementBuilder.spawn_point(w)
+		return Vector2(q.x, q.z)
+	if at.contains(","):
+		return Vector2(float(at.get_slice(",", 0)), float(at.get_slice(",", 1)))
+	if at.begins_with("poi:"):
+		for p in w.pois:
+			if p.type == at.trim_prefix("poi:"):
+				return Vector2(p.x, p.z)
+	if at == "lake":
+		var best := w.lakes[0]
+		for l in w.lakes:
+			if l.cells > best.cells and not l.frozen:
+				best = l
+		for i in 400:
+			var q := Vector2(best.cx + i * 2.0, best.cz)
+			if w.height_at(q.x, q.y) > best.level + 0.4:
+				return q
+	if at == "river":
+		var best_line := w.rivers[0]
+		var k := best_line.size() / 8 * 4
+		return Vector2(best_line[k] + best_line[k + 3] + 5.0, best_line[k + 1])
+	for i in 60000:
+		var q := Vector2(rng.randf_range(-3600, 3600), rng.randf_range(-3600, 3500))
+		var h := w.height_at(q.x, q.y)
+		if at == "shore":
+			if h > 0.8 and h < 1.6 and w.biome_at(q.x, q.y, h) == WorldData.Biome.COAST and w.height_at(q.x, q.y + 60.0) < -1.0:
+				return q
+		elif w.biome_weight(q.x, q.y, int(at.trim_prefix("biome:"))) > 0.97 and h > 0.8 and w.rim_at(q.x, q.y) < -100.0 and w.lake_at(q.x, q.y) < 0 and w.normal_at(q.x, q.y, 3.0).y > 0.9 and w.river_at(q.x, q.y).x > 30.0:
+			return q
+	return Vector2.ZERO

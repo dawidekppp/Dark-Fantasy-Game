@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="BiomeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/biome_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = 9
+title = "The Mourning Sea"
+description = "Deep, cold and occupied."
+ground_primary = 5
+ground_secondary = 3
+secondary_amount = 0.3
+ground_tint = Color(1.000, 1.000, 1.000, 1)
+tree_density = 0.0
+tree_clumping = 0.5
+trees = Dictionary[StringName, float]({
+
+})
+tree_scale = Vector2(0.8, 1.2)
+undergrowth = Dictionary[StringName, float]({
+
+})
+grass = Dictionary[StringName, float]({
+
+})
+grass_density = 0.0
+grass_tint = Color(1.000, 1.000, 1.000, 1)
+fog_color = Color(0.490, 0.545, 0.580, 1)
+fog_density = 0.0012
+height_fog = 0.0
+light_tint = Color(1.000, 1.000, 1.000, 1)
+light_energy = 1.0
+ambience = &"shore"
+temperature = 7.0
+move_factor = 1.0
+weather = Dictionary[StringName, float]({
+&"clear": 3.0,
+&"cloudy": 4.0,
+&"wind": 4.0,
+&"rain": 2.5,
+&"storm": 3.5,
+&"fog": 2.0
+})

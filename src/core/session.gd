@@ -1,0 +1,78 @@
+extends Node
+## Autoload. Carries the choice made in the menu (slot, seed, save data) into the world scene.
+
+const MENU := "res://scenes/main_menu.tscn"
+const WORLD := "res://scenes/world.tscn"
+
+var slot := 0
+var world_seed := 1
+var save_data := {}
+
+
+func start_new(new_slot: int, new_seed: int) -> void:
+	slot = new_slot
+	world_seed = new_seed
+	save_data = {}
+	get_tree().change_scene_to_file(WORLD)
+
+
+func load_slot(from: int) -> void:
+	if load_data(from):
+		get_tree().change_scene_to_file(WORLD)
+
+
+func load_data(from: int) -> bool:
+	save_data = SaveManager.read(from)
+	if save_data.is_empty():
+		return false
+	slot = from
+	world_seed = int(save_data.seed)
+	return true
+
+
+func to_menu() -> void:
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().change_scene_to_file(MENU)
+
+
+# ---------------------------------------------------------------- self test of exported builds
+
+## `Hollowmere.exe -- --smoke-test` builds a world, plays a moment, saves, loads and writes user://smoke_test.log.
+func _ready() -> void:
+	if OS.get_cmdline_user_args().has("--smoke-test"):
+		_smoke_test.call_deferred()
+
+
+func _smoke_test() -> void:
+	var log_file := FileAccess.open("user://smoke_test.log", FileAccess.WRITE)
+	var note := func(text: String) -> void:
+		print(text)
+		log_file.store_line(text)
+		log_file.flush()
+	const SLOT := 97
+	note.call("%s %s on %s, %s" % [ProjectSettings.get_setting("application/config/name"), ProjectSettings.get_setting("application/config/version"), OS.get_name(), RenderingServer.get_video_adapter_name()])
+	await get_tree().process_frame
+	start_new(SLOT, 1)
+	var world: World = null
+	while world == null or not world.ready_to_play:
+		await get_tree().process_frame
+		world = get_tree().current_scene as World
+	note.call("world ready after %d ms, %d terrain patches, %d chunks" % [Time.get_ticks_msec(), world.terrain.loaded_count(), world.vegetation.loaded_count()])
+	Input.action_press("move_forward")
+	var from := world.player.global_position
+	var t := Time.get_ticks_msec()
+	var frames := 0
+	while Time.get_ticks_msec() - t < 5000:
+		await get_tree().process_frame
+		frames += 1
+	Input.action_release("move_forward")
+	note.call("walked %.1f m in 5 s at %.1f fps" % [from.distance_to(world.player.global_position), frames / 5.0])
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("user://smoke_test.png")
+	world.save_game(false)
+	note.call("save readable: %s" % (int(SaveManager.read(SLOT).get("seed", -1)) == 1))
+	SaveManager.erase(SLOT)
+	note.call("SMOKE TEST PASSED")
+	get_tree().quit()

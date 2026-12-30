@@ -1,0 +1,324 @@
+class_name World
+extends Node3D
+## Game scene. Generates the world on a thread, wires the systems together, handles saving, pausing and respawn.
+
+const AUTOSAVE_SECONDS := 180.0
+
+var data: WorldData
+var changes := WorldChanges.new()
+var terrain := TerrainStreamer.new()
+var vegetation := VegetationStreamer.new()
+var water := WaterSystem.new()
+var places := PoiStreamer.new()
+var env := EnvironmentController.new()
+var player := Player.new()
+var rig := CameraRig.new()
+var hud := Hud.new()
+var world_map := WorldMap.new()
+var pause_menu := PauseMenu.new()
+var ambience := Ambience.new()
+var ready_to_play := false
+var playtime := 0.0
+
+var _loading := LoadingScreen.new()
+var _thread := Thread.new()
+var _biome := -1
+var _biome_timer := 0.0
+var _slow_timer := 0.0
+var _autosave := AUTOSAVE_SECONDS
+var _debug := false
+var _dying := false
+var _markers: Array[Dictionary] = []
+var _seen_biomes := {}
+
+
+func _ready() -> void:
+	add_child(_loading)
+	var s := Session.world_seed
+	_thread.start(func() -> Array:
+		var w := WorldGenerator.new().generate(s, func(f: float, m: String) -> void: _loading.report.call_deferred(f * 0.55, m))
+		return [w, MapPainter.paint(w, 1024)])
+	while _thread.is_alive():
+		await get_tree().process_frame
+	var result: Array = _thread.wait_to_finish()
+	data = result[0]
+	await _build(result[1])
+
+
+func _build(map_image: Image) -> void:
+	print_verbose("[world] generated at %d ms" % Time.get_ticks_msec())
+	_loading.report(0.6, "Growing the forests")
+	await get_tree().process_frame
+	var tex := data.build_textures()
+	var save := Session.save_data
+	changes.from_dict(save.get("changes", {}))
+	for n: Node in [env, terrain, vegetation, water, places, player, rig, hud, world_map, pause_menu, ambience]:
+		add_child(n)
+	env.setup(data)
+	terrain.setup(data, _terrain_material(tex))
+	vegetation.setup(data, changes)
+	water.setup(data, tex[1])
+	places.setup(data)
+	player.setup(data, rig)
+	rig.setup(player)
+	world_map.setup(data, map_image, places)
+	places.discovered.connect(_on_discovered)
+	player.died.connect(_on_died)
+	player.footstep.connect(ambience.step)
+	env.thunder.connect(ambience.thunder)
+	pause_menu.resume_requested.connect(set_paused.bind(false))
+	pause_menu.save_requested.connect(func() -> void: save_game(true))
+	pause_menu.quit_requested.connect(func() -> void:
+		save_game(false)
+		Session.to_menu())
+	Settings.changed.connect(_apply_settings)
+	_apply_settings()
+	env.frozen_time = true
+	player.controls_enabled = false
+	player.set_physics_process(false)
+	if save.is_empty():
+		player.teleport(SettlementBuilder.spawn_point(data), data.settlement_rot + PI)
+		rig.yaw = data.settlement_rot
+	else:
+		_restore(save)
+	rig.snap()
+	_focus_all()
+	print_verbose("[world] systems built at %d ms" % Time.get_ticks_msec())
+	await wait_until_settled(func(f: float) -> void: _loading.report(0.62 + f * 0.38, "Waking the wilderness"))
+	player.set_physics_process(true)
+	player.controls_enabled = true
+	_loading.dismiss()
+	env.frozen_time = false
+	ready_to_play = true
+	if not OS.get_cmdline_user_args().has("--no-capture"):
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if save.is_empty():
+		hud.toast("Your shop stands on the square. Everything past the fence is unclaimed.")
+		save_game(false)
+
+
+## Waits until terrain, vegetation and collision exist around the current focus.
+func wait_until_settled(progress := Callable()) -> void:
+	var start_t := terrain._pending.size() + vegetation._pending.size()
+	for i in 6000:
+		await get_tree().process_frame
+		var left := terrain._pending.size() + vegetation._pending.size()
+		start_t = maxi(start_t, left)
+		if progress.is_valid() and start_t > 0:
+			progress.call(1.0 - float(left) / start_t)
+		if i > 12 and terrain.is_settled() and vegetation.is_settled() and terrain.has_ground_at(player.global_position):
+			return
+
+
+func _terrain_material(tex: Array[ImageTexture]) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/terrain.gdshader")
+	m.set_shader_parameter("ground_albedo", load("res://assets/textures/ground_albedo.png"))
+	m.set_shader_parameter("ground_normal", load("res://assets/textures/ground_normal.png"))
+	m.set_shader_parameter("noise_tex", load("res://assets/textures/noise_rgb.png"))
+	m.set_shader_parameter("biome_a", tex[0])
+	m.set_shader_parameter("biome_b", tex[1])
+	m.set_shader_parameter("aux_map", tex[2])
+	m.set_shader_parameter("settlement", Vector2(data.settlement.x, data.settlement.z))
+	var layers: Array[Vector4] = []
+	var tints := PackedColorArray()
+	for b in Biomes.all():
+		layers.append(Vector4(b.ground_primary, b.ground_secondary, b.secondary_amount, 0))
+		tints.append(b.ground_tint)
+	m.set_shader_parameter("biome_layers", layers)
+	m.set_shader_parameter("biome_tint", tints)
+	return m
+
+
+func _apply_settings() -> void:
+	var q := Settings.preset()
+	vegetation.grass_amount = q.grass
+	vegetation.grass_range = q.grass_range
+	vegetation.tree_distance = q.trees
+	vegetation.tree_range = 1900.0 * Settings.get_value("view_distance")
+	terrain.split_factor = 1.35 * Settings.get_value("view_distance")
+
+
+func _focus_all() -> void:
+	var p := player.global_position
+	terrain.set_focus(p)
+	vegetation.set_focus(p)
+	water.set_focus(p)
+	places.set_focus(p)
+	var cam := rig.camera.global_position
+	var under := cam.y < data.water_level_at(cam.x, cam.z, data.height_at(cam.x, cam.z)) - 0.05
+	env.set_focus(cam, Biomes.of(maxi(_biome, 0)), under)
+
+
+func _process(delta: float) -> void:
+	if data == null or not player.is_inside_tree():
+		return
+	_focus_all()
+	if not ready_to_play:
+		_biome = data.biome_at(player.global_position.x, player.global_position.z)
+		return
+	playtime += delta
+	_track_biome(delta)
+	_slow_timer -= delta
+	var p := player.global_position
+	if _slow_timer <= 0.0:
+		_slow_timer = 0.5
+		world_map.reveal(p)
+		_markers.clear()
+		for poi in data.pois:
+			var v := Vector2(poi.x - p.x, poi.z - p.z)
+			if poi.type == "settlement" or (places.found.has(poi.id) and v.length() < 1200.0):
+				_markers.append({angle = atan2(v.x, -v.y), color = UiKit.GOLD if poi.type == "settlement" else UiKit.BONE})
+		if player.in_current:
+			hud.toast("The open sea drags you back towards land.")
+	var riv := data.river_at(p.x, p.z)
+	var coast := clampf(1.0 - absf(p.y) / 22.0, 0.0, 1.0) * (1.0 if _biome in [WorldData.Biome.COAST, WorldData.Biome.OCEAN] else 0.0)
+	ambience.update(delta, env, Biomes.of(_biome).ambience, coast, smoothstep(55.0, 5.0, riv.x), p.y, player.underwater)
+	hud.update_state(player, rig.yaw, env, _markers, _debug_text())
+	_autosave -= delta
+	if _autosave <= 0.0:
+		save_game(false)
+
+
+## Names a region once the player has clearly entered it.
+func _track_biome(delta: float) -> void:
+	if player.biome == _biome:
+		_biome_timer = 0.0
+		return
+	_biome_timer += delta
+	if _biome_timer > 1.5:
+		_biome_timer = 0.0
+		_biome = player.biome
+		if not _seen_biomes.has(_biome):
+			_seen_biomes[_biome] = true
+			var b := Biomes.of(_biome)
+			hud.announce(b.title, b.description)
+
+
+func _debug_text() -> String:
+	var t := ""
+	if Settings.get_value("show_fps") or _debug:
+		t = "%d fps" % Engine.get_frames_per_second()
+	if _debug:
+		var p := player.global_position
+		t += "\n%.0f, %.0f, %.0f   seed %d\n%s   weather %s\nterrain patches %d   chunks %d   draw calls %d" % [p.x, p.y, p.z, data.world_seed, Biomes.of(_biome).title, env.weather,
+			terrain.loaded_count(), vegetation.loaded_count(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)]
+	return t
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not ready_to_play or _dying:
+		return
+	if event.is_action_pressed("pause"):
+		if world_map.visible:
+			toggle_map()
+		else:
+			set_paused(true)
+	elif event.is_action_pressed("map"):
+		toggle_map()
+	elif event.is_action_pressed("debug_info"):
+		_debug = not _debug
+
+
+func toggle_map() -> void:
+	if world_map.visible:
+		world_map.visible = false
+		player.controls_enabled = true
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	else:
+		world_map.open(player.global_position, player.facing())
+		player.controls_enabled = false
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func set_paused(on: bool) -> void:
+	pause_menu.close_settings()
+	pause_menu.info.text = "Day %d, %s. Seed %d. %.1f%% of the map explored." % [env.day, env.clock_text(), data.world_seed, world_map.explored_fraction() * 100.0]
+	pause_menu.visible = on
+	get_tree().paused = on
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if on else Input.MOUSE_MODE_CAPTURED
+
+
+func _on_discovered(poi: Dictionary) -> void:
+	if not ready_to_play:
+		return
+	ambience.chime()
+	hud.announce(poi.name, "Home" if poi.type == "settlement" else "Discovered")
+
+
+func _on_died(reason: String) -> void:
+	if _dying:
+		return
+	_dying = true
+	player.controls_enabled = false
+	await hud.fade(1.0, 1.4, reason)
+	player.set_physics_process(false)
+	player.teleport(SettlementBuilder.spawn_point(data), data.settlement_rot + PI)
+	player.health = 60.0
+	player.stamina = 100.0
+	player.breath = 100.0
+	player.mode = Player.Mode.GROUND
+	rig.snap()
+	env.hour = fmod(env.hour + 7.0, 24.0)
+	_focus_all()
+	await wait_until_settled()
+	player.set_physics_process(true)
+	await hud.fade(0.0, 1.2, "")
+	player.controls_enabled = true
+	_dying = false
+	hud.toast("Someone dragged you home. Hours have passed.")
+
+
+# ---------------------------------------------------------------- saving
+
+func snapshot() -> Dictionary:
+	var p := player.global_position
+	return {
+		seed = data.world_seed, playtime = playtime, day = env.day, hour = env.hour, weather = String(env.weather),
+		player = {x = p.x, y = p.y, z = p.z, yaw = player.facing(), cam_yaw = rig.yaw, cam_pitch = rig.pitch, health = player.health, stamina = player.stamina, breath = player.breath, lantern = player.lantern_on},
+		found = places.found.keys(), biomes = _seen_biomes.keys(), explored = Marshalls.raw_to_base64(world_map.explored.compress(FileAccess.COMPRESSION_DEFLATE)), changes = changes.to_dict(),
+	}
+
+
+func save_game(tell: bool) -> void:
+	_autosave = AUTOSAVE_SECONDS
+	if _dying:
+		return
+	var err := SaveManager.write(Session.slot, snapshot())
+	if err != OK:
+		hud.toast("Saving failed: %s" % error_string(err))
+	elif tell:
+		pause_menu.info.text = "Saved to slot %d." % (Session.slot + 1)
+
+
+func _restore(s: Dictionary) -> void:
+	var p: Dictionary = s.player
+	player.teleport(Vector3(p.x, maxf(p.y, data.height_at(p.x, p.z)) + 0.05, p.z), p.yaw)
+	player.health = p.health
+	player.stamina = p.stamina
+	player.breath = p.breath
+	player.set_lantern(p.lantern)
+	rig.yaw = p.cam_yaw
+	rig.pitch = p.cam_pitch
+	playtime = s.playtime
+	env.day = int(s.day)
+	env.hour = s.hour
+	env.set_weather(StringName(s.weather), true)
+	for id: String in s.found:
+		places.found[id] = true
+	for b: float in s.biomes:
+		_seen_biomes[int(b)] = true
+	var raw := Marshalls.base64_to_raw(s.explored).decompress(WorldMap.CELLS * WorldMap.CELLS, FileAccess.COMPRESSION_DEFLATE)
+	if raw.size() == WorldMap.CELLS * WorldMap.CELLS:
+		world_map.explored = raw
+		world_map._dirty = true
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and ready_to_play:
+		save_game(false)
+
+
+func _exit_tree() -> void:
+	if _thread.is_started():
+		_thread.wait_to_finish()

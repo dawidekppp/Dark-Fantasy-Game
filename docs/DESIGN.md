@@ -1,0 +1,186 @@
+# Hollowmere: design and architecture
+
+Godot 4.7 (Forward+), GDScript only, Windows PC. This document answers the 15 questions in Part 24 of the master prompt, then lists risks, estimates and the roadmap. "Hollowmere" is a working title, taken from the starting village.
+
+Sections marked **Built** describe code that exists. Sections marked **Planned** are decisions for later milestones, not claims about the current game.
+
+## 1. Identity
+
+A shopkeeper's game set in a world that does not care about shopkeepers. The shop gives every trip a purpose, and the land decides what the shop can become. The player is a hooded trader with a pack, not a chosen hero. Most large creatures should be watched, avoided or planned around rather than fought.
+
+Three rules settle design arguments:
+
+1. **Nothing comes from a menu that could come from the world.** Goods are seen, picked up, carried and shelved.
+2. **Every new place should change what the shop can sell.** If a biome adds no economic option, it is not finished.
+3. **Size is danger.** Scale is readable from far away, and it always means something.
+
+## 2. Gameplay loop
+
+- **Minutes:** walk, notice something, decide whether it is worth the space and the risk, carry it.
+- **One day:** leave in the morning, return before dark or camp, stock shelves, set prices, serve customers, start production.
+- **Several days:** a shortage or a contract points at a biome. The trip needs preparation (cargo, light, warmth, medicine), and it brings back a material that opens a recipe.
+- **Long term:** profit pays for workers and buildings, those remove chores, and the free time goes into longer expeditions.
+
+Exploration feeds production, production feeds the shop, the shop feeds the village, and the village makes longer trips possible.
+
+## 3. World generation (Built)
+
+One continuous 8192 x 8192 m region, generated from a seed in about 3 to 7 seconds. Nothing is random without structure: the sea is always south, a mountain wall closes the other three sides, and a snowbound north sits behind an inner range with three passes. The seed mirrors, shifts and warps everything inside that frame.
+
+| Step | File | What happens |
+|---|---|---|
+| Layout | `world_generator.gd` | 22 biome anchors are jittered and domain-warped, then blended into weights on a 513 x 513 grid (16 m). Each biome contributes its own height function, weighted. |
+| Drainage | `hydrology.gd` | Water is routed downhill over the whole map. Most hollows get an outlet cut through them, up to 16 well-spaced ones stay as lakes. |
+| Erosion | `hydrology.gd` | Ground is lowered along flow lines, which produces ridges and branching valleys. |
+| Rivers | `hydrology.gd` | Any channel draining more than 1300 cells becomes a river. Water level never rises downstream. Valleys are widened around it. |
+| Places | `poi_placer.gd` | The village takes the flattest dry grassland near a river. About 35 points of interest are placed by biome, slope and spacing. |
+
+Fine detail is not stored. `WorldData.height_at(x, z)` adds noise, river channels and the village plateau on demand, and gives the same answer on any thread.
+
+## 4. Biome transitions (Built)
+
+Every grid cell stores eight weights rather than one biome. Those weights drive:
+
+- **Height**, so a forest hill sinks gradually into fen.
+- **Ground textures**, blended per pixel by texture height with a noisy offset, so moss creeps between stones instead of fading.
+- **Trees**, where each tree picks a biome from the local weights with some jitter, so woods interlock.
+- **Fog, light, weather and sound**, which ease over several seconds.
+
+Coast and ocean come from altitude, not from weights, so beaches always follow the waterline.
+
+## 5. World boundaries (Built)
+
+- **West, north, east:** a rock wall that rises about 225 m within 80 m, with peaks behind it. The controller slides off anything steeper than 46 degrees.
+- **South:** open sea. Past 3640 m from the centre a current overpowers the swimmer, and cold water drains stamina until it hurts.
+
+`tests/test_world.gd` floods outwards from the village over the whole map using the player's slope and swimming limits. It fails if any route gets past the wall, and also if any biome or point of interest cannot be reached.
+
+## 6. Chunk streaming (Built)
+
+| Layer | Cell | Range | Contents |
+|---|---|---|---|
+| Terrain | quadtree, 64 m to 4 km | whole world | 64 x 64 quads per patch, 1 m detail nearby |
+| Terrain collision | 64 m | 110 m | Height map shapes |
+| Far trees | 256 m | 1900 m | One camera-facing quad per tree, one draw call per tile |
+| Chunks | 64 m | 256 m | Tree meshes, bushes, rocks, trunk and rock collision |
+| Grass | 32 m | 50 to 88 m | Tufts that part around the player |
+| Places | per place | 750 m | Village, ruins, camps, wrecks |
+
+Jobs run on worker threads through `JobQueue`. Finished work is handed to the main thread within a small time budget per frame. A cell is requested at most once. A coarse terrain patch stays visible until all four finer ones are ready, so holes never appear. If the ground under the player is still loading, the controller holds them at the correct height.
+
+Creatures and workers far from the player will be simulated as data, not nodes (sections 7 and 12).
+
+## 7. Creatures of very different sizes (Planned, milestones 3 and 7)
+
+Three classes of implementation, not one scaled model:
+
+- **Swarm** (fish, insects, birds): drawn with MultiMesh, moved by simple flocking, no physics.
+- **Standard** (rabbit to bear): `CharacterBody3D`, state machine, senses updated 5 to 10 times a second, less often at distance.
+- **Colossal:** a skeleton whose feet are planted one at a time on `height_at()`, so it walks over hills correctly even where no chunk is loaded. Hit volumes are per limb. Footfalls trigger camera shake, sound that arrives late with distance, and tree removal through `WorldChanges`. It stays visible to the horizon as a low-detail mesh.
+
+Each species is a Resource: diet, temperament, active hours, weather, biomes, territory, group size and drops. Predators hunt prey through the same senses they use on the player.
+
+Outside the loaded area a creature is a record with position, goal and hunger, advanced every few seconds. It becomes a node when the player gets close.
+
+## 8. Ocean ecosystem (Planned, milestone 7)
+
+The sea is split into bands: shallows, shelf, deep. Fish schools are swarm-class and belong to a band. Predators patrol territories and surface sometimes. Legendary creatures are not spawned by a timer. Each has a lair chosen by the seed plus conditions (a storm at night over deep water for the kraken), so the player can learn to find or avoid them.
+
+The current water already has waves that grow with storms, depth colouring, foam, swimming, diving, breath and currents. Boats need buoyancy sampled from the same wave function, which is why the waves are simple sums.
+
+## 9. Physical loot and cargo (Planned, milestone 2)
+
+- Items are Resources with id, category, value, weight, bulk, rarity, uses, biomes and stack size.
+- World items are real objects placed by the same deterministic chunk function as rocks and trees. Taking one records its slot in `WorldChanges`, which is already saved and loaded.
+- Cargo uses **weight and bulk**. Bulk limits what fits, weight slows the player, so a feather bed and an anvil are different problems.
+- Packs are visible on the character. Carts and pack animals follow behind and cannot take steep ground, which makes passes and roads matter.
+
+## 10. Shop economy (Planned, milestone 4)
+
+Customers arrive with a type, a purse, a need and patience. For each item they want:
+
+`chance = need x affordability x quality x price tolerance`
+
+Price tolerance falls smoothly above the reference value and differs by customer type, so overpricing works on a collector and fails on a farmer. Each settlement keeps stock and target stock per product. Price follows the ratio between them, limited to 0.5 to 2 times the reference and moving slowly, which prevents buy-and-resell loops. Reputation only comes from filled orders, quality and kept stock.
+
+## 11. Production and automation (Planned, milestone 5)
+
+A building is a set of recipe slots with input and output storage. Manual work and hired work use the same queue, so automation means assigning a person, not switching systems. Goods between buildings are carried by a transport worker who can be seen walking. If nobody carries, output piles up. Production continues while the player is away, computed from elapsed time.
+
+## 12. Residents and workers (Planned, milestone 6)
+
+- **Near:** a walking character following a daily schedule.
+- **Far:** a record that is advanced once per in-game hour.
+
+Both read the same schedule, so a resident is wherever they should be when the player arrives. Rent and prosperity are calculated daily from housing quality, services, supply and safety.
+
+## 13. Saving (Built for the current systems)
+
+A save holds the seed and the differences: player, time, weather, discoveries, explored map and removed objects. Generated data is never saved, so files stay in the kilobyte range. Files are written to a temporary name first, and the previous save is kept as a backup that loads automatically if the main file is damaged. There are five slots, an autosave every three minutes, and a save on exit.
+
+**Rule for the future:** any change to generation shifts existing worlds. After the first public build, `WorldGenerator.VERSION` must be stored in saves and old generators kept.
+
+## 14. Hardest technical problems
+
+| Risk | Why it is hard | Approach |
+|---|---|---|
+| Colossal creatures | Must walk convincingly over unloaded ground | Procedural foot placement on the height function |
+| Art quality | One developer cannot model hundreds of realistic assets | Scripted Blender models now. Licensed or commissioned creatures and characters later. |
+| Economy balance | Loops and exploits appear only when systems meet | Headless simulation of 100 in-game days as a test |
+| GDScript speed | Slow for thousands of agents | Records instead of nodes, staggered updates, worker threads |
+| Dense forest rendering | Overdraw from leaves | Impostors, quality presets, measured on real hardware |
+| Save compatibility | Generation changes move the world | Versioned generator |
+| Scope | The full design is several years of solo work | Every milestone ends in a playable build |
+
+**What can realistically differ from the vision:** the look will be atmospheric and grounded, not on par with large-studio realism. Individual simulated lives for every resident will be simplified. Caves need separate meshes, because a height map cannot contain overhangs.
+
+## 15. First playable version (Milestone 1, Built)
+
+New world from a seed, walk out of the village, cross ten biomes, swim, get lost in weather, find about 35 places, open the map, save, quit and come back.
+
+## Roadmap
+
+Complexity is relative: S is small, XL is the largest.
+
+| Milestone | Size | Main risk |
+|---|---|---|
+| 1 World foundation | L | Done, see `DEVLOG.md` for limits |
+| 2 Exploration and loot | M | Making carrying interesting, not tedious |
+| 3 Creatures | L | Animation and models |
+| 4 Shop and economy | L | Customer behaviour that reads clearly |
+| 5 Production | M | Interface clarity |
+| 6 Settlement | L | Building placement, schedules |
+| 7 Large world content | XL | Colossal creatures, boats, ocean life |
+| 8 Polish and release | L | Performance range, balancing |
+
+**Postponed on purpose:** caves, boats, building placement, temperature as a survival mechanic, controller support, translation.
+
+## Architecture
+
+```
+src/core     settings, save files, session, materials, ambience
+src/data     resource classes and libraries (biomes, vegetation)
+src/world    generation, streaming, water, weather, places, the World scene script
+src/player   controller, camera, procedural animation
+src/ui       theme, HUD, map, menus
+data/        .tres resources, edited without touching code
+assets/      models, textures, sounds, fonts
+tools/       scripts that build the assets (Blender, Python)
+tests/       headless checks and the screenshot tool
+```
+
+- `World` creates the systems and connects their signals. Systems do not look each other up.
+- `WorldData` never changes after generation, which is what makes threading safe.
+- Only `Settings` and `Session` are autoloads.
+- `WorldChanges` is the single place for player-made differences.
+
+## Technical decisions
+
+| Decision | Reason |
+|---|---|
+| Quadtree height map, not voxels | 8 km view distance in GDScript. Costs caves inside terrain. |
+| Analytic rivers on top of a coarse grid | Smooth 5 to 20 m channels without storing a fine grid |
+| Own assets built by script | Consistent style, no licence questions, easy to regenerate |
+| Impostor trees | Forests to the horizon at one quad per tree |
+| Jolt physics | Built into Godot, stable on large height maps |
+| JSON saves | Readable and easy to repair. Can move to binary if they grow. |

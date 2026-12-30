@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="BiomeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/biome_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = 1
+title = "Elderwood"
+description = "Pine and oak over ferns and old stone. Good timber, and wolves enough to earn it."
+ground_primary = 1
+ground_secondary = 0
+secondary_amount = 0.42
+ground_tint = Color(1.000, 1.000, 1.000, 1)
+tree_density = 0.62
+tree_clumping = 0.55
+trees = Dictionary[StringName, float]({
+&"pine_a": 5.0,
+&"pine_b": 4.0,
+&"pine_c": 2.0,
+&"oak_a": 3.0,
+&"oak_b": 3.0,
+&"dead_a": 0.4
+})
+tree_scale = Vector2(0.8, 1.2)
+undergrowth = Dictionary[StringName, float]({
+&"bush_a": 9.0,
+&"fern_a": 26.0,
+&"rock_a": 2.0,
+&"rock_b": 1.5,
+&"rock_c": 3.0,
+&"log_a": 1.6,
+&"stump_a": 1.5,
+&"mushroom_a": 2.0
+})
+grass = Dictionary[StringName, float]({
+&"grass_a": 4.0,
+&"fern_a": 1.0
+})
+grass_density = 0.42
+grass_tint = Color(1.000, 1.000, 1.000, 1)
+fog_color = Color(0.490, 0.533, 0.514, 1)
+fog_density = 0.0011
+height_fog = 0.0
+light_tint = Color(1.000, 0.965, 0.910, 1)
+light_energy = 1.0
+ambience = &"forest"
+temperature = 12.0
+move_factor = 1.0
+weather = Dictionary[StringName, float]({
+&"clear": 4.0,
+&"cloudy": 5.0,
+&"rain": 3.0,
+&"fog": 2.4,
+&"wind": 1.5,
+&"storm": 0.8
+})

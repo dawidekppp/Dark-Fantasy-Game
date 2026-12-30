@@ -1,0 +1,291 @@
+class_name WorldData
+extends RefCounted
+## Immutable result of world generation plus the deterministic height function.
+## Every query is thread-safe: nothing here is written after WorldGenerator finishes.
+
+const SIZE := 8192.0          ## World edge length in metres.
+const HALF := 4096.0
+const CELL := 16.0            ## Macro grid spacing.
+const GRID := 513             ## Macro grid samples per side.
+const SEA_LEVEL := 0.0
+const HASH_CELL := 64.0       ## Spatial hash used for river segments.
+const HASH_N := 128
+const RIVER_BANK := 26.0      ## Distance over which river banks blend into the terrain.
+const SETTLEMENT_FLAT := 46.0
+const SETTLEMENT_BLEND := 60.0
+const SEG := 8                ## Floats per river segment: ax az bx bz level_a level_b half_a half_b
+
+enum Biome { GRASSLAND, TEMPERATE, ANCIENT, DARK, SWAMP, MOUNTAIN, FROZEN, WASTELAND, COAST, OCEAN }
+const LAND_BIOMES := 8
+
+var world_seed := 0
+var height := PackedFloat32Array()
+var rough := PackedFloat32Array()        ## Amplitude of the fine detail noise.
+var rim := PackedFloat32Array()          ## Metres past the foot of the boundary wall (negative = inside).
+var biome := PackedByteArray()           ## LAND_BIOMES weights per macro cell, 0..255.
+var lake_id := PackedInt32Array()        ## -1 or index into lakes (grown by one cell so shores are covered).
+var lakes: Array[Dictionary] = []        ## {level, cells, frozen, cx, cz}
+var rivers: Array[PackedFloat32Array] = []  ## Smoothed polylines: x z level half_width per point.
+var river_prox := PackedByteArray()      ## 0..255 closeness to running water, for ground textures.
+var pois: Array[Dictionary] = []         ## {id, type, name, x, z, rot, scale}
+var settlement := Vector3.ZERO
+var settlement_rot := 0.0
+
+var _segs := PackedFloat32Array()
+var _hash: Array[PackedInt32Array] = []
+var _detail := FastNoiseLite.new()
+var _crag := FastNoiseLite.new()
+
+
+func setup_noise() -> void:
+	_detail.seed = world_seed * 7 + 101
+	_detail.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_detail.frequency = 1.0 / 62.0
+	_detail.fractal_octaves = 4
+	_detail.fractal_gain = 0.42
+	_crag.seed = world_seed * 7 + 202
+	_crag.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_crag.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	_crag.frequency = 1.0 / 120.0
+	_crag.fractal_octaves = 4
+
+
+## Builds the river segment list and its spatial hash from `rivers`.
+func build_river_index() -> void:
+	_segs = PackedFloat32Array()
+	_hash.clear()
+	_hash.resize(HASH_N * HASH_N)
+	for i in _hash.size():
+		_hash[i] = PackedInt32Array()
+	for line in rivers:
+		for i in range(0, line.size() - 4, 4):
+			var id := _segs.size() / SEG
+			_segs.append_array([line[i], line[i + 1], line[i + 4], line[i + 5], line[i + 2], line[i + 6], line[i + 3], line[i + 7]])
+			var pad := maxf(line[i + 3], line[i + 7]) + RIVER_BANK + 1.0
+			var x0 := clampi(int((minf(line[i], line[i + 4]) - pad + HALF) / HASH_CELL), 0, HASH_N - 1)
+			var x1 := clampi(int((maxf(line[i], line[i + 4]) + pad + HALF) / HASH_CELL), 0, HASH_N - 1)
+			var z0 := clampi(int((minf(line[i + 1], line[i + 5]) - pad + HALF) / HASH_CELL), 0, HASH_N - 1)
+			var z1 := clampi(int((maxf(line[i + 1], line[i + 5]) + pad + HALF) / HASH_CELL), 0, HASH_N - 1)
+			for z in range(z0, z1 + 1):
+				for x in range(x0, x1 + 1):
+					_hash[z * HASH_N + x].append(id)
+
+
+# ---------------------------------------------------------------- height
+
+## Terrain height at a point. Must stay identical to fill_heights().
+func height_at(x: float, z: float) -> float:
+	var gx := clampf((x + HALF) / CELL, 1.0, GRID - 3.001)
+	var gz := clampf((z + HALF) / CELL, 1.0, GRID - 3.001)
+	var ix := int(gx)
+	var iz := int(gz)
+	var tx := gx - ix
+	var tz := gz - iz
+	var wx := _bspline(tx)
+	var wz := _bspline(tz)
+	var h := 0.0
+	for j in 4:
+		var o := (iz - 1 + j) * GRID + ix - 1
+		h += wz[j] * (height[o] * wx.x + height[o + 1] * wx.y + height[o + 2] * wx.z + height[o + 3] * wx.w)
+	var o2 := iz * GRID + ix
+	var r := lerpf(lerpf(rough[o2], rough[o2 + 1], tx), lerpf(rough[o2 + GRID], rough[o2 + GRID + 1], tx), tz)
+	return _finish(x, z, h, r)
+
+
+## Fills an n*n grid of heights starting at (x0, z0) with the given spacing.
+func fill_heights(x0: float, z0: float, step: float, n: int) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(n * n)
+	var hgt := height
+	var rgh := rough
+	var c0 := clampi(int(clampf((x0 + HALF) / CELL, 1.0, GRID - 3.001)) - 1, 0, GRID - 1)
+	var c1 := clampi(int(clampf((x0 + step * (n - 1) + HALF) / CELL, 1.0, GRID - 3.001)) + 2, 0, GRID - 1)
+	var col := PackedFloat32Array()
+	var colr := PackedFloat32Array()
+	col.resize(c1 - c0 + 1)
+	colr.resize(c1 - c0 + 1)
+	var k := 0
+	for j in n:
+		var z := z0 + j * step
+		var gz := clampf((z + HALF) / CELL, 1.0, GRID - 3.001)
+		var iz := int(gz)
+		var tz := gz - iz
+		var wz := _bspline(tz)
+		var base := (iz - 1) * GRID
+		for c in range(c0, c1 + 1):
+			var o := base + c
+			col[c - c0] = hgt[o] * wz.x + hgt[o + GRID] * wz.y + hgt[o + GRID * 2] * wz.z + hgt[o + GRID * 3] * wz.w
+			colr[c - c0] = lerpf(rgh[o + GRID], rgh[o + GRID * 2], tz)
+		for i in n:
+			var x := x0 + i * step
+			var gx := clampf((x + HALF) / CELL, 1.0, GRID - 3.001)
+			var ix := int(gx)
+			var t := gx - ix
+			var q := ix - 1 - c0
+			var t2 := t * t
+			var t3 := t2 * t
+			var h := (col[q] * (1.0 - 3.0 * t + 3.0 * t2 - t3) + col[q + 1] * (4.0 - 6.0 * t2 + 3.0 * t3) + col[q + 2] * (1.0 + 3.0 * t + 3.0 * t2 - 3.0 * t3) + col[q + 3] * t3) / 6.0
+			out[k] = _finish(x, z, h, lerpf(colr[q + 1], colr[q + 2], t))
+			k += 1
+	return out
+
+
+func _bspline(t: float) -> Vector4:
+	var t2 := t * t
+	var t3 := t2 * t
+	return Vector4(1.0 - 3.0 * t + 3.0 * t2 - t3, 4.0 - 6.0 * t2 + 3.0 * t3, 1.0 + 3.0 * t + 3.0 * t2 - 3.0 * t3, t3) / 6.0
+
+
+## Adds detail noise, the settlement plateau and river channels to the macro height.
+func _finish(x: float, z: float, h: float, r: float) -> float:
+	h += _detail.get_noise_2d(x, z) * r
+	if r > 2.0:
+		h += (_crag.get_noise_2d(x, z) - 0.2) * (r - 2.0) * 1.3
+	var dx := x - settlement.x
+	var dz := z - settlement.z
+	var d2 := dx * dx + dz * dz
+	if d2 < 11236.0:
+		h = lerpf(settlement.y, h, smoothstep(SETTLEMENT_FLAT, SETTLEMENT_FLAT + SETTLEMENT_BLEND, sqrt(d2)))
+	var hx := int((x + HALF) / HASH_CELL)
+	var hz := int((z + HALF) / HASH_CELL)
+	if hx < 0 or hz < 0 or hx >= HASH_N or hz >= HASH_N:
+		return h
+	var ids := _hash[hz * HASH_N + hx]
+	if ids.is_empty():
+		return h
+	var near := _nearest_segment(ids, x, z)
+	var d := near.x
+	var level := near.y
+	var w := near.z
+	if d < w:
+		var q := d / w
+		return level + 0.25 - (0.9 + w * 0.24) * (1.0 - q * q * q)
+	if d < w + RIVER_BANK:
+		var e := d - w
+		return lerpf(level + 0.25 + e * 0.32, h, smoothstep(0.0, RIVER_BANK, e))
+	return h
+
+
+## Returns (distance, water level, half width, 0) for the closest river segment.
+func _nearest_segment(ids: PackedInt32Array, x: float, z: float) -> Vector4:
+	var best := 1e9
+	var res := Vector4(1e9, 0.0, 1.0, 0.0)
+	var s := _segs
+	for id in ids:
+		var o := id * SEG
+		var ax := s[o]
+		var az := s[o + 1]
+		var bx := s[o + 2] - ax
+		var bz := s[o + 3] - az
+		var t := clampf(((x - ax) * bx + (z - az) * bz) / maxf(bx * bx + bz * bz, 0.001), 0.0, 1.0)
+		var ex := x - ax - bx * t
+		var ez := z - az - bz * t
+		var w := lerpf(s[o + 6], s[o + 7], t)
+		var d := sqrt(ex * ex + ez * ez)
+		if d - w < best:
+			best = d - w
+			res = Vector4(d, lerpf(s[o + 4], s[o + 5], t), w, 0.0)
+	return res
+
+
+func normal_at(x: float, z: float, e := 1.0) -> Vector3:
+	return Vector3(height_at(x - e, z) - height_at(x + e, z), 2.0 * e, height_at(x, z - e) - height_at(x, z + e)).normalized()
+
+
+# ---------------------------------------------------------------- water
+
+## Water surface height at a point, or -INF when the point is dry land. `frozen` lakes are reported as dry.
+func water_level_at(x: float, z: float, ground: float) -> float:
+	var level := -INF
+	if ground < SEA_LEVEL:
+		level = SEA_LEVEL
+	var lake := lake_at(x, z)
+	if lake >= 0 and not lakes[lake].frozen and lakes[lake].level > ground:
+		level = maxf(level, lakes[lake].level)
+	var r := river_at(x, z)
+	if r.x < r.z and r.y > ground and not is_frozen(x, z):
+		level = maxf(level, r.y)
+	return level
+
+
+func lake_at(x: float, z: float) -> int:
+	var ix := clampi(roundi((x + HALF) / CELL), 0, GRID - 1)
+	var iz := clampi(roundi((z + HALF) / CELL), 0, GRID - 1)
+	return lake_id[iz * GRID + ix]
+
+
+## (distance to centre line, level, half width, 0); distance is 1e9 when no river is near.
+func river_at(x: float, z: float) -> Vector4:
+	var hx := int((x + HALF) / HASH_CELL)
+	var hz := int((z + HALF) / HASH_CELL)
+	if hx < 0 or hz < 0 or hx >= HASH_N or hz >= HASH_N:
+		return Vector4(1e9, 0, 1, 0)
+	return _nearest_segment(_hash[hz * HASH_N + hx], x, z)
+
+
+func is_frozen(x: float, z: float) -> bool:
+	return biome_weight(x, z, Biome.FROZEN) > 0.6
+
+
+# ---------------------------------------------------------------- biomes
+
+func _cell(x: float, z: float) -> int:
+	var ix := clampi(roundi((x + HALF) / CELL), 0, GRID - 1)
+	var iz := clampi(roundi((z + HALF) / CELL), 0, GRID - 1)
+	return iz * GRID + ix
+
+
+## Bilinear weight of one land biome (0..1).
+func biome_weight(x: float, z: float, b: int) -> float:
+	var gx := clampf((x + HALF) / CELL, 0.0, GRID - 1.001)
+	var gz := clampf((z + HALF) / CELL, 0.0, GRID - 1.001)
+	var ix := int(gx)
+	var iz := int(gz)
+	var o := (iz * GRID + ix) * LAND_BIOMES + b
+	var row := GRID * LAND_BIOMES
+	return lerpf(lerpf(biome[o], biome[o + LAND_BIOMES], gx - ix), lerpf(biome[o + row], biome[o + row + LAND_BIOMES], gx - ix), gz - iz) / 255.0
+
+
+func rim_at(x: float, z: float) -> float:
+	return rim[_cell(x, z)]
+
+
+## Dominant biome including the height-derived coast and ocean.
+func biome_at(x: float, z: float, ground := INF) -> int:
+	if ground == INF:
+		ground = height_at(x, z)
+	var o := _cell(x, z) * LAND_BIOMES
+	if ground < -0.6 and biome[o + Biome.SWAMP] < 110:
+		return Biome.OCEAN
+	var best := 0
+	for b in range(1, LAND_BIOMES):
+		if biome[o + b] > biome[o + best]:
+			best = b
+	if ground < 3.2 and best != Biome.SWAMP:
+		return Biome.COAST
+	return best
+
+
+# ---------------------------------------------------------------- textures
+
+## Two RGBA8 weight maps plus an auxiliary map (R river proximity, G rim, B height) used by the terrain shader.
+func build_textures() -> Array[ImageTexture]:
+	var a := PackedByteArray()
+	var b := PackedByteArray()
+	var c := PackedByteArray()
+	a.resize(GRID * GRID * 4)
+	b.resize(GRID * GRID * 4)
+	c.resize(GRID * GRID * 4)
+	for i in GRID * GRID:
+		var s := i * LAND_BIOMES
+		var d := i * 4
+		a[d] = biome[s]; a[d + 1] = biome[s + 1]; a[d + 2] = biome[s + 2]; a[d + 3] = biome[s + 3]
+		b[d] = biome[s + 4]; b[d + 1] = biome[s + 5]; b[d + 2] = biome[s + 6]; b[d + 3] = biome[s + 7]
+		c[d] = river_prox[i]
+		c[d + 1] = int(clampf(rim[i] / 200.0, 0.0, 1.0) * 255.0)
+		c[d + 3] = 255
+	var res: Array[ImageTexture] = []
+	for bytes: PackedByteArray in [a, b, c]:
+		res.append(ImageTexture.create_from_image(Image.create_from_data(GRID, GRID, false, Image.FORMAT_RGBA8, bytes)))
+	return res
+

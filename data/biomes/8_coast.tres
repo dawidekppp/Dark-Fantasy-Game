@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="BiomeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/biome_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = 8
+title = "The Wrack Shore"
+description = "Grey sand, cliffs, and whatever the sea has finished with."
+ground_primary = 5
+ground_secondary = 6
+secondary_amount = 0.2
+ground_tint = Color(1.000, 1.000, 1.000, 1)
+tree_density = 0.0
+tree_clumping = 0.5
+trees = Dictionary[StringName, float]({
+
+})
+tree_scale = Vector2(0.8, 1.2)
+undergrowth = Dictionary[StringName, float]({
+&"rock_a": 2.5,
+&"rock_b": 1.5,
+&"rock_c": 5.0,
+&"log_a": 0.5
+})
+grass = Dictionary[StringName, float]({
+&"drygrass_a": 1.0
+})
+grass_density = 0.1
+grass_tint = Color(1.000, 1.000, 1.000, 1)
+fog_color = Color(0.561, 0.608, 0.635, 1)
+fog_density = 0.0011
+height_fog = 0.0
+light_tint = Color(1.000, 1.000, 1.000, 1)
+light_energy = 1.0
+ambience = &"shore"
+temperature = 12.0
+move_factor = 1.0
+weather = Dictionary[StringName, float]({
+&"clear": 4.0,
+&"cloudy": 4.0,
+&"wind": 4.0,
+&"rain": 2.5,
+&"storm": 2.5,
+&"fog": 2.0
+})

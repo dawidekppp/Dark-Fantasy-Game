@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="BiomeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/biome_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = 3
+title = "Gallowmere Wood"
+description = "Black boughs and bad light. People who take the short way through are not mentioned again."
+ground_primary = 1
+ground_secondary = 2
+secondary_amount = 0.45
+ground_tint = Color(0.725, 0.706, 0.682, 1)
+tree_density = 0.72
+tree_clumping = 0.35
+trees = Dictionary[StringName, float]({
+&"dark_a": 6.0,
+&"dead_a": 3.0,
+&"dead_b": 2.0,
+&"pine_c": 3.0,
+&"pine_a": 2.0
+})
+tree_scale = Vector2(0.85, 1.35)
+undergrowth = Dictionary[StringName, float]({
+&"bush_dead": 10.0,
+&"bush_b": 5.0,
+&"rock_b": 3.0,
+&"rock_a": 2.0,
+&"log_a": 3.5,
+&"stump_a": 3.0,
+&"mushroom_a": 7.0,
+&"crag_a": 0.2
+})
+grass = Dictionary[StringName, float]({
+&"drygrass_a": 3.0,
+&"fern_a": 1.0
+})
+grass_density = 0.2
+grass_tint = Color(0.608, 0.592, 0.541, 1)
+fog_color = Color(0.302, 0.325, 0.333, 1)
+fog_density = 0.0056
+height_fog = 0.04
+light_tint = Color(0.812, 0.847, 0.886, 1)
+light_energy = 0.62
+ambience = &"dark"
+temperature = 8.0
+move_factor = 1.0
+weather = Dictionary[StringName, float]({
+&"fog": 5.0,
+&"cloudy": 5.0,
+&"rain": 3.0,
+&"storm": 2.0,
+&"clear": 0.8
+})
