@@ -21,9 +21,18 @@ func _ready() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 18)
 	c.add_child(v)
-	var t := UiKit.label("HOLLOWMERE", 54, UiKit.GOLD, true)
+	var away := Session.place
+	if not away.is_empty():
+		_backdrop(away.kind)
+	var t := UiKit.label("HOLLOWMERE" if away.is_empty() else String(away.name).to_upper(), 54, UiKit.GOLD, true)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
+	if not away.is_empty() or Session.arriving:
+		var s := UiKit.label(Regions.of(away.kind).text if not away.is_empty() else "The road home", 23, UiKit.BONE)
+		s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		s.custom_minimum_size.x = 760
+		s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(UiKit.shadowed(s))
 	_bar.custom_minimum_size = Vector2(520, 6)
 	_bar.show_percentage = false
 	_bar.max_value = 1.0
@@ -33,6 +42,15 @@ func _ready() -> void:
 	v.add_child(_bar)
 	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_text)
+
+
+## A dim view of the land the player is on the way to.
+func _backdrop(kind: String) -> void:
+	var p := ExpeditionPanel.picture(kind, Vector2.ZERO)
+	p.set_anchors_preset(Control.PRESET_FULL_RECT)
+	p.modulate = Color(0.42, 0.42, 0.45)
+	_root.add_child(p)
+	_root.move_child(p, 0)
 
 
 func report(f: float, message: String) -> void:

@@ -12,9 +12,7 @@ const HASH_CELL := 64.0       ## Spatial hash used for river segments.
 const HASH_N := 128
 const STRATA := 19.0               ## Thickness of the rock layers that form cliff bands.
 const RIVER_BANK := 26.0      ## Distance over which river banks blend into the terrain.
-const SETTLEMENT_FLAT := 74.0
 const CAVE_HILL := 46.0            ## Reach of the hill around a cave.
-const SETTLEMENT_BLEND := 80.0
 const ROAD_N := 2048               ## Road distance field, 4 m per texel.
 const ROAD_REACH := 24.0           ## Metres covered by the field on both sides of a road.
 const SEG := 8                ## Floats per river segment: ax az bx bz level_a level_b half_a half_b
@@ -37,6 +35,8 @@ var bridges: Array[Dictionary] = []      ## {x, z, rot, length, level}
 var road_field := PackedByteArray()      ## RG8: distance to the nearest road (0..255 = 0..ROAD_REACH), signed distance (128 = centre).
 var settlement := Vector3.ZERO
 var settlement_rot := 0.0
+var settlement_flat := 74.0       ## Levelled ground around the settlement or camp, then the width over which it blends into the land.
+var settlement_blend := 80.0
 
 var _segs := PackedFloat32Array()
 var _pads := PackedFloat32Array()       ## x, z, level, flat radius, blend width, rotation, hill height per levelled building site.
@@ -97,6 +97,23 @@ func build_pads(sizes: Dictionary) -> void:
 		if p.type.begins_with("cave"):   # Dug into the slope: level with the ground in front of the mouth.
 			level = height_at(p.x + sin(p.rot) * s.x, p.z + cos(p.rot) * s.x)
 		list.append_array([p.x, p.z, level, s.x, s.y, p.rot, 7.0 if p.type.begins_with("cave") else 0.0])
+	_set_pads(list)
+
+
+## Firm ground above the water at both ends of every bridge, so it can be stepped on wherever the banks are low.
+func raise_banks() -> void:
+	var list := _pads.duplicate()
+	for b in bridges:
+		for s: float in [-1.0, 1.0]:
+			var x: float = b.x + sin(b.rot) * s * (b.length * 0.5 + 4.0)
+			var z: float = b.z + cos(b.rot) * s * (b.length * 0.5 + 4.0)
+			var h := height_at(x, z)
+			if h < b.level + 1.25:
+				list.append_array([x, z, b.level + 1.5, 4.5, 6.0, 0.0, 0.0])
+	_set_pads(list)
+
+
+func _set_pads(list: PackedFloat32Array) -> void:
 	var cells: Array[PackedInt32Array] = []
 	cells.resize(HASH_N * HASH_N)
 	for i in cells.size():
@@ -191,8 +208,8 @@ func _finish(x: float, z: float, h: float, r: float) -> float:
 	var dx := x - settlement.x
 	var dz := z - settlement.z
 	var d2 := dx * dx + dz * dz
-	if d2 < 23716.0:
-		h = lerpf(settlement.y, h, smoothstep(SETTLEMENT_FLAT, SETTLEMENT_FLAT + SETTLEMENT_BLEND, sqrt(d2)))
+	if d2 < (settlement_flat + settlement_blend) * (settlement_flat + settlement_blend):
+		h = lerpf(settlement.y, h, smoothstep(settlement_flat, settlement_flat + settlement_blend, sqrt(d2)))
 	var hx := int((x + HALF) / HASH_CELL)
 	var hz := int((z + HALF) / HASH_CELL)
 	if hx < 0 or hz < 0 or hx >= HASH_N or hz >= HASH_N:
@@ -253,6 +270,10 @@ func _nearest_segment(ids: PackedInt32Array, x: float, z: float) -> Vector4:
 			best = d - w
 			res = Vector4(d, lerpf(s[o + 4], s[o + 5], t), w, 0.0)
 	return res
+
+
+func ground(p: Vector3) -> Vector3:
+	return Vector3(p.x, height_at(p.x, p.z), p.z)
 
 
 func normal_at(x: float, z: float, e := 1.0) -> Vector3:

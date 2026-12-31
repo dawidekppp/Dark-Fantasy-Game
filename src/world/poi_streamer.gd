@@ -21,6 +21,8 @@ func setup(world: WorldData) -> void:
 	data = world
 	Footprints.clear()
 	_wayside = Wayside.plan(world)
+	if not Session.place.is_empty():
+		_wayside.append_array(Wayside.wild(world, Session.place, _wayside))
 	add_child(DoorReach.new())
 
 
@@ -82,11 +84,16 @@ func _stream(id: String, d: float, reach: float, build: Callable) -> void:
 func _build(root: Node3D, p: Dictionary) -> void:
 	var b := PlaceBuilder.new(data, root, p.x, p.z, p.rot, hash([data.world_seed, p.id]))
 	if p.type == "settlement":
-		SettlementBuilder.new(b).build()
+		HomeYard.new(b).build()
 	else:
 		var l := PlaceLayouts.new(b)
 		b.layout = l
-		l.build(p.type)
+		if p.type == "arrival":
+			ExpeditionCamp.arrival(b)
+		elif p.type == "lode":
+			ExpeditionCamp.lode(b, p)
+		else:
+			l.build(p.type)
 	_work.append(b)
 
 
@@ -117,5 +124,5 @@ func _build_bridge(root: Node3D, br: Dictionary) -> void:
 	var a := data.height_at(mid.x - dir.x * length * 0.5, mid.y - dir.y * length * 0.5)
 	var c := data.height_at(mid.x + dir.x * length * 0.5, mid.y + dir.y * length * 0.5)
 	var tilt := Basis(Vector3(dir.y, 0, -dir.x), -atan2(c - a, length))
-	var t := Transform3D(tilt * Basis(Vector3.UP, br.rot).scaled(Vector3(1, 1, (length + 1.6) / pick)), Vector3(mid.x, (a + c) * 0.5 + 0.05, mid.y))
+	var t := Transform3D(tilt * Basis(Vector3.UP, br.rot).scaled_local(Vector3(1, 1, (length + 1.6) / pick)), Vector3(mid.x, (a + c) * 0.5 + 0.05, mid.y))
 	ModelSpawner.spawn(root, StringName("bridge_%d" % pick), t, 900.0)

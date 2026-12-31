@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/creatures/species_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"goat"
+title = "Crag goat"
+models = Array[StringName]([&"goat"])
+temper = 0
+biomes = Dictionary[int, float]({5: 3.00, 7: 0.50, 6: 0.50})
+group = Vector2i(2, 6)
+sight = 50.0
+alarm = 18.0
+fears = Array[StringName]([&"wolf", &"bear"])
+radius = 0.35
+height = 1.0
+health = 38.0
+turn_rate = 6.0
+altitude = Vector2(20, 900)
+drops = Dictionary[StringName, Vector3]({
+&"venison": Vector3(1, 2, 1),
+&"hide": Vector3(1, 1, 0.9),
+&"horn": Vector3(1, 2, 0.6)
+})
+voice = &"goat"
