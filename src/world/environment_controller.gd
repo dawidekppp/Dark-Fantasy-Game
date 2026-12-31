@@ -45,6 +45,9 @@ var _flash := 0.0
 var _next_flash := 6.0
 var _focus := Vector3.ZERO
 var _underwater := false
+var water_over := 0.0             ## Metres of water above the camera. Daylight fades with it, lamps do not.
+var daylight := 1.0
+var sun_direction := Vector3.UP
 var _rng := RandomNumberGenerator.new()
 var _glow_mats: Array[StandardMaterial3D] = []
 
@@ -266,14 +269,17 @@ func _update_light(delta: float) -> void:
 	var moon_dir := Vector3(-cos(a), -sin(a) * 0.8, 0.42).normalized()
 	var e := sun_dir.y
 	var daylight := lerpf(smoothstep(-0.12, 0.28, e), smoothstep(-0.34, 0.2, e), 0.35)   # Light lingers after the sun has set.
+	self.daylight = daylight
+	sun_direction = sun_dir if sun_dir.y > 0.0 else moon_dir
+	var sunk := exp(-water_over * 0.055)
 	var dusk := smoothstep(-0.22, 0.02, e) * smoothstep(0.42, 0.06, e)
 	var night := 1.0 - smoothstep(-0.2, 0.04, e)
 	_sun.look_at_from_position(Vector3.ZERO, -sun_dir, Vector3.UP if absf(e) < 0.98 else Vector3.RIGHT)
 	_moon.look_at_from_position(Vector3.ZERO, -moon_dir, Vector3.UP if absf(moon_dir.y) < 0.98 else Vector3.RIGHT)
 	_sun.light_color = Color(1.0, 0.60, 0.36).lerp(Color(1.0, 0.94, 0.85), smoothstep(0.0, 0.42, e)) * _mood.tint
-	_sun.light_energy = 2.1 * smoothstep(-0.02, 0.14, e) * state.dim * _mood.energy
+	_sun.light_energy = 2.1 * smoothstep(-0.02, 0.14, e) * state.dim * _mood.energy * sunk
 	_sun.visible = _sun.light_energy > 0.01
-	_moon.light_energy = 0.52 * night * smoothstep(0.0, 0.2, moon_dir.y) * lerpf(0.25, 1.0, state.dim)
+	_moon.light_energy = 0.52 * night * smoothstep(0.0, 0.2, moon_dir.y) * lerpf(0.25, 1.0, state.dim) * sunk
 	_moon.visible = _moon.light_energy > 0.005 and not _sun.visible
 	_flash = move_toward(_flash, 0.0, delta * 5.0)
 	if state.storm > 0.75 and state.rain > 0.5 and temperature > 0.0:
@@ -311,11 +317,11 @@ func _update_light(delta: float) -> void:
 	_env.ambient_light_sky_contribution = 0.5
 	# Dense woods take sunlight away; the eye gets used to that, so the fill grows instead.
 	_env.ambient_light_energy = lerpf(2.6, 3.0, daylight) * (1.0 + (1.0 - _mood.energy) * 2.0 * daylight)
+	_env.ambient_light_energy *= lerpf(0.10, 1.0, sunk)
 	if _underwater:
-		_env.fog_light_color = Color(0.05, 0.13, 0.14) * lerpf(0.2, 1.0, daylight)
-		_env.fog_density = 0.085
+		_env.fog_density = 0.0   # UnderwaterView draws the haze of the water.
 		_env.fog_height_density = 0.0
-		_env.fog_sky_affect = 1.0
+		_env.fog_sky_affect = 0.0
 	else:
 		_env.fog_light_color = haze
 		_env.fog_light_energy = 1.0 + _flash * 0.6
@@ -324,7 +330,7 @@ func _update_light(delta: float) -> void:
 		var dawn := smoothstep(3.5, 5.8, hour) * smoothstep(9.2, 6.6, hour)   # Mist lies in the hollows until the sun has climbed.
 		_env.fog_height_density = (_mood.height_fog + dawn * 0.012 * (1.0 - state.wind * 0.6)) * (0.5 + night * 0.4 + dawn * 0.8 + clampf(state.fog * 60.0, 0.0, 0.6))
 		_env.fog_sky_affect = 0.0
-	_env.volumetric_fog_density = clampf(density * 1.6, 0.0015, 0.02)
+	_env.volumetric_fog_density = clampf(density * 1.6, 0.0015, 0.02) if not _underwater else 0.0
 	_env.volumetric_fog_albedo = Color(0.9, 0.92, 0.95)
 	var lamps := smoothstep(0.12, -0.06, e)
 	lamps = maxf(lamps, smoothstep(0.5, 0.25, state.dim) * 0.6)
@@ -345,7 +351,7 @@ func _update_precipitation(delta: float) -> void:
 	var amount: float = state.rain
 	_rain.emitting = amount > 0.05 and not cold and not _underwater and not sheltered
 	_snow.emitting = amount > 0.05 and cold and not _underwater and not sheltered
-	_ground.visible = amount > 0.05 and Settings.preset().ssao
+	_ground.visible = amount > 0.05 and not _underwater and Settings.preset().ssao
 	_ground.global_position = Vector3(_focus.x, _focus.y, _focus.z)
 	_splash.global_position = _focus
 	_rain.amount_ratio = clampf(amount, 0.05, 1.0)

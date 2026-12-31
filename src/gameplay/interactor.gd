@@ -105,6 +105,11 @@ static func owner_of(n: Node) -> Node3D:
 
 func _find() -> Node3D:
 	if _player.seat is Boat:
+		for n: Node3D in get_tree().get_nodes_in_group("interactable"):   # What drifts beside the boat can be hauled in.
+			if n is Pickup or n is SeaCreature:
+				var at: Vector3 = n.nearest_point(_player.global_position) if n is SeaCreature else n.global_position
+				if at.y > -1.5 and at.distance_to(_player.global_position) < 3.4 + (n.girth() if n is SeaCreature else 0.0) and n.interact_prompt(_player) != "":
+					return n
 		return (_player.seat as Boat).grip
 	var space := _player.get_world_3d().direct_space_state
 	var cam := _rig.camera

@@ -55,7 +55,7 @@ func _process(delta: float) -> void:
 func refresh() -> void:
 	for p in data.pois:
 		var d := _focus.distance_to(Vector2(p.x, p.z))
-		_stream(p.id, d, LOAD_RANGE, _build.bind(p))
+		_stream(p.id, d, 230.0 if p.has("sea") else LOAD_RANGE, _build.bind(p))
 		if d < (60.0 if p.type == "settlement" else FIND_RANGE) and not found.has(p.id):
 			found[p.id] = true
 			discovered.emit(p)
@@ -92,6 +92,8 @@ func _build(root: Node3D, p: Dictionary) -> void:
 			ExpeditionCamp.arrival(b)
 		elif p.type == "lode":
 			ExpeditionCamp.lode(b, p)
+		elif p.has("sea"):
+			SeaPlaces.build(b, p.type)
 		else:
 			l.build(p.type)
 	_work.append(b)

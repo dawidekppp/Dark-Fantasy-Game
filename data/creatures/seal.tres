@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/creatures/species_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"seal"
+title = "Harbour seal"
+models = Array[StringName]([&"seal"])
+temper = 0
+size_class = 2
+note = "Curious, quick and gone the moment a fin shows. Swims rings round divers for the fun of it."
+group = Vector2i(1, 1)
+swims = true
+sight = 15.0
+alarm = 6.0
+radius = 0.32
+height = 0.65
+health = 34.0
+turn_rate = 3.6
+fears = Array[StringName]([&"shark", &"megalodon"])
+voice = &"seal"
+drops = Dictionary[StringName, Vector3]({
+&"seal_pelt": Vector3(1, 1, 1),
+&"tallow": Vector3(1, 2, 1)
+})

@@ -4,7 +4,7 @@ extends RefCounted
 ## ground and open to the water on one side. Shape and contents follow Regions; the seed decides everything else.
 ## Steps: ground with cliffs, valleys and lake beds, then erosion and rivers, then the camp, places, deposits and trails.
 
-const VERSION := 3
+const VERSION := 4
 const G := WorldData.GRID
 const CELL := WorldData.CELL
 const HALF := WorldData.HALF
@@ -65,6 +65,7 @@ func generate(place: Dictionary, report := Callable()) -> WorldData:
 	_say(report, 0.75, "Reading the old maps")
 	var placer := ExpeditionPlacer.new(_w, place, _radius, _sea)
 	placer.place()
+	SeaPlaces.place(_w, place)
 	_w.build_pads(PoiPlacer.PADS.merged(ExpeditionPlacer.EXTRA_PADS).merged(WildPlaces.PADS))
 	_say(report, 0.92, "Looking for a trail")
 	Trails.new(_w).build()

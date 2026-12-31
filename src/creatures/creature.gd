@@ -107,6 +107,15 @@ func radius() -> float:
 	return def.radius * size
 
 
+## Closest point of the body's middle line, and its half thickness there. Long sea creatures override both.
+func nearest_point(_p: Vector3) -> Vector3:
+	return global_position + Vector3(0, def.height * 0.5 * size, 0)
+
+
+func girth() -> float:
+	return radius()
+
+
 func forward() -> Vector3:
 	return Vector3(sin(yaw), 0, cos(yaw))
 

@@ -1,0 +1,9 @@
+{
+	"seal": {"role": "playful", "length": 1.9, "back": 0.32, "swims": [1, 9], "floor": [3, 18], "group": [2, 4], "cell": 190, "chance": 0.34, "range": 150},
+	"ray": {"role": "glider", "length": 2.6, "back": 0.4, "swims": [5, 60], "floor": [12, 100], "group": [1, 3], "cell": 170, "chance": 0.36, "range": 130},
+	"shark": {"role": "shark", "length": 3.2, "back": 0.62, "swims": [2, 40], "floor": [10, 100], "group": [1, 2], "cell": 230, "chance": 0.30, "range": 170},
+	"whale": {"role": "giant", "length": 17, "back": 2.0, "swims": [7, 26], "floor": [34, 120], "group": [1, 2], "cell": 620, "chance": 0.34, "range": 520},
+	"eel": {"role": "lurker", "length": 4.4, "back": 0.3, "swims": [3, 60], "dens": ["sunken_ship", "drowned_ruin"], "range": 90},
+	"megalodon": {"length": 19, "back": 2.3, "range": 900},
+	"kraken": {"length": 11, "back": 1.5, "range": 900}
+}

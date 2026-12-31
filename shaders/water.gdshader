@@ -11,6 +11,7 @@ uniform bool is_river = false;
 global uniform float wind_time;
 global uniform float wind_strength;
 global uniform float storminess;
+global uniform vec4 under_tint;
 varying vec3 wpos;
 varying float crest;
 
@@ -86,5 +87,13 @@ void fragment() {
 	EMISSION = behind * T * (1.0 - foam) * (1.0 - fres * 0.9);
 	ROUGHNESS = mix(1.0, mix(0.07 + dist * 0.00012, 0.7, foam), edge);
 	SPECULAR = 0.5 * edge;
-	if (!FRONT_FACING) { EMISSION = behind * vec3(0.55, 0.75, 0.75); }
+	if (!FRONT_FACING) {
+		// From below: the sky only shows through a round window overhead, the rest mirrors the water.
+		float c = abs(dot(normalize((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz), wn));
+		vec3 sky = textureLod(screen_tex, clamp(SCREEN_UV + n.xy * 0.09, vec2(0.002), vec2(0.998)), 1.5).rgb;
+		ALBEDO = vec3(0.0);
+		SPECULAR = 0.0;
+		ROUGHNESS = 1.0;
+		EMISSION = mix(under_tint.rgb * (1.1 + 1.6 * abs(n.x)), sky * vec3(0.80, 0.97, 0.96), smoothstep(0.46, 0.74, c));
+	}
 }

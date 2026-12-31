@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/creatures/species_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"whale"
+title = "Old grey whale"
+models = Array[StringName]([&"whale"])
+temper = 0
+size_class = 3
+note = "Longer than a house and older than most of them. It sings, it blows, it pays no attention to you."
+group = Vector2i(1, 1)
+swims = true
+sight = 60.0
+alarm = 0.0
+radius = 1.7
+height = 3.4
+health = 900.0
+turn_rate = 0.35
+fears = Array[StringName]([&"megalodon"])
+voice = &"whale"
+drops = Dictionary[StringName, Vector3]({
+&"whale_oil": Vector3(6, 9, 1),
+&"ambergris": Vector3(1, 2, 0.6),
+&"bone": Vector3(6, 9, 1)
+})

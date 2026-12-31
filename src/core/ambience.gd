@@ -2,11 +2,12 @@ class_name Ambience
 extends Node
 ## Mixes looping ambience beds by biome, weather, time and nearby water, plays footsteps, thunder and music.
 
-const BEDS: Array[String] = ["wind", "rain", "shore", "river", "birds", "night", "dark", "swamp", "cave", "town"]
+const BEDS: Array[String] = ["deep", "abyss", "wind", "rain", "shore", "river", "birds", "night", "dark", "swamp", "cave", "town"]
 const TUNES := {hollow = -13.0, day = -17.0, village = -17.0, battle = -11.0}
 var threat := false             ## Something is hunting the player.
 var town := 0.0                 ## 1 in the middle of a busy village.
 var room: StringName = &""      ## "home", "ruin" or "cave" while the player is indoors.
+var depth := 0.0                ## Metres of water above the listener.
 var _beds := {}
 var _steps := {}
 var _music := {}
@@ -60,13 +61,20 @@ func update(delta: float, env: EnvironmentController, ambience: StringName, sea:
 		shore = sea, river = river * 0.8, birds = (0.5 if woods else 0.0) * (1.0 - night) * calm,
 		night = (0.45 if woods or ambience == &"swamp" else 0.0) * night * calm, dark = 0.6 if ambience == &"dark" else 0.0, swamp = 0.5 if ambience == &"swamp" else 0.0, cave = 0.0, town = town * 0.42 * calm,
 	}
+	mix.deep = 0.0
+	mix.abyss = 0.0
 	if room != &"":
 		var through: float = {home = 0.34, ruin = 0.7, cave = 0.12}.get(String(room), 1.0)
 		for b: String in mix:
 			mix[b] *= through
 		mix.cave = 0.7 if room == &"cave" else 0.0
+	if underwater:
+		for b: String in mix:
+			mix[b] *= 0.06
+		mix.deep = lerpf(0.62, 0.3, smoothstep(10.0, 40.0, depth))
+		mix.abyss = smoothstep(14.0, 45.0, depth) * 0.75
 	for b: String in _beds:
-		var v: float = mix[b] * (0.12 if underwater else 1.0)
+		var v: float = mix[b]
 		var p: AudioStreamPlayer = _beds[b]
 		p.volume_db = lerpf(p.volume_db, linear_to_db(maxf(v, 0.0005)), 1.0 - exp(-delta * 1.4))
 	_play_music(delta, night > 0.5 or ambience in [&"dark", &"swamp"] or room in [&"cave", &"ruin"])

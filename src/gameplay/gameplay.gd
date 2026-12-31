@@ -338,6 +338,15 @@ func use_item(s: ItemStack) -> bool:
 			return false
 		pack.take(s, 1)
 		return true
+	if s.id == &"brass_astrolabe":
+		var hidden: Array = world.data.pois.filter(func(q: Dictionary) -> bool: return q.has("sea") and not chart.knows(q.id))
+		if world.at_home or hidden.is_empty():
+			world.hud.toast("The needle swings and settles on nothing." if world.at_home else "The chart holds everything it can show.")
+			return false
+		for q: Dictionary in hidden:
+			chart.hear(q.id)
+		world.hud.toast("You take a bearing. %d places on the sea floor go onto the chart." % hidden.size())
+		return true
 	if Tonics.does(s.id) != "":
 		tonics.drink(pack.take(s, 1))
 		sound(&"eat")
@@ -365,6 +374,8 @@ func can_use(s: ItemStack) -> String:
 	var d := s.def()
 	if s.id in [&"recipe_page", &"formula_page"]:
 		return "Read"
+	if s.id == &"brass_astrolabe":
+		return "Take a bearing"
 	if Tonics.does(s.id) != "":
 		return "Drink"
 	if s.id == &"murky_mixture":

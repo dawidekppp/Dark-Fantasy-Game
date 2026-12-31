@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="SpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/creatures/species_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"megalodon"
+title = "The Drowner"
+models = Array[StringName]([&"megalodon"])
+temper = 2
+size_class = 5
+note = "A shark from before there were ships, with the harpoons of four harbours in its back. It cannot turn while it charges, and it does not follow into the shallows."
+group = Vector2i(1, 1)
+swims = true
+sight = 200.0
+alarm = 100.0
+radius = 1.75
+height = 4.4
+health = 900.0
+turn_rate = 0.75
+damage = 58.0
+reach = 2.6
+strike_time = 0.4
+cooldown = 3.0
+flee_below = 0.0
+footfall = 1.0
+walk_factor = 0.95
+run_factor = 0.95
+voice = &"megalodon"
+drops = Dictionary[StringName, Vector3]({
+&"megalodon_tooth": Vector3(4, 6, 1),
+&"shark_meat": Vector3(8, 10, 1),
+&"whale_oil": Vector3(4, 6, 1),
+&"ancient_scale": Vector3(2, 3, 1),
+&"black_pearl": Vector3(1, 2, 0.7)
+})

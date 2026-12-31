@@ -6,6 +6,7 @@ extends Node3D
 signal heavy_step(at: Vector3, strength: float)
 signal creature_hit(creature: Creature)
 signal creature_died(creature: Creature)
+signal thrust(from: Vector3, dir: Vector3, reach: float, hits: Array[Creature])   ## Struck under water. Ocean adds the fish.
 
 const CELL := 150.0
 const RANGE := 215.0
@@ -257,6 +258,23 @@ func player_strike(from: Vector3, dir: Vector3, reach: float, damage: float) -> 
 		hits.append(c)
 		c.take_hit(damage * (2.0 if back else 1.0), player)
 		creature_hit.emit(c)
+	return hits
+
+
+## A thrust in the water: a cone along the view. Creatures long as a boat are hit anywhere along the body.
+func player_thrust(from: Vector3, dir: Vector3, reach: float, damage: float) -> Array[Creature]:
+	var hits: Array[Creature] = []
+	for c in creatures:
+		if not is_instance_valid(c) or c.dead:
+			continue
+		var to := c.nearest_point(from) - from
+		var gap := to.length() - c.girth()
+		if gap > reach or (gap > 0.4 and to.normalized().dot(dir) < 0.5):
+			continue
+		hits.append(c)
+		c.take_hit(damage, player)
+		creature_hit.emit(c)
+	thrust.emit(from, dir, reach, hits)
 	return hits
 
 

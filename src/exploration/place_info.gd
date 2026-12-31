@@ -35,6 +35,14 @@ const KINDS := {
 	nest = ["Monster nest", "nest", 3, "Eggs the size of barrels. The mother is never far."],
 	crystals = ["Crystal field", "crystal", 1, "Stones that glow after dark. Good ones can be carried away."],
 	aqueduct = ["Broken aqueduct", "ruin", 0, "It carried water to a city nobody can name."],
+	sunken_ship = ["Sunken ship", "wreck", 2, "She went down whole and broke on the bottom. The captain's cabin is still shut tight. Something long lives in the hull."],
+	drowned_ruin = ["Drowned ruin", "ruin", 1, "Streets and an altar, under water since before anybody counted."],
+	sea_grotto = ["Sea grotto", "cave", 1, "A low way in, then a hall with air in it. Somebody dry once hid something here."],
+	pearl_bed = ["Pearl bed", "crystal", 0, "Giant clams, each with its mouth open. Be quick with your hands."],
+	sea_vein = ["Drowned vein", "crystal", 1, "Ore lies open on the sea floor, washed clean. It only wants breath."],
+	sea_gate = ["Sea gate", "stones", 1, "An arch of living rock. A box lies under it, where a rope once held it."],
+	vent_field = ["Smoking floor", "flask", 1, "Chimneys of hot stone in the dark. Black glass grows around them."],
+	whale_fall = ["Whale fall", "bones", 1, "A whale came down here and fed the deep for a hundred years."],
 	landing = ["Boat landing", "boat", 0, "A jetty with a boat that anybody may use."],
 }
 const DANGER: Array[String] = ["Quiet", "Keep your eyes open", "Dangerous", "Do not go unarmed"]

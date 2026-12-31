@@ -13,6 +13,7 @@ static func release() -> void:
 	VegetationLibrary._shapes.clear()
 	ModelSpawner._shapes.clear()
 	ModelSpawner._dead.clear()
+	SeaGarden._meshes.clear()
 	Items._icons.clear()
 	UiKit._theme = null
 	Effects._flame_mat = null

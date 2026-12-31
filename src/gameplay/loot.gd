@@ -102,6 +102,9 @@ func _build(p: Dictionary) -> Node3D:
 	if p.type == "lode":
 		_deposit(root, p, rng)
 		return root
+	if p.has("sea"):
+		SeaPlaces.fill(self, root, p, rng)
+		return root
 	var t: Array = PLACES.get(p.type, ANYWHERE)
 	if p.has("extra"):   # The great place of an expedition holds more chests.
 		t = t.duplicate()

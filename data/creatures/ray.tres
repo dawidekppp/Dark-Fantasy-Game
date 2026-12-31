@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="SpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/creatures/species_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ray"
+title = "Lantern ray"
+models = Array[StringName]([&"ray"])
+temper = 0
+size_class = 2
+note = "Its spots light up in the deep. The tail carries venom, used only on those who will not leave it alone."
+group = Vector2i(1, 1)
+swims = true
+sight = 16.0
+alarm = 5.0
+radius = 0.45
+height = 0.6
+health = 40.0
+turn_rate = 1.7
+damage = 9.0
+reach = 1.6
+strike_time = 0.5
+cooldown = 6.0
+flee_below = 0.0
+venom = 0.8
+fears = Array[StringName]([&"megalodon"])
+voice = &""
+drops = Dictionary[StringName, Vector3]({
+&"glow_gland": Vector3(1, 1, 1),
+&"ray_spine": Vector3(1, 1, 0.8)
+})

@@ -23,7 +23,7 @@ func _ready() -> void:
 			shots.append(d)
 		elif a.begins_with("region="):   # region=swamp:2 opens an expedition of that depth.
 			var r := a.trim_prefix("region=")
-			Session.place = {kind = r.get_slice(":", 0), tier = maxi(int(r.get_slice(":", 1)), 1), seed = Session.world_seed, hours = 1.0, name = Regions.of(r.get_slice(":", 0)).names[0]}
+			Session.place = {kind = r.get_slice(":", 0), tier = maxi(int(r.get_slice(":", 1)), 1), seed = Session.world_seed, hours = 1.0, name = Regions.of(r.get_slice(":", 0)).names[0], legend = r.get_slice(":", 2)}
 			Session.save_data = {seed = 1, playtime = 0.0, day = 1, hour = 10.0, weather = "clear", carried = {}, home = {}}
 			Session.arriving = true
 	Settings.values.fullscreen = false
@@ -86,6 +86,10 @@ func _shoot(s: Dictionary, out: String) -> void:
 	if String(s.get("at", "")).begins_with("shop:"):
 		y = world.gameplay.shop.global_position.y + ShopLayout.F
 	world.player.teleport(Vector3(p.x, maxf(y, level - 1.3) + 0.05 + float(s.get("up", "0")), p.y), float(s.get("face", s.get("yaw", "0"))) + PI)
+	if s.has("dive"):   # dive=3: that many metres above the sea floor; level=-1.3: that far under the surface
+		world.player.global_position.y = y + float(s.dive)
+	if s.has("level"):
+		world.player.global_position.y = float(s.level)
 	world.rig.yaw = float(s.get("yaw", "0"))
 	world.rig.pitch = float(s.get("pitch", "-0.08"))
 	world.rig._wanted = float(s.get("dist", "4.6"))
@@ -104,7 +108,7 @@ func _shoot(s: Dictionary, out: String) -> void:
 	world.player.visible = not s.has("noplayer")
 	world.player.set_lantern(s.has("lantern"))
 	await world.wait_until_settled()
-	world.player.set_physics_process(not s.has("up"))
+	world.player.set_physics_process(not s.has("up") and not s.has("dive") and not s.has("level"))
 	if s.has("beasts"):   # beasts=wolf*3@6,9 puts a group 6 m right and 9 m ahead of the camera.
 		world.creatures.clear()
 		world.creatures._timer = 1e9
@@ -113,6 +117,27 @@ func _shoot(s: Dictionary, out: String) -> void:
 			var o := g.get_slice("@", 1).split(",")
 			var side := Basis(Vector3.UP, world.rig.yaw) * Vector3(float(o[0]), 0, -float(o[1]))
 			world.creatures.spawn_group(Species.of(StringName(g.get_slice("*", 0))), world.player.global_position + side, int(g.get_slice("@", 0).get_slice("*", 1)))
+	if s.has("shoal"):   # shoal=redfin+sprat: schools in front of the camera
+		for i in String(s.shoal).split("+").size():
+			world.ocean.shoals.add(String(s.shoal).split("+")[i], world.player.global_position + Basis(Vector3.UP, world.rig.yaw) * Vector3(i * 5.0 - 4.0, 1.5 + i, -7.0 - i * 3.0))
+	if s.has("boat"):
+		var b := world.gameplay.boats.fetch("boat_shore")
+		b.global_position = Vector3(p.x, 0, p.y)
+		b.rotation.y = float(s.get("yaw", "0")) + PI + float(s.boat)
+		b._use()
+	if s.has("legend"):   # legend=14: calls the legend of this sea and waits that many seconds; mood=6 sets one
+		world.ocean.fate = ""
+		var l := world.ocean.call_up(world.player.global_position)
+		for i in int(float(s.legend) * 30.0):
+			if world.player.seat == null:
+				world.player.global_position = Vector3(p.x, float(s.get("level", "-1.32")), p.y)
+			await get_tree().process_frame
+		if s.has("mood"):
+			l.feel(int(s.mood))
+		if s.has("put"):   # put=x,y,z,yaw relative to the camera's direction
+			var n := String(s.put).split_floats(",")
+			l.global_position = world.player.global_position * Vector3(1, 0, 1) + Basis(Vector3.UP, world.rig.yaw) * Vector3(n[0], n[1], -n[2])
+			l.yaw = world.rig.yaw + n[3]
 	if s.has("act"):
 		world.player.combat.call(s.act)
 	if s.has("demo"):
@@ -332,6 +357,10 @@ func _find(at: String, w: WorldData) -> Vector2:
 		var best_line := w.rivers[0]
 		var k := best_line.size() / 8 * 4
 		return Vector2(best_line[k] + best_line[k + 3] + 5.0, best_line[k + 1])
+	if at.begins_with("sea:"):   # sea:12 finds water about that deep
+		var m := float(at.trim_prefix("sea:"))
+		var l := SeaFloor.spots(w, "shot", 1, m * 0.85, m * 1.15, 10.0, 0.6)
+		return Vector2(l[0].x, l[0].z)
 	for i in 60000:
 		var q := Vector2(rng.randf_range(-3600, 3600), rng.randf_range(-3600, 3500))
 		var h := w.height_at(q.x, q.y)

@@ -1,4 +1,7 @@
 {
+	"gill_draught": {"base": "water", "aim": [0.68, -0.73, 0.05], "power": 4.5, "band": [0.18, 0.36], "time": 42, "makes": 2, "usual": {"sea_sponge": 2, "kelp": 2}, "hint": "Living cold in water, barely warm. A sponge remembers how to breathe down there."},
+	"tide_perfume": {"base": "tallow", "aim": [0.55, 0.12, -0.82], "power": 4.5, "band": [0.12, 0.32], "time": 48, "makes": 2, "usual": {"ambergris": 1, "honeycomb": 2}, "hint": "What a whale dreams, sweetened, in cool fat."},
+	"abyss_ink": {"base": "spirit", "aim": [-0.38, -0.3, -0.87], "power": 5.0, "band": [0.03, 0.2], "time": 55, "makes": 2, "usual": {"kraken_ink": 1, "nightbell": 1}, "hint": "Dream and cold and a drop of malice, in spirit that never gets warm."},
 	"salve": {"base": "tallow", "aim": [1.0, 0.0, 0.1], "power": 3.0, "band": [0.22, 0.44], "time": 24, "makes": 2, "known": true, "usual": {"yarrow": 3}, "hint": "Yarrow in soft fat, never hotter than a hand can bear."},
 	"stamina_potion": {"base": "water", "aim": [0.68, 0.72, 0.1], "power": 3.0, "band": [0.50, 0.72], "time": 30, "makes": 2, "known": true, "usual": {"nettle": 3, "thyme": 1}, "hint": "Living heat: nettle and thyme in water, kept at a brisk simmer."},
 	"spirit": {"base": "water", "mash": {"grain": 3}, "power": 0.0, "band": [0.52, 0.76], "time": 30, "makes": 2, "known": true, "usual": {"grain": 3}, "hint": "Barley and water, driven off below the boil. Nothing else in the flask."},

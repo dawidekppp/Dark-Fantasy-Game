@@ -20,7 +20,7 @@ def painted(name, parts, glow=None):
         else: a, b, q, k = A(p.p.v), A(p.p.n), p.p.f, A(p.p.c)[:, :3] ** 2
         o = len(v); v += A(a).tolist(); n += A(b).tolist(); f += [[i + o for i in t] for t in q]; c += A(k).tolist()
     v = A(v); g = np.zeros(len(v)) if glow is None else glow(v); me = bpy.data.meshes.new(name); me.from_pydata(v.tolist(), [], f); me.validate(); ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); ca.data.foreach_set('color', np.column_stack([np.sqrt(np.clip(A(c), 0, 1)), g]).ravel()); me.color_attributes.render_color_index = 0; me.color_attributes.active_color = ca
-    me.materials.append(bpy.data.materials.new('sea_fish')); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.use_auto_smooth = True
+    me.materials.append(bpy.data.materials.new('sea_jelly' if name == 'jelly' else 'sea_fish')); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.use_auto_smooth = True
     if len(me.vertices) == len(n): me.normals_split_custom_set_from_vertices(n)
     ob = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(ob)
     bpy.ops.export_scene.gltf(filepath=f'{OUT}/{name}.glb', export_format='GLB', export_animations=False, export_yup=True, export_colors=True, export_normals=True); print('MODEL', name, sum(len(p.vertices) - 2 for p in me.polygons), 'tris')
@@ -142,9 +142,12 @@ def cap(P, a, b, r): a, b = A(a, float), A(b, float); d = b - a; t = np.clip((P 
 def sm(a, b, k): h = np.clip(.5 + .5 * (b - a) / k, 0, 1); return b * (1 - h) + a * h - k * h * (1 - h)
 @model
 def grotto():
-    """A hollow dome of rock. The way in is a low tunnel on the -Y side; above 4.2 m the inside holds air."""
-    def f(P): o = ell(P, (0, 0, -1), (13.5, 13, 10.5)) + 4.5 * nz(P, .16, 1) + 1.2 * nz(P, .7, 5); i = np.minimum(ell(P, (0, 0, 0), (8.6, 8.2, 7.0)), cap(P, (0, -3, 1.6), (2.5, -16, 1.4), 2.3)) + 1.6 * nz(P, .3, 3) + .5 * nz(P, 1., 8); return np.maximum(o, -i)
-    rockmesh('grotto', f, (-16, -17, -2.5), (16, 16, 12), .42, 9000)
+    """A hollow dome of rock. The way in is a low tunnel on the -Y side; above 4.2 m the inside holds air, and a slope at +Y leads up to a dry ledge."""
+    def f(P):
+        o = ell(P, (0, 0, -1), (13.5, 13, 13.)) + 4.5 * nz(P, .16, 1) + 1.2 * nz(P, .7, 5); i = np.minimum(ell(P, (0, 0, 0), (8.6, 8.4, 9.4)), cap(P, (0, -3, 1.6), (2.5, -17, 1.4), 2.3)) + 1.6 * nz(P, .3, 3) + .5 * nz(P, 1., 8)
+        ledge = P[..., 2] - np.clip(4.55 + (P[..., 1] - 2.6) * .55, 0., 4.55) + .25 * nz(P, .8, 4)   # a slope up out of the water, flat at 4.55 m
+        return np.maximum(o, -np.where(P[..., 1] > -5, np.maximum(i, -ledge), i))
+    rockmesh('grotto', f, (-16, -18, -2.5), (16, 16, 15), .42, 10000)
 @model
 def sea_arch():
     def f(P): a = np.linalg.norm(np.stack([np.hypot(P[..., 0], P[..., 2]) - 8.5, P[..., 1]], -1), axis=-1) - 2.2 - 1.3 * np.clip(1 - P[..., 2] / 7, 0, 1); return a + 3.4 * nz(P, .22, 2) + 1. * nz(P, .8, 6)
