@@ -24,15 +24,19 @@ Runs next to the giant creatures and the ocean, which are built on their own bra
 | Check | Result |
 |---|---|
 | `test_expedition` trip, fall, loop, lands (jungle, plains, peaks, coast, swamp, mountain, wasteland) | 0 failures |
-| `test_lands` places, events, finds, walk (into the cavern and barrow, up the temple stair) | 0 failures |
+| `test_lands` places, finds, walk (into the cavern and barrow, up the temple stair) | 0 failures |
+| `test_lands part=events` in jungle, dark forest, swamp (two maps), wasteland, coast, peaks, frozen north, downs | 0 failures; the lights and the hart are followed to their goal |
 | `test_lands part=old`: two saves written by the code of 0.7.0, one at home and one out in a land | pack, wagon, buildings and stores are what they were; a trip to a new region and back works. The one out in a land wakes at the camp, because the land has a new shape |
 | `test_lands part=gear`: moonwell at home, obsidian knife | both do what their text says |
-| Older systems: `test_shop`, `test_home` (5 parts), `test_works` (4 parts), `test_loop4` (6 parts), `test_beings` fight and save, `test_explore` boat, trade and contracts, `test_play` | 0 failures; every craft can be reached and earns money |
-| `check_lands`, one or two lands of every region | 1 of 55 bridges has a bank that is too low (wasteland) |
+| Older systems: `test_shop`, `test_home` (5 parts), `test_works` (4 parts), `test_loop4` (6 parts), `test_beings` wild, fight and save, `test_explore` (4 parts), `test_play` | 0 failures; every craft can be reached and earns money |
+| `check_lands`, one land of every region | 1 of 64 bridges has a bank that is too low (ancient forest) |
 | `bench_frame`, game logic only | 1.0 to 1.4 ms a frame. The deepest dark wood went from 0.7 to 1.4 ms, with 22 animals near the player instead of 4. New regions load in 8 to 9 s here; the ancient forest of 0.7.0 took 9 s |
 
 ### Bugs found and fixed
 
+- Castles and lost villages had become rare: the rougher ground had no room for them at the far end, and the land took something small instead. In 18 dark forests a castle now stands in 6 and a village in 6 (before the fix 1 and 2, in 0.7.0 3 and 7).
+- The guiding lights almost never came, because the nearest hidden place is often 1 to 3 km away. Lights and hart now lead at most 700 m, to a new hidden place where none is near.
+- In the swamp no star could fall and no slope could slide, for want of ground above 1.5 m.
 - Trail boots sold for one coin less than their materials cost; star blade and star lantern earned far more than any other craft.
 - The stair of the step temple stopped the player at every terrace.
 - Cavern walls were as bright as the open sky from medium quality up.

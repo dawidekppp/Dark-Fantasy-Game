@@ -17,10 +17,10 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		_args[a.get_slice("=", 0)] = a.get_slice("=", 1)
 	await get_tree().process_frame
-	Session.start_new(SLOT, int(_args.seed))
+	Session.start_new(int(_args.get("own", SLOT)), int(_args.seed))
 	await _arrive()
 	await call("_" + _args.part)
-	SaveManager.erase(SLOT)
+	SaveManager.erase(int(_args.get("own", SLOT)))
 	print("RESULT %d failures" % _fails)
 	get_tree().quit(_fails)
 
@@ -102,11 +102,18 @@ func _events() -> void:
 	await _go(_args.kind, int(_args.tier))
 	var h := world.away.happenings
 	var data := world.data
-	var before := data.pois.size()
 	var bold := world.creatures.boldness
 	world.env.hour = 23.0
 	await _frames(30)
-	for id: String in ["migration", "wisps", "hart", "star", "tremor", "aurora"]:
+	var here := Vector2(world.player.global_position.x, world.player.global_position.z)
+	for id: String in ["migration", "wisps", "hart"]:
+		_expect(h.happen(id), "%s starts" % id)
+		await _frames(200)
+	for goal: Dictionary in [h._goal, h._hart_goal]:
+		var d := Vector2(goal.x, goal.z).distance_to(here)
+		_expect(d > 20.0 and d < Happenings.GUIDE_REACH and goal.type in WildPlaces.SECRET, "a guide leads to a %s, %.0f m away" % [goal.type, d])
+	var before := data.pois.size()
+	for id: String in ["star", "tremor", "aurora"]:
 		_expect(h.happen(id), "%s starts" % id)
 		await _frames(200)
 	_expect(data.pois.size() == before + 2, "star and tremor made two new places")
@@ -119,22 +126,32 @@ func _events() -> void:
 		h._sky_left = 0.01
 		await _frames(5)
 	_expect(world.env.omen == &"" and is_equal_approx(world.creatures.boldness, bold), "and the sky is itself again (%.2f)" % world.creatures.boldness)
-	# Follow the lights.
-	var goal: Dictionary = h._goal
-	h._guide = Vector3(goal.x + 5.0, 0, goal.z)
-	h._start_wisps()
-	var first := h._guide
-	for i in 40:
+	# Follow the hart, then the lights, all the way.
+	var place: Dictionary = h._hart_goal
+	for i in 260:
+		if h._hart == null:
+			break
+		h._hart.home = h._hart.home.move_toward(Vector3(place.x, h._hart.home.y, place.z), 6.0)   # The animal itself is slower than this test is patient.
+		world.player.teleport(Vector3(h._hart.home.x, data.height_at(h._hart.home.x, h._hart.home.z) + 0.3, h._hart.home.z), 0.0)
+		for c in h._hart.members:
+			c.global_position = world.player.global_position + Vector3(8, 0.5, 0)
+		await _frames(4)
+	_expect(h._hart == null and g.chart.knows(place.id), "the hart leads to %s and the map shows it" % place.name)
+	place = h._goal
+	for i in 600:
+		if h._lights.is_empty():
+			break
 		world.player.teleport(Vector3(h._guide.x, data.height_at(h._guide.x, h._guide.z) + 0.3, h._guide.z), 0.0)
-		await _frames(10)
-	_expect(h._guide.distance_to(first) > 15.0, "the lights lead on (%.0f m)" % h._guide.distance_to(first))
-	var star: Dictionary = h.extra[0]
+		await _frames(20)
+	_expect(h._lights.is_empty() and g.chart.knows(place.id), "the lights lead to %s and the map shows it" % place.name)
+	var star: Dictionary = h.extra.filter(func(q: Dictionary) -> bool: return q.type == "crater")[0]
+	var made := h.extra.size()
 	await _to(star, 14.0)
 	_expect(world.places._live.has(star.id) and g.loot._live.has(star.id), "the fallen star lies there and can be mined")
 	world.save_game(false)
-	Session.load_slot(SLOT)
+	Session.load_slot(int(_args.get("own", SLOT)))
 	await _arrive()
-	_expect(world.away.happenings.extra.size() == 2 and world.data.pois.any(func(p: Dictionary) -> bool: return p.id == star.id), "saved and loaded: the new places are still there")
+	_expect(world.away.happenings.extra.size() == made and world.data.pois.any(func(p: Dictionary) -> bool: return p.id == star.id), "saved and loaded: the new places are still there")
 	world.away.go_home()
 	await _arrive()
 	_expect(world.at_home and Biomes._kind == "", "home again, with the biomes of home")

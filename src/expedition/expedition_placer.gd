@@ -132,11 +132,16 @@ func _heart() -> void:
 	var far := 0
 	for v in _way:
 		far = maxi(far, v)
-	for t in kinds.size() * 2:
-		var type: String = kinds[(_rng.randi() + t) % kinds.size()]
-		var names: Array = _types[type][4].duplicate()
-		var p := _try(type, "heart", names, int(far * (0.55 if t < kinds.size() else 0.3)))
-		if not p.is_empty():
+	for i in range(kinds.size() - 1, 0, -1):
+		var j := _rng.randi_range(0, i)
+		var k: String = kinds[i]
+		kinds[i] = kinds[j]
+		kinds[j] = k
+	for type: String in kinds:   # A castle or a village needs a lot of level ground: look closer to the camp before settling for something small.
+		for share: float in [0.55, 0.3]:
+			var p := _try(type, "heart", _types[type][4].duplicate(), int(far * share))
+			if p.is_empty():
+				continue
 			p.heart = true
 			p.den_count = _tier
 			p.extra = 1 + _tier
