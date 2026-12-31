@@ -295,7 +295,7 @@ func _update_light(delta: float) -> void:
 	for k: String in _omens:
 		_omens[k] = move_toward(_omens[k], 1.0 if String(omen) == k else 0.0, delta * 0.12)
 	var red: float = _omens.red * night
-	_moon.light_color = Color(0.62, 0.74, 1.0).lerp(Color(1.0, 0.30, 0.20), red)
+	_moon.light_color = Color(0.62, 0.74, 1.0).lerp(Color(0.95, 0.50, 0.40), red)
 	_sun.light_color = _sun.light_color.lerp(Color(1.0, 0.52, 0.28), _omens.embers * 0.6)
 	var grey: float = clampf(state.cloud * 1.15 - 0.2, 0.0, 1.0)
 	var zenith := Color(0.035, 0.05, 0.085).lerp(Color(0.24, 0.38, 0.56), daylight).lerp(Color(0.26, 0.27, 0.40), dusk * 0.55)
@@ -318,7 +318,7 @@ func _update_light(delta: float) -> void:
 	_sky_mat.set_shader_parameter("coverage", state.cloud)
 	_sky_mat.set_shader_parameter("cloud_time", _wind_time * 1.6)
 	_sky_mat.set_shader_parameter("flash", _flash)
-	_sky_mat.set_shader_parameter("aurora", night * (1.0 - grey) * maxf(clampf((2.0 - _mood.temp) / 8.0, 0.0, 1.0), _omens.aurora * 1.8))
+	_sky_mat.set_shader_parameter("aurora", night * (1.0 - grey) * maxf(clampf((2.0 - _mood.temp) / 8.0, 0.0, 1.0), _omens.aurora * 1.8) * (1.0 - _omens.red))
 	_sky_mat.set_shader_parameter("haze", clampf((density - 0.0012) * 95.0, 0.0, 0.96))
 	_sky_mat.set_shader_parameter("haze_color", haze)
 	_sky_mat.set_shader_parameter("cloud_lit", Color(0.17, 0.20, 0.26).lerp(Color(0.90, 0.90, 0.89), daylight).lerp(Color(0.95, 0.62, 0.45), dusk * 0.6) * lerpf(1.0, 0.72, grey))

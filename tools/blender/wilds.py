@@ -60,7 +60,7 @@ def cavern():
     for i in range(16): a = rnd(0, 6.28); d = rnd(3.6, 5.4); q = rnd(.2, .5); put(g, rock(740 + i, (q, q, q * .7), 9, 1, 'rock'), (math.cos(a) * d, -2.5 + math.sin(a) * d, q * .2), rz(a))
     for i in range(11): a = i * .57; g.card(V((-2.4 + math.cos(a) * 1.7, -3 + math.sin(a) * 1.7, 8.8)), -Z, V((math.cos(a), math.sin(a), 0)), rnd(1.6, 3.2), 1.2, 'leaf_vine', 0, 2)
     for w, p, a in (('light_ice', (-2.2, -3, 6.2), 0), ('light_moss', (-9.6, 5.4, 2.4), 0), ('light_moss', (1.2, 11.6, 2.6), 0), ('light_rune', (9.8, 6.4, 1.5), 0), ('bones_human', (-2.6, .8, .05), .6), ('campfire', (1.8, -3.6, .05), 0), ('barrel_a', (3.9, -4.6, .05), 0), ('crate_a', (4.3, -3.4, .05), .3), ('bucket_a', (1.0, -5.2, .05), 0), ('bones_human', (8.0, 3.4, .05), 2), ('lantern_wall', (-1.35, -11.2, 1.9), pi / 2)): socket(w, p, a)
-    socket('room', (0, 1.6, 2.6), 0, (27, 27, 7)); socket('room', (0, -13, 1.6), 0, (5, 5, 5)); return g
+    [socket('room', p, 0, s) for p, s in (((0, -2.5, 3.0), (13, 13, 7.4)), ((-9.4, 5.2, 1.9), (7, 7.6, 4.2)), ((9.4, 5.4, 1.9), (7, 7.6, 4.2)), ((.4, 10, 1.9), (8, 9.5, 4.4)), ((0, -12.4, 1.5), (5.4, 8, 4.6)))]; return g
 def barrow():
     """Burial mound: a stone door, a low passage, two side cells and the chamber of a king."""
     g = Geo()

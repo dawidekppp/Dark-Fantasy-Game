@@ -213,7 +213,20 @@ func _moonwell() -> void:
 
 func _bloom() -> void:
 	_scatter([&"poppy_a", &"foxglove_a", &"daisy_a", &"heather_a"], 150, 0.6, 21.0, {reach = 170.0, sizes = Vector2(0.9, 1.7)})
+	_scatter([&"mushroom_glow"], 34, 1.6, 17.0, {reach = 170.0, sizes = Vector2(0.8, 2.0)})
 	_b.put(&"boulder_a", 0.0, 0.0, _f(0, 6), {sink = 0.4, size = 1.3})
+	for i in 6:   # The whole meadow shines at night.
+		var a := i * TAU / 6.0
+		var d := 3.0 if i % 2 == 0 else 11.0
+		_b.after(func() -> void:
+			var l := OmniLight3D.new()
+			l.light_color = Color(0.45, 0.75, 1.0)
+			l.light_energy = 1.1
+			l.omni_range = 9.0
+			l.distance_fade_enabled = true
+			l.distance_fade_begin = 70.0
+			l.position = _b.ground(cos(a) * d, sin(a) * d) + Vector3(0, 1.3, 0)
+			_b.root.add_child(l))
 
 
 func _motherlode() -> void:

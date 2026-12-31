@@ -27,12 +27,9 @@ edge_trees = Dictionary[StringName, float]({
 &"birch_b": 1.0
 })
 undergrowth = Dictionary[StringName, float]({
-&"heather_a": 16.0,
-&"poppy_a": 10.0,
-&"daisy_a": 12.0,
-&"tallgrass_a": 20.0,
-&"drygrass_a": 12.0,
 &"bush_scrub": 1.2,
+&"bush_a": 1.2,
+&"pebbles_a": 1.6,
 &"boulder_a": 0.8,
 &"monolith": 0.09,
 &"rock_c": 1.6,
@@ -40,12 +37,12 @@ undergrowth = Dictionary[StringName, float]({
 &"stump_b": 0.1
 })
 grass = Dictionary[StringName, float]({
-&"grass_a": 4.5,
-&"tallgrass_a": 3.0,
-&"drygrass_a": 1.6,
-&"heather_a": 1.1,
-&"daisy_a": 0.7,
-&"poppy_a": 0.55,
+&"grass_a": 4.0,
+&"tallgrass_a": 4.5,
+&"drygrass_a": 2.4,
+&"heather_a": 2.2,
+&"daisy_a": 1.1,
+&"poppy_a": 0.8,
 &"flower_a": 0.6
 })
 tree_scale = Vector2(0.8, 1.2)
