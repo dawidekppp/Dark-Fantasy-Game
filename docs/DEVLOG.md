@@ -2,7 +2,36 @@
 
 Newest session first.
 
-@@S9@@
+## Session 9, 2026-12-31: phase 5 in one version (0.8.0)
+
+Lands, giants and ocean come together here. This branch contains pull requests 7 to 10.
+
+### Changed in the merge
+
+- **One rule for blades and shields:** `Arms` with `data/items/arms.json`. The best blade, shield and coat in the pack count once. The star blade, leviathan blade and ironwood shield moved there from `Gear`, which keeps boots, lanterns, compass and diving things.
+- Giants plan their rounds clear of scenery (`WorldData.scenery`) and bridges. Places that live events add keep 45 m away from a round.
+- A sword reaches a giant's leg from a boat or while swimming, and a sea animal from the shore.
+- **Help for an expedition** (`ExpeditionBook.PROVISIONS`): guide, second wagon, tracker, healer. The price grows with the square of the danger.
+- **Large buildings** (`data/home/buildings.grand.json`): coaching stable, travellers' gatehouse, windmill, founder in stone, high lantern. The first two have levels that carry more, shorten the way and mark hidden places.
+- Lamp oil from whale oil gives 4 instead of 3, it lost money before.
+
+### Tested
+
+| Check | Result |
+|---|---|
+| `test_phase5 part=together`: coast with Fenstrider and kraken, coast with Cragback and megalodon | 0 failures: live events, a blow on the giant, diving, saving, loading, home, selling |
+| `test_phase5 part=rounds`: all six giants in seven regions | all reach every stop. One early run on a busy machine hit its time limit without a result; four later runs of the same land passed |
+| `test_newgoods`: every dish, potion and workplace craft made with the real pots, furnace and hands | 0 failures |
+| Saves written by 0.7.0, at home and on the coast | money, goods and buildings kept, travel and return work |
+| All tests of giants, ocean and lands, and of shop, home, works, loop, explore, play and expeditions | 0 failures in the last run. Tests that had become outdated were corrected: places of the giants' tests, waves, sea goods as a source |
+| `sim_economy`, 60 days, two seeds | 5,200 to 8,300 coins left on day 60 with goals still open. Without the new things to buy it was 15,000 to 44,000 |
+
+### Open
+
+- Never played by a person. Frame rate on a real graphics card and the sounds by ear are unknown.
+- The simulated shopkeeper brings home far more than the shop can sell: goods worth about 90,000 coins lie in store on day 60.
+- The body of the player does not move at work stations or at the oars.
+
 ## Session 8, 2026-12-31: the ocean and its legends
 
 How it is built: [OCEAN.md](OCEAN.md).

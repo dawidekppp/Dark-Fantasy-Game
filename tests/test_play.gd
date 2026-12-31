@@ -152,7 +152,7 @@ func _swimming() -> void:
 	var p := world.player
 	await _frames(90)
 	_expect(p.mode == Player.Mode.SWIM, "deep water switches to swimming")
-	_expect(absf(p.global_position.y - (0.0 - Player.SWIM_DEPTH)) < 0.35, "player floats at the surface (feet at %.2f)" % p.global_position.y)
+	_expect(absf(p.global_position.y + Player.SWIM_DEPTH) < 0.9 and not p.underwater, "player floats at the surface and rides the waves (feet at %.2f)" % p.global_position.y)
 	Input.action_press("dive")
 	await _frames(150)
 	_expect(p.underwater and p.global_position.y < -3.0, "diving works (feet at %.1f)" % p.global_position.y)

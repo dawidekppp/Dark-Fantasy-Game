@@ -208,6 +208,17 @@ func _smoke_test() -> void:
 		model.free()
 	newer = newer and tall and g.property != null and Arms.note(&"rime_blade") != ""
 	note.call("giants and their goods in the build: %s" % tall)
+	# The rest of phase 5: regions, sea, large buildings. Everything that is only named in data has to be in the build.
+	var whole: bool = Regions.all().size() == 12 and Property.catalogue().has("high_lantern")
+	for id: String in SeaLife.table():
+		var def := Species.of(StringName(id))
+		whole = whole and def != null and def.models.all(func(m: StringName) -> bool: return ResourceLoader.exists("res://assets/models/creatures/%s.glb" % m))
+	for b: Dictionary in Property.catalogue().values():
+		whole = whole and (String(b.get("model", "")) == "" or ResourceLoader.exists(Structure.path_of(b.model)))
+	for id: StringName in Items.all():
+		whole = whole and ResourceLoader.exists("res://assets/models/items/%s.glb" % id)
+	newer = newer and whole
+	note.call("regions, sea animals, buildings and goods in the build: %s" % whole)
 	Input.action_press("move_forward")
 	var from := world.player.global_position
 	var t := Time.get_ticks_msec()

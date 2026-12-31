@@ -62,3 +62,7 @@ Changing what the generator produces moves things in a saved expedition: bump `E
 | A tree | `VegetationLibrary.TREES` and the end of `TREE_IDS`, then `tools/bake_impostors.gd -- only=<id>` |
 
 `tests/test_lands.tscn` checks this: `part=places`, `part=events`, `part=finds`, `part=old slot=71` (a save of an older version). `tests/capture.tscn` can take `new=barrow` to put a place where a rich spot is and `omen=red` for a sky.
+
+## Help for an expedition
+
+`ExpeditionBook.PROVISIONS` lists what can be paid for before leaving. The choice travels in `Session.place` (`provisions`, `hold`, `guided`) and is remembered for the next journey. A new kind needs an entry there and its effect in `expedition_run.gd`. Buildings with the effects `stable` and `maps` add to it, see `wagon_room()`, `haste()` and `depart()`.

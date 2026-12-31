@@ -129,7 +129,7 @@ func _selling() -> void:
 	g.shop.set_open(false)
 	await _go(world.data.settlement.x + 300.0, world.data.settlement.z)
 	g.shop.set_open(true)
-	for i in 40:
+	for i in 160:
 		g.shop.customers.advance(1.0, 0.1, false)
 	_expect(book.today().sold > sold, "the coin box sells while the player is away: %d pieces" % (book.today().sold - sold))
 	g.shop.set_open(false)

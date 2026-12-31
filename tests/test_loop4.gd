@@ -267,7 +267,7 @@ func _kitchen() -> void:
 ## Every part of every recipe, potion and craft has to come from somewhere.
 func _craft() -> void:
 	var text := ""
-	for f: String in ["res://src/gameplay/forage.gd", "res://src/gameplay/loot.gd", "res://src/gameplay/fishing.gd", "res://src/gameplay/lumber.gd", "res://src/shop/shop.gd", "res://data/expeditions/regions.json", "res://data/production/crops.json", "res://src/home/property.gd", "res://src/expedition/expedition_placer.gd", "res://data/home/buildings.json", "res://data/expeditions/place_loot.json", "res://data/expeditions/regions.json"]:
+	for f: String in ["res://src/ocean/sea_garden.gd", "res://src/ocean/sea_places.gd", "res://src/ocean/shoals.gd", "res://src/gameplay/forage.gd", "res://src/gameplay/loot.gd", "res://src/gameplay/fishing.gd", "res://src/gameplay/lumber.gd", "res://src/shop/shop.gd", "res://data/expeditions/regions.json", "res://data/production/crops.json", "res://src/home/property.gd", "res://src/expedition/expedition_placer.gd", "res://data/home/buildings.json", "res://data/expeditions/place_loot.json", "res://data/expeditions/regions.json"]:
 		text += FileAccess.get_file_as_string(f)
 	for f in DirAccess.get_files_at("res://data/creatures"):
 		text += FileAccess.get_file_as_string("res://data/creatures/" + f)

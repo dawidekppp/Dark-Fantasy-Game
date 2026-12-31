@@ -100,7 +100,7 @@ func _rounds() -> void:
 	_expect(b != null, "a giant lives here: %s" % (b.def.title if b else "none"))
 	e.player_present = false
 	p.set_physics_process(false)
-	world.env.hour = 22.0 if b.def.id == &"shepherd" else 9.0
+	world.env.hour = 22.0 if b.def.id == &"shepherd" or b.info.sleeps == "day" else 9.0   # Awake, whatever its habits.
 	world.env.frozen_time = true
 	var brain := b.brain as GiantBrain
 	var stops := {}
