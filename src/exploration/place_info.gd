@@ -36,6 +36,22 @@ const KINDS := {
 	crystals = ["Crystal field", "crystal", 1, "Stones that glow after dark. Good ones can be carried away."],
 	aqueduct = ["Broken aqueduct", "ruin", 0, "It carried water to a city nobody can name."],
 	landing = ["Boat landing", "boat", 0, "A jetty with a boat that anybody may use."],
+	barrow = ["Burial mound", "grave", 2, "A green hill with a stone door. The passage is low, and it goes a long way in."],
+	cavern = ["Great cavern", "cave", 2, "Halls under the hill, joined by passages. Light falls in through a hole in the roof."],
+	old_fort = ["Ruined fort", "castle", 2, "The walls were broken from the inside. The graves behind them are neat."],
+	broken_bridge = ["Broken bridge", "ruin", 1, "Two banks, two ramps and nothing in between. Somebody left a chest where the road ends."],
+	lost_expedition = ["Lost expedition", "tent", 1, "Tents, instruments and an open journal. They meant to be back before dark."],
+	hidden_glen = ["Hidden glen", "tree", 0, "A ring of birches and more flowers than the season allows. Nothing here runs from you at first."],
+	overgrown_shrine = ["Overgrown shrine", "shrine", 1, "A stone face as high as a house. The forest is halfway through swallowing it."],
+	ziggurat = ["Stepped temple", "temple", 3, "Black steps to a roof of gold. The door is not at the top."],
+	cloister = ["Ruined abbey", "temple", 2, "A covered walk round a garden gone wild, and the west front of a church without a church."],
+	sunken_ruin = ["Sunken ruin", "ruin", 2, "Columns up to their knees in mud. It is still going down."],
+	crater = ["Fallen star", "crystal", 1, "Trees lie flat, all pointing away. The thing in the middle is still warm."],
+	cache = ["Hidden cache", "mine", 0, "Fresh earth, a cairn, a forgotten spade."],
+	moonwell = ["Moonwell", "stones", 0, "The water shows the moon, even at noon. Those who drink are mended."],
+	bloom = ["Great bloom", "flask", 0, "Everything flowers at once here, once in a lifetime. The rare ones too."],
+	motherlode = ["Mother lode", "mine", 0, "A vein so rich that whoever found it did not dare to go home for tools."],
+	steam_vents = ["Steam vents", "flask", 1, "The ground breathes out. Sulphur, black glass, and warmth in the worst weather."],
 }
 const DANGER: Array[String] = ["Quiet", "Keep your eyes open", "Dangerous", "Do not go unarmed"]
 

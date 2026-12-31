@@ -6,6 +6,7 @@ signal discovered(poi: Dictionary)
 
 const LOAD_RANGE := 750.0
 const FIND_RANGE := 42.0
+const FIND_NEAR := {cache = 7.0, hidden_glen = 24.0, motherlode = 26.0}
 const BUDGET_USEC := 2500
 
 var data: WorldData
@@ -56,7 +57,7 @@ func refresh() -> void:
 	for p in data.pois:
 		var d := _focus.distance_to(Vector2(p.x, p.z))
 		_stream(p.id, d, LOAD_RANGE, _build.bind(p))
-		if d < (60.0 if p.type == "settlement" else FIND_RANGE) and not found.has(p.id):
+		if d < (60.0 if p.type == "settlement" else float(FIND_NEAR.get(p.type, FIND_RANGE))) and not found.has(p.id):
 			found[p.id] = true
 			discovered.emit(p)
 	for i in data.bridges.size():
@@ -86,7 +87,7 @@ func _build(root: Node3D, p: Dictionary) -> void:
 	if p.type == "settlement":
 		HomeYard.new(b).build()
 	else:
-		var l := PlaceLayouts.new(b)
+		var l: PlaceLayouts = WildLayouts.new(b) if WildLayouts.knows(p.type) else PlaceLayouts.new(b)
 		b.layout = l
 		if p.type == "arrival":
 			ExpeditionCamp.arrival(b)

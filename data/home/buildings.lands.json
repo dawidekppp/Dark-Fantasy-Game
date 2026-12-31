@@ -1,0 +1,5 @@
+{
+	"moonwell": {"title": "Moonwell", "cat": "Trade", "model": "moonwell", "coins": 900, "goods": {"quartz": 8, "frost_crystal": 3, "snow_lotus": 1}, "rank": 1, "max": 1, "work": 14, "text": "A ring of stones around water that keeps the moon. Whoever drinks before a journey leaves with healed wounds and five minutes of moonlight in the blood.", "effect": "moonwell", "charm": 5},
+	"vine_idol": {"title": "Garden face", "cat": "Decoration", "model": "vine_idol", "coins": 600, "goods": {"clay": 12, "amber": 3, "gold_nugget": 2}, "rank": 2, "max": 1, "work": 12, "text": "A copy of the stone faces of the Green Maw. People come a long way to have an opinion about it.", "charm": 7},
+	"trophy_stone": {"title": "Stone of finds", "cat": "Decoration", "model": "obelisk", "coins": 260, "goods": {"fossil": 3, "obsidian": 4}, "rank": 1, "max": 2, "work": 6, "text": "Set with spirals and black glass. It tells every guest that you have been out there.", "charm": 4}
+}

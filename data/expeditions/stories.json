@@ -1,0 +1,314 @@
+{
+	"lost_expedition": [
+		{
+			"title": "The surveyor's log",
+			"text": "Day 6. The ridge is not where the old map puts it. Harl says the map is wrong. I say the ridge is.\n\nDay 7. Forty paces of chain are missing. Nobody admits it.\n\nDay 8. We heard the chain in the night, being pulled along the ground, slowly, round the camp.",
+			"clue": "cache"
+		},
+		{
+			"title": "Paymaster's note",
+			"text": "Wages for nine, buried where the light of our fire just reaches the first big stone. If you are not one of the nine, there are fewer of us to mind than there should be.",
+			"clue": "cache"
+		},
+		{
+			"title": "The botanist's journal",
+			"text": "I have eaten the black lumps from under the oaks for a week and feel splendid. With eggs. Always with eggs, and take the pan off before you think you should.",
+			"recipe": "truffle_eggs"
+		},
+		{
+			"title": "A page in a careful hand",
+			"text": "The white orchid cannot be found by looking for it. Look for the place the animals walk straight through. In spirit, over a small flame, it does the same for a man.",
+			"formula": "veil_draught"
+		},
+		{
+			"title": "Letter, not sent",
+			"text": "Dearest, the work is going well. The guide left us yesterday and took the good boots. We have plenty of everything except light."
+		},
+		{
+			"title": "Last page",
+			"text": "If you find the compass, keep it. It never once pointed north and it never once was wrong."
+		}
+	],
+	"barrow": [
+		{
+			"title": "Scratched into the lintel",
+			"text": "WE DUG. WE SAW. WE PUT HIM BACK.\n\nBelow, smaller: not all of it"
+		},
+		{
+			"title": "A robber's tally",
+			"text": "One torc, bent. One mask, cold to hold. Osk went in for the second chest and called out that there was somebody helping him carry it. We did not wait.",
+			"clue": "cache"
+		},
+		{
+			"title": "Rubbing of a grave stone",
+			"text": "Here he sits who took the hill from the wind. Bring him bread. Bring him news. Do not bring him light."
+		}
+	],
+	"cavern": [
+		{
+			"title": "Chalk on the wall",
+			"text": "LEFT is dry. RIGHT is deep. STRAIGHT ON sings, do not sing back."
+		},
+		{
+			"title": "Miner's slate",
+			"text": "Eleven days in. Oil for two. Buried my share outside, by the crooked stone, because I no longer trust the other one. There were only ever two of us.",
+			"clue": "cache"
+		},
+		{
+			"title": "A child's drawing",
+			"text": "Four figures holding hands under a round hole with the sun in it. The fourth is much taller than the others and has no face."
+		}
+	],
+	"old_fort": [
+		{
+			"title": "Captain's order book",
+			"text": "The gate is to be kept shut. The gate is to be kept shut from the inside. The gate is to be kept shut from the inside by at least four men, awake."
+		},
+		{
+			"title": "Duty roster",
+			"text": "Every name is crossed out in the same ink, in the same hand. The last name is the hand's own."
+		},
+		{
+			"title": "Quartermaster's receipt",
+			"text": "Received: 40 loaves, 3 barrels of oil, pay chest (1). Issued: pay chest (1), to the ground, on the captain's word, bearing noted on the back.",
+			"clue": "cache"
+		}
+	],
+	"broken_bridge": [
+		{
+			"title": "Toll keeper's ledger",
+			"text": "Two coppers a head, four a cart. On the last page: 'One rider, no horse, came from the middle.'"
+		},
+		{
+			"title": "Mason's bill",
+			"text": "For one bridge, whole. Paid in full. For the same bridge, again. Paid in full. For the same bridge, a third time. Refused.",
+			"clue": "cache"
+		}
+	],
+	"overgrown_shrine": [
+		{
+			"title": "Offerings, in order",
+			"text": "First week: fruit. Second week: a goat. Third week: nothing, and see, the rain came anyway. Fourth week: we are sorry. We are so sorry."
+		},
+		{
+			"title": "Leaves pressed in wax",
+			"text": "Red fruit, thin crust, honey, a hot oven. The face likes the smell. So does everybody else.",
+			"recipe": "redpaw_tart"
+		}
+	],
+	"ziggurat": [
+		{
+			"title": "A soldier's last letter",
+			"text": "They put the gold where it can be seen and the truth where it can't. The stair is for kings. The door on the side is for the ones who had to carry him.",
+			"clue": "cache"
+		},
+		{
+			"title": "Carved in five languages",
+			"text": "He made the rain. He made too much of it. He is kept under stone now, dry, as he asked."
+		},
+		{
+			"title": "Kitchen tablet",
+			"text": "Meat, onion, one red fruit, and pepper until the cook weeps. Serve to the priests before they decide anything.",
+			"recipe": "jungle_curry"
+		}
+	],
+	"cloister": [
+		{
+			"title": "Rule of the house",
+			"text": "We rise at the ninth hour. We do not say of what. Whoever hears a tenth bell shall stay in his cell and count the brothers in the morning."
+		},
+		{
+			"title": "Brother cellarer's confession",
+			"text": "I told the abbot that the silver went to the poor. It went under a cairn. I was going to be the poor.",
+			"clue": "cache"
+		},
+		{
+			"title": "Herbal, one leaf",
+			"text": "Of amber: it is old summer. Grind it, give it to hot spirit, and it will give the summer back to your legs.",
+			"formula": "amber_tonic"
+		},
+		{
+			"title": "Bakehouse board",
+			"text": "Feast bread: dough, honey, and the gold threads from the downs. Two pinches. Brother Ansgar uses three and is spoken of.",
+			"recipe": "sunthread_loaf"
+		}
+	],
+	"sunken_ruin": [
+		{
+			"title": "Tide marks",
+			"text": "Lines cut in a column, one for each year, each a hand higher. Next to the last: 'We could move.' Next to it, in another hand: 'He cannot.'"
+		},
+		{
+			"title": "Wax tablet in a jar",
+			"text": "The treasury was carried up to dry ground before the third step went under. The bearers were paid and thanked and are also up there.",
+			"clue": "cache"
+		}
+	],
+	"camp": [
+		{
+			"title": "Charcoal on a board",
+			"text": "Gone for water. Back soon.\n\nThe board has moss on it."
+		},
+		{
+			"title": "A list",
+			"text": "Things we heard last night: owl, owl, fox, Tam, owl, something being Tam."
+		},
+		{
+			"title": "Scrap of a map",
+			"text": "Three crosses. Two are crossed out. The third has a small drawing of a spade.",
+			"clue": "cache"
+		}
+	],
+	"ruin_tower": [
+		{
+			"title": "Watchman's lines",
+			"text": "Saw a light on the ridge. Answered it. Every night since it is one ridge closer."
+		},
+		{
+			"title": "Under a loose step",
+			"text": "My brother knows about the chest. My brother does not know that I moved it.",
+			"clue": "cache"
+		}
+	],
+	"ruin_cabin": [
+		{
+			"title": "Trapper's sums",
+			"text": "Six snares, six hares. Six snares, six hares. Six snares, seven hares."
+		},
+		{
+			"title": "Notched stick and note",
+			"text": "For Marit: the money is not in the house. Go to where we ate the apples.",
+			"clue": "cache"
+		}
+	],
+	"ruin_house": [
+		{
+			"title": "Family book",
+			"text": "The names go back nine generations. The last three children have the same name, the same birthday and the same small drawing of a door."
+		}
+	],
+	"castle": [
+		{
+			"title": "Steward's inventory",
+			"text": "Item: one crown, wet. We dry it each evening. Item: one crown, wet."
+		},
+		{
+			"title": "Order, never delivered",
+			"text": "Take what is in the small coffer outside the walls and lose the way back.",
+			"clue": "cache"
+		}
+	],
+	"temple": [
+		{
+			"title": "Half a prayer",
+			"text": "...and what we threw into the pool, let it not be counted, and what the pool gave back, let it not be fed."
+		}
+	],
+	"mine": [
+		{
+			"title": "Foreman's board",
+			"text": "Lost today: 0. Lost today: 0. Found today: 1."
+		},
+		{
+			"title": "Pay slip with writing on the back",
+			"text": "The rich vein is real. I told them it ran out. If my lungs last until spring it is mine.",
+			"clue": "wonder"
+		}
+	],
+	"lab_ruin": [
+		{
+			"title": "Notebook, burned at the edges",
+			"text": "It falls once in a lifetime. Ground, cold, with the flower from the top of the world, it stays awake in the bottle. Do not drink it to see. Drink it to be seen.",
+			"formula": "starlight"
+		},
+		{
+			"title": "Margin note",
+			"text": "The subject reports no pain. The subject reports nothing. The subject is writing this."
+		}
+	],
+	"lost_village": [
+		{
+			"title": "Notice at the well",
+			"text": "The rope was cut from below."
+		},
+		{
+			"title": "Will and testament",
+			"text": "To my son the house. To my daughter the truth, which is that the house is worth nothing and the rest is under the cairn.",
+			"clue": "cache"
+		}
+	],
+	"stone_circle": [
+		{
+			"title": "Counting song",
+			"text": "Nine stood up and eight sat down, seven wore the king's own crown. If you count them, count aloud. If they answer, thank the crowd."
+		}
+	],
+	"great_tree": [
+		{
+			"title": "Wax seal on the bark",
+			"text": "Here the kingdom of the Hoarwood was asked to swear loyalty. It did not say no. It has not finished answering."
+		}
+	],
+	"shrine": [
+		{
+			"title": "Small folded paper",
+			"text": "For the road there. For the road back I will bring something better.",
+			"clue": "wonder"
+		}
+	],
+	"watchtower": [
+		{
+			"title": "Lookout's sketch",
+			"text": "The whole country, drawn from up there with great care. One place has been scratched out so hard that the paper is torn.",
+			"clue": "wonder"
+		}
+	],
+	"lighthouse": [
+		{
+			"title": "Keeper's log",
+			"text": "Ship. Ship. No ship, but it answered the light like one."
+		}
+	],
+	"battlefield": [
+		{
+			"title": "Letter in a boot",
+			"text": "They told us the other side had sent for something. We were so busy being afraid of it that we never asked what our side had sent for."
+		},
+		{
+			"title": "Bloody map",
+			"text": "The pay wagon never reached us. I know, because I was driving it.",
+			"clue": "cache"
+		}
+	],
+	"moonwell": [
+		{
+			"title": "Cut into the rim",
+			"text": "Take one mouthful. Leave one word. Do not take back the word."
+		}
+	],
+	"motherlode": [
+		{
+			"title": "A sentence on a tent flap",
+			"text": "If I go for tools somebody will find it. If I stay I will starve. I will decide tomorrow."
+		}
+	],
+	"hidden_glen": [
+		{
+			"title": "Carved on the bench",
+			"text": "I sat here for an afternoon. When I came home they had stopped looking for me."
+		}
+	],
+	"steam_vents": [
+		{
+			"title": "Tin sign",
+			"text": "Do not cook on the vents. It answers to the smell."
+		}
+	],
+	"crater": [
+		{
+			"title": "Fresh writing on bark",
+			"text": "It was singing when I came. It stopped when I sang along. Lotus and hot water for the hands afterwards.",
+			"recipe": "lotus_tea"
+		}
+	]
+}

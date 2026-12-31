@@ -42,6 +42,8 @@ ambience = &"shore"
 temperature = 12.0
 move_factor = 1.0
 weather = Dictionary[StringName, float]({
+&"drizzle": 1.5,
+&"mist": 2.0,
 &"clear": 4.0,
 &"cloudy": 4.0,
 &"wind": 4.0,

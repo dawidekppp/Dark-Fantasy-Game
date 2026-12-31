@@ -109,7 +109,7 @@ func _player_felt() -> float:
 		return INF
 	var d := c.global_position.distance_to(p.global_position)
 	# Animals that stand their ground also see you when you hold still.
-	return d / maxf(c.eco.player_noise, 0.0 if def.temper == T.TIMID or def.id == &"hollow" else 0.85)
+	return d / p.presence / maxf(c.eco.player_noise, 0.0 if def.temper == T.TIMID or def.id == &"hollow" else 0.85)
 
 
 func _nearest(kinds: Array[StringName], within: float) -> Creature:

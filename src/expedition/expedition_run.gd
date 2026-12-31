@@ -10,6 +10,8 @@ var game: Gameplay
 var place := {}
 var hold := Inventory.new("Wagon", HOLD)
 var beaten := {}                    ## Dangerous animals brought down on this trip.
+var finds := Discoveries.new()
+var happenings := Happenings.new()
 var _began := -1.0                  ## World hour of arrival.
 var _good := Vector3.INF            ## Last spot well inside the map.
 var _timer := 0.0
@@ -25,6 +27,9 @@ static func depart(g: Gameplay, to: Dictionary) -> void:
 	var w := g.world
 	w.player.controls_enabled = false
 	g.journeys.left_for(to)
+	if g.property.has("moonwell"):   # One mouthful before the road.
+		w.player.health = 100.0
+		g.tonics.active[&"moon"] = 300.0
 	await w.hud.fade(1.0, 0.9, to.name)
 	pass_time(w.env, to.hours)
 	Session.leave_home(to)
@@ -47,7 +52,7 @@ func go_home() -> void:
 	await world.hud.fade(1.0, 0.9, "The road home")
 	pass_time(world.env, place.hours)
 	var book := game.journeys
-	var shut := Regions.all().keys().filter(func(k: String) -> bool: return book.locked(k) != "")
+	var shut := Regions.kinds().filter(func(k: String) -> bool: return book.locked(k) != "")
 	var deep := book.depth(place.kind)
 	var best := int(book.record(place.kind).best)
 	book.came_back(place, worth, false)
@@ -122,7 +127,7 @@ func _seen() -> int:
 func unseen() -> int:
 	var n := 0
 	for p in world.data.pois:
-		n += 1 if p.type != "lode" and not world.places.found.has(p.id) else 0
+		n += 1 if p.type != "lode" and not p.type in WildPlaces.SECRET and not world.places.found.has(p.id) else 0
 	return n
 
 
@@ -135,6 +140,10 @@ func setup(w: World) -> void:
 	place.tier = int(place.tier)
 	place.seed = int(place.seed)
 	var d := w.data
+	add_child(finds)
+	finds.setup(self)
+	add_child(happenings)
+	happenings.setup(self)
 	w.places.found["arrival"] = true
 	var event := Conditions.event_of(place)
 	w.creatures.boldness = (1.0 + 0.45 * (place.tier - 1)) * float(event.get("beasts", 1.0))
@@ -159,7 +168,7 @@ func setup(w: World) -> void:
 
 ## Rain falls as snow in the cold lands.
 func _weather(event: Dictionary) -> StringName:
-	if place.kind == "frozen":
+	if place.kind in ["frozen", "peaks"]:
 		return {rain = &"snow", storm = &"snowstorm"}.get(event.weather, StringName(event.weather))
 	return StringName(event.weather)
 
@@ -193,7 +202,7 @@ func welcome() -> void:
 	world.hud.announce(place.name, "%s, %s" % [Regions.of(place.kind).title, Regions.DEPTHS[place.tier - 1].to_lower()])
 	# The driver points out the great place and what lies nearest.
 	game.chart.hear("heart")
-	var near: Array = world.data.pois.filter(func(p: Dictionary) -> bool: return not p.type in ["arrival", "lode"] and p.id != "heart")
+	var near: Array = world.data.pois.filter(func(p: Dictionary) -> bool: return not p.type in ["arrival", "lode"] and not p.type in WildPlaces.SECRET and p.id != "heart")
 	var camp := Vector2(world.data.settlement.x, world.data.settlement.z)
 	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Vector2(a.x, a.z).distance_squared_to(camp) < Vector2(b.x, b.z).distance_squared_to(camp))
 	for p: Dictionary in near.slice(0, 2):
@@ -205,7 +214,7 @@ func welcome() -> void:
 
 
 func to_dict() -> Dictionary:
-	return {beaten = beaten, hold = hold.to_dict(), began = _began, generator = ExpeditionGenerator.VERSION}
+	return {beaten = beaten, hold = hold.to_dict(), began = _began, finds = finds.to_dict(), happenings = happenings.to_dict(), generator = ExpeditionGenerator.VERSION}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -214,6 +223,9 @@ func from_dict(d: Dictionary) -> void:
 	beaten = d.get("beaten", {})
 	if int(d.get("generator", ExpeditionGenerator.VERSION)) != ExpeditionGenerator.VERSION:
 		Session.arriving = true   # The land was reshaped since: start from the camp again.
+	else:
+		finds.from_dict(d.get("finds", {}))
+		happenings.from_dict(d.get("happenings", {}))
 	_began = d.get("began", world.env.day * 24.0 + world.env.hour)
 
 

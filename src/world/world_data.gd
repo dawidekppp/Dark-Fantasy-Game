@@ -12,6 +12,7 @@ const HASH_CELL := 64.0       ## Spatial hash used for river segments.
 const HASH_N := 128
 const STRATA := 19.0               ## Thickness of the rock layers that form cliff bands.
 const RIVER_BANK := 26.0      ## Distance over which river banks blend into the terrain.
+const CAVES: Array[String] = ["cave_rock", "cave_ice", "cave_sea"]   ## Dug into a hill of their own.
 const CAVE_HILL := 46.0            ## Reach of the hill around a cave.
 const ROAD_N := 2048               ## Road distance field, 4 m per texel.
 const ROAD_REACH := 24.0           ## Metres covered by the field on both sides of a road.
@@ -37,6 +38,11 @@ var settlement := Vector3.ZERO
 var settlement_rot := 0.0
 var settlement_flat := 74.0       ## Levelled ground around the settlement or camp, then the width over which it blends into the land.
 var settlement_blend := 80.0
+## Only on expeditions: where the sea lies, metres from the middle to the shoreline that way, and the radius of the land.
+var sea_dir := Vector2.ZERO
+var shore_line := 0.0
+var land_radius := 0.0
+var glades: Array[Vector3] = []   ## x, z, radius of open ground in the woods. Grass and flowers grow there, trees do not.
 
 var _segs := PackedFloat32Array()
 var _pads := PackedFloat32Array()       ## x, z, level, flat radius, blend width, rotation, hill height per levelled building site.
@@ -94,9 +100,9 @@ func build_pads(sizes: Dictionary) -> void:
 			level += h
 			lowest = minf(lowest, h)
 		level = lerpf(level / 10.0, lowest, 0.45)   # Sites are cut into a slope more than they are heaped up.
-		if p.type.begins_with("cave"):   # Dug into the slope: level with the ground in front of the mouth.
+		if p.type in CAVES:   # Dug into the slope: level with the ground in front of the mouth.
 			level = height_at(p.x + sin(p.rot) * s.x, p.z + cos(p.rot) * s.x)
-		list.append_array([p.x, p.z, level, s.x, s.y, p.rot, 7.0 if p.type.begins_with("cave") else 0.0])
+		list.append_array([p.x, p.z, level, s.x, s.y, p.rot, 7.0 if p.type in CAVES else 0.0])
 	_set_pads(list)
 
 

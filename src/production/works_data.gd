@@ -24,7 +24,7 @@ static func trades() -> Dictionary:
 
 
 static func _read(file: String) -> Dictionary:
-	return JSON.parse_string(FileAccess.get_file_as_string(DIR + file + ".json"))
+	return DataFiles.read(DIR + file + ".json")
 
 
 static func crafts() -> Dictionary[String, CraftDef]:

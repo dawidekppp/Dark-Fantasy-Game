@@ -59,6 +59,11 @@ static func _make(name: String, tree_height: float) -> Material:
 			m.set_shader_parameter("tint", Color(1.0, 0.80, 0.62))
 			m.set_shader_parameter("layer", 11.0)
 			m.set_shader_parameter("cover_layer", 6.0)
+		elif name == "rock_turf":   # Burial mounds: earth below, grass on top.
+			m.set_shader_parameter("layer", 1.0)
+			m.set_shader_parameter("cover_layer", 0.0)
+		elif name == "rock_cave":   # The inside of a cavern: no light from the sky, no snow or moss on the floor.
+			m.set_shader_parameter("sky", 0.1)
 		elif name == "rock_snow":
 			m.set_shader_parameter("always_snow", 1.0)
 		return m
@@ -140,7 +145,7 @@ static func _make(name: String, tree_height: float) -> Material:
 ## Untextured materials of items and kitchenware. c_<hex>_<roughness %>[_m for metal], glow_<name> for things that shine.
 static func _plain(name: String) -> StandardMaterial3D:
 	const GLOW := {glow_blue = [Color(0.10, 0.22, 0.42), Color(0.18, 0.5, 1.0), 1.4], glow_pale = [Color(0.72, 0.76, 0.86), Color(0.5, 0.6, 0.95), 0.35], glow_ember = [Color(0.5, 0.1, 0.03), Color(1.0, 0.28, 0.05), 2.2],
-		glow_frost = [Color(0.62, 0.78, 0.86), Color(0.3, 0.65, 0.95), 0.5], glow_moss = [Color(0.2, 0.4, 0.1), Color(0.4, 0.9, 0.25), 1.2], glow_flame = [Color(1.0, 0.6, 0.2), Color(1.0, 0.55, 0.16), 5.0]}
+		glow_frost = [Color(0.62, 0.78, 0.86), Color(0.3, 0.65, 0.95), 0.5], glow_moon = [Color(0.55, 0.66, 0.85), Color(0.45, 0.6, 1.0), 1.5], glow_moss = [Color(0.2, 0.4, 0.1), Color(0.4, 0.9, 0.25), 1.2], glow_flame = [Color(1.0, 0.6, 0.2), Color(1.0, 0.55, 0.16), 5.0]}
 	var s := StandardMaterial3D.new()
 	s.vertex_color_use_as_albedo = true
 	if name.begins_with("glow_"):
