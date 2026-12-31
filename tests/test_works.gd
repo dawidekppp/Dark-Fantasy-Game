@@ -150,7 +150,7 @@ func _rules() -> void:
 					least = minf(least, Items.of(StringName(a)).value)
 			cost += least * p.n if least < INF else 5.0 * p.n
 		var gain: float = Items.of(c.id).value * c.makes - cost
-		var trade: Dictionary = WorksData.trades()[WorksData.works()[c.works].trade]
+		var trade: Dictionary = WorksData.trades().get(WorksData.works()[c.works].get("trade", ""), {pay = 0})   # The workbench in the shop has no hired hand.
 		print("        %-10s %-18s %5.0f a round, %5.0f a day, wage about %d" % [c.works, c.id, gain, gain * 480.0 * 0.85 / c.work, trade.pay])
 		_expect_quiet(gain > 0.0, "%s loses money" % c.id)
 
@@ -321,6 +321,7 @@ func _staff() -> void:
 	# Near the player: people walk to their work.
 	world.env.hour = 9.0
 	g.shop.set_door(false)
+	store.max_bulk += 300.0   # The day before has filled it, and a full storeroom leaves carriers idle.
 	store.add(ItemStack.make(&"log", 8, 0.5))
 	prod.works.sawmill.output.add(ItemStack.make(&"plank", 12, 0.5))   # Something is always waiting to be fetched.
 	world.player.set_physics_process(true)
@@ -330,6 +331,7 @@ func _staff() -> void:
 		if world.townsfolk.residents.size() > 0 and i > 60:
 			break
 	_expect(world.townsfolk.active and world.townsfolk.nav.baked, "the yard is awake")
+	print("      storeroom %d of %d l, sawmill rack %d l" % [store.bulk(), store.max_bulk, prod.works.sawmill.output.bulk()])
 	var before := {}
 	for w in prod.staff():
 		before[w] = w.pieces

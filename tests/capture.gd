@@ -55,6 +55,9 @@ func _raise(e: String) -> void:
 		print("cannot place ", e, ": ", why)
 	var s := prop._add(e.get_slice("@", 0), prop._next, Vector2(n[0], n[1]), deg_to_rad(n[2]), n[3] if n.size() > 3 else 1.0)
 	prop._next += 1
+	if n.size() > 4:
+		s.level = int(n[4])
+		s._put_up()
 	prop._clear_ground(s)
 	prop._take_up(s)
 
@@ -137,9 +140,15 @@ func _shoot(s: Dictionary, out: String) -> void:
 		world.gameplay.shop.furnishing.grow(int(s.get("tier", "0")))
 		for r in String(s.get("rooms", "")).split("+", false):
 			world.gameplay.shop.furnishing.add_room(r)
-		world.gameplay.book.money = 900
-		world.gameplay.property.yard.add(ItemStack.make(&"plank", 40, 0.5))
+		world.gameplay.book.money = 5000
+		world.gameplay.book.reputation = 200.0
+		world.gameplay.property.yard.add(ItemStack.make(&"plank", 80, 0.5))
+		world.gameplay.shop.storage.max_bulk = 900.0
+		world.gameplay.shop.storage.add(ItemStack.make(&"plank", 40, 0.5))
 		for e in String(s.get("furniture", "")).split("+", false):
+			if e.ends_with("@auto"):   # Wherever there is room.
+				print(e, " ", _anywhere(e.get_slice("@", 0)))
+				continue
 			var n := e.get_slice("@", 1).split_floats(",")
 			print(e, " ", world.gameplay.shop.furnishing.add(e.get_slice("@", 0), Vector2(n[0], n[1]), int(n[2]), int(n[3]) if n.size() > 3 else 0))
 		world.gameplay.shop.rebuild()
@@ -168,7 +177,7 @@ func _shoot(s: Dictionary, out: String) -> void:
 		if s.has("page"):
 			world.gameplay.ui.panel.page = s.page
 			world.gameplay.ui.panel.refresh()
-		if world.gameplay.ui.panel and world.gameplay.ui.panel.card:
+		if world.gameplay.ui.panel and world.gameplay.ui.panel.card and world.gameplay.pack.stacks.size() > 2:
 			world.gameplay.ui.panel.card.show_stack(world.gameplay.pack.stacks[2], world.gameplay)
 		if world.gameplay.ui.station:
 			var st := world.gameplay.ui.station as StationView
@@ -230,6 +239,16 @@ func _shoot(s: Dictionary, out: String) -> void:
 		world.gameplay.shop.add_child(free)
 		free.transform = Transform3D(Basis.IDENTITY, Vector3(c[0], c[1], c[2])).looking_at(Vector3(c[3], c[4], c[5]))
 		free.make_current()
+	if s.has("see"):   # see=stove: from in front of that piece of furniture, away=metres
+		for q: Dictionary in world.gameplay.shop.furnishing.pieces:
+			if q.kind == s.see:
+				var f := Furnishing.front(q)
+				var far := float(s.get("away", "1.9"))
+				free = Camera3D.new()
+				free.fov = 62
+				world.gameplay.shop.add_child(free)
+				free.transform = Transform3D(Basis.IDENTITY, Vector3(q.x + f.x * far + f.y * 0.5, ShopLayout.F + 1.65, q.z + f.y * far - f.x * 0.5)).looking_at(Vector3(q.x, ShopLayout.F + 0.75, q.z))
+				free.make_current()
 	if s.has("pause"):
 		world.pause_menu.visible = true
 	get_viewport().disable_3d = false
@@ -259,6 +278,15 @@ func _shoot(s: Dictionary, out: String) -> void:
 	if s.has("ui"):
 		world.gameplay.ui.close()
 	print("saved %s at %s height %.1f biome %s  t=%d ms" % [s.shot, p, y, Biomes.of(w.biome_at(p.x, p.y)).title, Time.get_ticks_msec()])
+
+
+func _anywhere(kind: String) -> bool:
+	for zi in 60:
+		for xi in 60:
+			for turn in 4:
+				if world.gameplay.shop.furnishing.add(kind, Vector2(-7.5 + xi * 0.25, -7.5 + zi * 0.25), turn, 0) == "":
+					return true
+	return false
 
 
 func _find(at: String, w: WorldData) -> Vector2:
@@ -387,6 +415,11 @@ func _stock(customers: int) -> void:
 func _ui_arg(t: String) -> Variant:
 	var a := t.get_slice(":", 1)
 	var shop := world.gameplay.shop
+	if t.begins_with("homecoming"):
+		var haul: Array = []
+		for id: String in ["log", "venison", "chanterelle", "resin", "honeycomb", "iron_ore", "silver_ring", "idol", "old_coin", "fox_pelt", "rat_tail", "spider_silk"]:
+			haul.append(ItemStack.make(StringName(id), 3, 0.6).to_dict())
+		return {place = "Harrow Woods", kind = "temperate", tier = 1, worth = 640, best = 410, hours = 6.0, seen = 7, left = 5, beaten = {wolf = 2, rat = 4}, opened = ["coast"], deeper = 2, haul = haul}
 	if t.begins_with("shelf"):
 		return shop.fixtures[int(a)]
 	return shop.get(a) if t.begins_with("transfer") else a

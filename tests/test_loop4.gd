@@ -132,6 +132,7 @@ func _trade() -> void:
 	shelf.put(0, ItemStack.make(&"bread", 6, 0.6))
 	shelf.put(1, ItemStack.make(&"sage", 20, 0.6))
 	var s := ItemStack.make(&"bread", 1, 0.6)
+	book.fashion = &"tool"   # On a day when everybody wants a warm meal, bread may cost more.
 	var fair := book.share_who_pay(s)
 	book.set_price(&"bread", 34)
 	var dear := book.share_who_pay(s)

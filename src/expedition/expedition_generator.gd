@@ -59,6 +59,7 @@ func generate(place: Dictionary, report := Callable()) -> WorldData:
 	_w.build_pads(PoiPlacer.PADS.merged(ExpeditionPlacer.EXTRA_PADS))
 	_say(report, 0.92, "Looking for a trail")
 	Trails.new(_w).build()
+	_w.raise_banks()
 	_say(report, 1.0, "Making camp")
 	return _w
 

@@ -97,6 +97,23 @@ func build_pads(sizes: Dictionary) -> void:
 		if p.type.begins_with("cave"):   # Dug into the slope: level with the ground in front of the mouth.
 			level = height_at(p.x + sin(p.rot) * s.x, p.z + cos(p.rot) * s.x)
 		list.append_array([p.x, p.z, level, s.x, s.y, p.rot, 7.0 if p.type.begins_with("cave") else 0.0])
+	_set_pads(list)
+
+
+## Firm ground above the water at both ends of every bridge, so it can be stepped on wherever the banks are low.
+func raise_banks() -> void:
+	var list := _pads.duplicate()
+	for b in bridges:
+		for s: float in [-1.0, 1.0]:
+			var x: float = b.x + sin(b.rot) * s * (b.length * 0.5 + 4.0)
+			var z: float = b.z + cos(b.rot) * s * (b.length * 0.5 + 4.0)
+			var h := height_at(x, z)
+			if h < b.level + 1.25:
+				list.append_array([x, z, b.level + 1.5, 4.5, 6.0, 0.0, 0.0])
+	_set_pads(list)
+
+
+func _set_pads(list: PackedFloat32Array) -> void:
 	var cells: Array[PackedInt32Array] = []
 	cells.resize(HASH_N * HASH_N)
 	for i in cells.size():

@@ -58,7 +58,7 @@ func _poi(type: String) -> Dictionary:
 func _land_with(type: String) -> Dictionary:
 	if not world.at_home and not _poi(type).is_empty():
 		return _poi(type)
-	for luck: Array in [[7, 2], [12, 1], [12, 3]]:   # Seed and distance; hamlets are rare.
+	for luck: Array in [[7, 2], [12, 1], [12, 3], [21, 2], [33, 3]]:   # Seed and distance; hamlets are rare.
 		for kind: String in Regions.all():
 			if JSON.stringify(Regions.all()[kind]).contains('"%s"' % type):
 				await _start({kind = kind, tier = luck[1], seed = luck[0], hours = 6.0, name = kind})

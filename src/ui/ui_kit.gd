@@ -76,6 +76,8 @@ static func theme() -> Theme:
 		t.set_stylebox("focus", c, box(Color.TRANSPARENT, Color(GOLD, 0.6), 1, 4.0))
 	t.set_icon("checked", "CheckButton", _switch(true))
 	t.set_icon("unchecked", "CheckButton", _switch(false))
+	for k: String in ["checked", "unchecked"]:
+		t.set_icon(k, "CheckBox", _switch(k == "checked"))
 	t.set_icon("arrow", "OptionButton", _shape(16, 16, func(x: float, y: float) -> float: return 1.0 if y > 0.25 and y < 0.75 and absf(x - 0.5) < (0.75 - y) * 0.9 else 0.0, GOLD))
 	for g: String in ["grabber", "grabber_highlight"]:
 		t.set_icon(g, "HSlider", _shape(18, 18, func(x: float, y: float) -> float: return clampf((0.48 - absf(x - 0.5) - absf(y - 0.5)) * 12.0, 0.0, 1.0), GOLD if g == "grabber" else Color(1.0, 0.9, 0.65)))

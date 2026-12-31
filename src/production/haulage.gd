@@ -37,7 +37,8 @@ func work(w: Worker, dt: float, skipped: bool) -> void:
 	if not w.act.has("from"):
 		w.act = _next_trip(w)
 		if w.act.is_empty():
-			w.note = "Nothing to carry"
+			var full: bool = game.shop.storage.max_bulk - game.shop.storage.bulk() <= 5.0 and prod.works.values().any(func(p: Workplace) -> bool: return p.owned and not p.shared() and not p.output.stacks.is_empty())
+			w.note = "The storeroom is full" if full else "Nothing to carry"
 			return
 	var seen := w.body() != null and not skipped
 	w.act.t += dt

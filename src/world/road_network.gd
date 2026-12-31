@@ -14,6 +14,8 @@ const GATE_RADIUS := 66.0
 ## Lane bends inside the walls, from the square outwards (settlement space).
 const LANES := [[Vector2(11.5, 8.2), Vector2(27.0, 17.6)], [Vector2(-11.5, 8.5), Vector2(-30.0, 21.0)], [Vector2(-8.6, -9.5), Vector2(-11.8, -27.0), Vector2(-14.5, -45.0)]]
 
+const BRIDGE_REACH := 24.0          ## Farthest a bank may lie from the middle of the river.
+
 var _w: WorldData
 var _grid := AStarGrid2D.new()
 
@@ -164,18 +166,51 @@ func _rasterise() -> void:
 func _find_bridges() -> void:
 	for line in _w.roads:
 		var inside := false
+		var enter := Vector2.ZERO
+		var last := Vector2.ZERO
+		var level := 0.0
 		for i in line.size() - 1:
-			var a := line[i]
-			var b := line[i + 1]
 			for s in 4:
-				var p := a.lerp(b, s / 4.0)
+				var p := line[i].lerp(line[i + 1], s / 4.0)
 				var r := _w.river_at(p.x, p.y)
 				var wet := r.x < r.z * 0.5
 				if wet and not inside:
-					var near := false
-					for q in _w.bridges:
-						near = near or Vector2(q.x, q.z).distance_to(p) < 26.0
-					if not near:
-						var dir := (b - a).normalized()
-						_w.bridges.append({x = p.x, z = p.y, rot = atan2(dir.x, dir.y), length = r.z * 2.0 + 7.0, level = r.y})
+					enter = p
+					level = r.y
+				elif inside and not wet:
+					_add_bridge(enter, last, level)
+				if wet:
+					last = p
 				inside = wet
+
+
+## Over the middle of the water, turned to the shortest dry crossing near the line of the road.
+func _add_bridge(from: Vector2, to: Vector2, level: float) -> void:
+	var mid := (from + to) * 0.5
+	for q in _w.bridges:
+		if Vector2(q.x, q.z).distance_to(mid) < 26.0:
+			return
+	var along := (to - from).angle() if from.distance_to(to) > 0.5 else 0.0
+	var best := INF
+	var pick := Vector2.ZERO
+	var span := Vector2.ZERO
+	for k in range(-6, 7):
+		var d := Vector2.from_angle(along + k * PI / 12.0)
+		var a := _bank(mid, -d, level)
+		var b := _bank(mid, d, level)
+		var cost := a + b + absi(k) * 1.2 + (40.0 if maxf(a, b) > BRIDGE_REACH - 1.0 else 0.0)
+		if cost < best:
+			best = cost
+			pick = d
+			span = Vector2(a, b)
+	mid += pick * (span.y - span.x) * 0.5
+	_w.bridges.append({x = mid.x, z = mid.y, rot = atan2(pick.x, pick.y), length = span.x + span.y, level = level})
+
+
+## Metres from the middle of the river to ground above the flood line.
+func _bank(mid: Vector2, dir: Vector2, level: float) -> float:
+	var t := 2.0
+	while t < BRIDGE_REACH and _w.height_at(mid.x + dir.x * t, mid.y + dir.y * t) < level + 1.25:
+		t += 0.5
+	return t
+

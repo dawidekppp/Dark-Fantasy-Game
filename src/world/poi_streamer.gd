@@ -124,5 +124,5 @@ func _build_bridge(root: Node3D, br: Dictionary) -> void:
 	var a := data.height_at(mid.x - dir.x * length * 0.5, mid.y - dir.y * length * 0.5)
 	var c := data.height_at(mid.x + dir.x * length * 0.5, mid.y + dir.y * length * 0.5)
 	var tilt := Basis(Vector3(dir.y, 0, -dir.x), -atan2(c - a, length))
-	var t := Transform3D(tilt * Basis(Vector3.UP, br.rot).scaled(Vector3(1, 1, (length + 1.6) / pick)), Vector3(mid.x, (a + c) * 0.5 + 0.05, mid.y))
+	var t := Transform3D(tilt * Basis(Vector3.UP, br.rot).scaled_local(Vector3(1, 1, (length + 1.6) / pick)), Vector3(mid.x, (a + c) * 0.5 + 0.05, mid.y))
 	ModelSpawner.spawn(root, StringName("bridge_%d" % pick), t, 900.0)

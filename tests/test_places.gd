@@ -212,6 +212,9 @@ func _bridge() -> void:
 				break
 			wet = wet or p.mode == Player.Mode.SWIM or p.global_position.y < b.level + 0.2
 			world.rig.yaw = atan2(-d.x, -d.y)
+			if k % 40 == 0 and OS.get_cmdline_user_args().has("debug"):
+				var q := p.global_position - m
+				print("        along %.1f side %.1f, feet %.2f over the water, ground %.2f, mode %d" % [q.dot(dir), q.dot(Vector3(dir.z, 0, -dir.x)), p.global_position.y - b.level, world.data.height_at(p.global_position.x, p.global_position.z) - b.level, p.mode])
 			await get_tree().physics_frame
 		Input.action_release("move_forward")
 		if Vector2(c.x - p.global_position.x, c.z - p.global_position.z).length() > 2.0:
