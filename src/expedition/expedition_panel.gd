@@ -118,7 +118,13 @@ func _describe() -> void:
 	var danger := Regions.danger(kind, tier)
 	_fact(facts, "Danger", Pips.new(danger, Regions.DANGER[danger]))
 	_fact(facts, "The way", UiKit.label("%s there and the same back" % hours_text(place.hours), 20))
-	_fact(facts, "The land", UiKit.label("About %.1f km across" % (Regions.radius(tier) * 2.0 / 1000.0), 20))
+	var land := Conditions.land_of(place)
+	_fact(facts, "The land", UiKit.label("About %.1f km across%s" % [Regions.radius(tier) * 2.0 / 1000.0, ". %s: %s" % [land.title, land.text] if land.title != "" else ""], 20))
+	var event := Conditions.event_of(place)
+	var news := UiKit.label("%s. %s" % [event.title, event.text], 20, UiKit.BONE if event.id == "quiet" else UiKit.GOLD)
+	news.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	news.custom_minimum_size.x = 580
+	_fact(facts, "Travellers say", news)
 	var beasts := PackedStringArray()
 	for d in Regions.beasts(kind):
 		if d.damage > 0.0:

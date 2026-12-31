@@ -9,6 +9,7 @@ var world: World
 var game: Gameplay
 var place := {}
 var hold := Inventory.new("Wagon", HOLD)
+var beaten := {}                    ## Dangerous animals brought down on this trip.
 var _began := -1.0                  ## World hour of arrival.
 var _good := Vector3.INF            ## Last spot well inside the map.
 var _timer := 0.0
@@ -45,9 +46,15 @@ func go_home() -> void:
 	var worth := value(goods)
 	await world.hud.fade(1.0, 0.9, "The road home")
 	pass_time(world.env, place.hours)
-	game.journeys.came_back(place, worth, false)
+	var book := game.journeys
+	var shut := Regions.all().keys().filter(func(k: String) -> bool: return book.locked(k) != "")
+	var deep := book.depth(place.kind)
+	var best := int(book.record(place.kind).best)
+	book.came_back(place, worth, false)
 	game.count("returns")
-	Session.return_home({place = place.name, kind = place.kind, hours = hours_out(), worth = worth, goods = hold.to_dict(), text = _summary(goods, worth)})
+	Session.return_home({haul = goods.map(func(s: ItemStack) -> Dictionary: return s.to_dict()), beaten = beaten, seen = _seen(), left = unseen(), best = best, tier = place.tier,
+		opened = shut.filter(func(k: String) -> bool: return book.locked(k) == ""), deeper = book.depth(place.kind) if book.depth(place.kind) > deep else 0,
+		place = place.name, kind = place.kind, hours = hours_out(), worth = worth, goods = hold.to_dict(), text = _summary(goods, worth)})
 
 
 func _summary(goods: Array[ItemStack], worth: int) -> String:
@@ -67,7 +74,7 @@ func on_died() -> void:
 	world.player.revive(60.0)
 	pass_time(world.env, float(place.hours) + 5.0)
 	game.journeys.came_back(place, 0, true)
-	Session.return_home({fell = true, place = place.name, kind = place.kind, goods = hold.to_dict()})
+	Session.return_home({haul = haul().map(func(s: ItemStack) -> Dictionary: return s.to_dict()), beaten = beaten, seen = _seen(), left = unseen(), hours = hours_out(), worth = value(haul()), tier = place.tier, fell = true, place = place.name, kind = place.kind, goods = hold.to_dict()})
 
 
 func _cart_at_camp() -> bool:
@@ -108,6 +115,10 @@ func hours_out() -> float:
 	return world.env.day * 24.0 + world.env.hour - _began
 
 
+func _seen() -> int:
+	return world.data.pois.filter(func(p: Dictionary) -> bool: return not p.type in ["lode", "arrival"] and world.places.found.has(p.id)).size()
+
+
 func unseen() -> int:
 	var n := 0
 	for p in world.data.pois:
@@ -125,8 +136,9 @@ func setup(w: World) -> void:
 	place.seed = int(place.seed)
 	var d := w.data
 	w.places.found["arrival"] = true
-	w.creatures.boldness = 1.0 + 0.45 * (place.tier - 1)
-	game.loot.luck = 0.04 * (place.tier - 1)
+	var event := Conditions.event_of(place)
+	w.creatures.boldness = (1.0 + 0.45 * (place.tier - 1)) * float(event.get("beasts", 1.0))
+	game.loot.luck = 0.04 * (place.tier - 1) + float(event.get("luck", 0.0))
 	game.loot.wealth = Loot.wealth_of(Regions.danger(place.kind, place.tier))
 	game.loot.treasures = Regions.of(place.kind).rare
 	w.world_map.show_region.call_deferred(Regions.radius(place.tier) * 1.5, place.name)   # The map is set up after this.
@@ -138,6 +150,18 @@ func setup(w: World) -> void:
 	var z := d.settlement.z + v.y
 	wagon.position = Vector3(x, d.height_at(x, z), z)
 	wagon.rotation.y = d.settlement_rot + ExpeditionCamp.WAGON_YAW
+	if event.has("weather"):
+		w.env.held = _weather(event)
+	w.creatures.creature_died.connect(func(c: Creature) -> void:
+		if not c.def.damage <= 0.0:
+			beaten[String(c.def.id)] = int(beaten.get(String(c.def.id), 0)) + 1)
+
+
+## Rain falls as snow in the cold lands.
+func _weather(event: Dictionary) -> StringName:
+	if place.kind == "frozen":
+		return {rain = &"snow", storm = &"snowstorm"}.get(event.weather, StringName(event.weather))
+	return StringName(event.weather)
 
 
 func open_wagon() -> void:
@@ -163,6 +187,9 @@ func welcome() -> void:
 	if not Session.arriving:   # A loaded game goes on where it was saved.
 		return
 	_began = world.env.day * 24.0 + world.env.hour
+	var event := Conditions.event_of(place)
+	if event.has("weather"):
+		world.env.set_weather(_weather(event), true)
 	world.hud.announce(place.name, "%s, %s" % [Regions.of(place.kind).title, Regions.DEPTHS[place.tier - 1].to_lower()])
 	# The driver points out the great place and what lies nearest.
 	game.chart.hear("heart")
@@ -178,12 +205,13 @@ func welcome() -> void:
 
 
 func to_dict() -> Dictionary:
-	return {hold = hold.to_dict(), began = _began, generator = ExpeditionGenerator.VERSION}
+	return {beaten = beaten, hold = hold.to_dict(), began = _began, generator = ExpeditionGenerator.VERSION}
 
 
 func from_dict(d: Dictionary) -> void:
 	hold.from_dict(d.get("hold", {}))
 	hold.max_bulk = HOLD
+	beaten = d.get("beaten", {})
 	if int(d.get("generator", ExpeditionGenerator.VERSION)) != ExpeditionGenerator.VERSION:
 		Session.arriving = true   # The land was reshaped since: start from the camp again.
 	_began = d.get("began", world.env.day * 24.0 + world.env.hour)

@@ -25,6 +25,7 @@ var temperature := 12.0
 var state := {cloud = 0.22, fog = 0.0, rain = 0.0, wind = 0.28, dim = 1.0, storm = 0.0}
 
 var data: WorldData
+var held: StringName = &""          ## Weather that keeps coming back in the land of this expedition.
 var _next_change := 260.0
 var _sun := DirectionalLight3D.new()
 var _moon := DirectionalLight3D.new()
@@ -219,6 +220,9 @@ func set_weather(id: StringName, instant := false) -> void:
 
 func _pick_weather() -> void:
 	if _biome == null:
+		return
+	if held != &"" and weather != held and _rng.randf() < 0.85:
+		set_weather(held)
 		return
 	var total := 0.0
 	for k in _biome.weather:

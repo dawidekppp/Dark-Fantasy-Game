@@ -232,7 +232,10 @@ func trees_in_chunk(k: Vector2i) -> PackedFloat32Array:
 		var riv := data.river_at(x, z)
 		if riv.x < riv.z + 2.5 or data.normal_at(x, z, 1.5).y < 0.80:
 			continue
-		var id := _weighted(def.edge_trees if young and not def.edge_trees.is_empty() else def.trees, pick)
+		# Kinds stand together: a slow noise leads the choice. Banks belong to young and slender trees.
+		var stand := clampf(_forest.get_noise_2d(x * 0.55 - 3100.0, z * 0.55 + 1700.0) * 1.1 + 0.5, 0.0, 0.999)
+		var bank := riv.x < riv.z + 13.0
+		var id := _weighted(def.edge_trees if (young or (bank and pick < 0.7)) and not def.edge_trees.is_empty() else def.trees, fmod(pick, 0.7) / 0.7 if bank else lerpf(pick, stand, 0.62))
 		out.append_array([_tree_index[id], x, y - 0.15, z, yaw, lerpf(def.tree_scale.x, def.tree_scale.y, sz), 0.78 + br * 0.4, slot])
 	return out
 
@@ -352,7 +355,8 @@ func _build_chunk(k: Vector2i) -> Dictionary:
 			continue
 		for id: StringName in def.undergrowth:
 			var prop: Dictionary = VegetationLibrary.PROPS[id]
-			var count := def.undergrowth[id]
+			var count := def.undergrowth[id] * (1.0 if prop.get("solid", false) or prop.get("group", 1) > 1 else 1.45)
+			var salt := float(hash(id) % 5000)
 			var n := int(count) + (1 if rng.randf() < count - floorf(count) else 0)
 			var group: int = prop.get("group", 1)
 			var hub := Vector2.ZERO
@@ -371,6 +375,9 @@ func _build_chunk(k: Vector2i) -> Dictionary:
 				var br := 0.40 + rng.randf() * 0.2
 				var keep := rng.randf()
 				if b < 8 and keep > data.biome_weight(x, z, b):
+					continue
+				# Undergrowth comes in carpets with bare floor between, every kind in its own places.
+				if not solid and group == 1 and not prop.get("water", false) and br * 5.0 - 2.0 > smoothstep(-0.30, 0.16, _forest.get_noise_2d(x * 1.9 + salt, z * 1.9 - salt)):
 					continue
 				var y := data.height_at(x, z)
 				if b == WorldData.Biome.COAST and (y > 3.4 or y < -4.0 or centre == WorldData.Biome.SWAMP):

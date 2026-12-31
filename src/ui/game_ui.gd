@@ -234,6 +234,12 @@ func open_lab() -> void:
 
 
 ## The expedition screen, reached at the WYRUSZ signpost.
+func open_homecoming(report: Dictionary) -> void:
+	var p := HomecomingPanel.new()
+	p.report = report
+	_open(p, String(report.get("place", "Home again")))
+
+
 func open_expeditions(kind := "temperate") -> void:
 	var p := ExpeditionPanel.new()
 	p.kind = kind

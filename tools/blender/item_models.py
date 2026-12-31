@@ -277,7 +277,7 @@ def pelt(col, dark, s=1.0):
         for i in range(230): a = i * 2.4; q = .145 * math.sqrt(i / 230); x, z = math.cos(a) * q, math.sin(a) * q * .68; g.leaf((x, .096 - q * .12, z), (.8, .55, random.uniform(-.4, .4)), random.uniform(.02, .035), .007, c(col if i % 4 else dark, 100), droop=.4, segs=1, shade=random.uniform(.7, 1.05))
         g.pop()
     return f
-R['wolf_pelt'] = pelt('6e6a64', '34302e'); R['rabbit_pelt'] = pelt('8a7458', 'b8a68c', .55); R['bear_pelt'] = pelt('3a281c', '1e1610', 1.5); R['ancient_wool'] = pelt('a8a296', 'd8d4ca', 1.25)
+R['wolf_pelt'] = pelt('6e6a64', '34302e'); R['fox_pelt'] = pelt('a8501e', 'd8c8b0', .7); R['rabbit_pelt'] = pelt('8a7458', 'b8a68c', .55); R['bear_pelt'] = pelt('3a281c', '1e1610', 1.5); R['ancient_wool'] = pelt('a8a296', 'd8d4ca', 1.25)
 @item('bone')
 def _(g):
     for a, y in ((.5, .015), (-.6, .035), (1.6, .02)):
@@ -300,7 +300,7 @@ def coil(r, t, n, mat, twist=False):
         g.tube(p, t, mat, 6, uvs=6)
         for a in (.4, 2.6): g.tube([(math.cos(a) * (r - t * 5), .0, math.sin(a) * (r - t * 5)), (math.cos(a) * r, t * (6 if n > 3 else 5), math.sin(a) * r), (math.cos(a) * (r + t * 5), 0, math.sin(a) * (r + t * 5))], t * .8, mat, 5)
     return f
-R['sinew'] = coil(.04, .0035, 3, c('c8b48c', 60)); R['rope'] = coil(.11, .013, 9, c('9a8458', 95))
+R['sinew'] = coil(.04, .0035, 3, c('c8b48c', 60)); R['rat_tail'] = coil(.05, .006, 2, c('a8786c', 60)); R['spider_silk'] = coil(.045, .010, 6, c('d8d6d0', 45)); R['rope'] = coil(.11, .013, 9, c('9a8458', 95))
 def horn(L, r, curl, col, s=1.0, ridge=0.0, twist=.0):
     def f(g):
         p, rr = [], []; q = V((-L * .35, r, 0)); a = 0
@@ -458,6 +458,8 @@ LINEN = c('c8bfa8', 95)
 def _(g): g.push((0, .055, 0), rotm('Z', pi / 2)); g.lathe([(.012, -.2, .5), (.052, -.2), (.054, 0), (.052, .2), (.012, .2, .5)], LINEN, 22, jitter=.04); g.pop(); g.box((0, .006, .07), (.39, .006, .1), LINEN)
 @item('linen_tunic')
 def _(g): folded(LINEN, 3, .28, .24, .022)(g); g.box((0, .07, -.05), (.11, .012, .06), LINEN, None, 1, .005, .75); g.tube([(-.02, .07, .0), (0, .071, .05), (.015, .07, .09)], .0025, TWINE, 4)
+@item('silk_shawl')
+def _(g): folded(c('a9a7b4', 38), 5, .27, .20, .010)(g); [g.tube([(-.12 + i * .02, .052, .10), (-.12 + i * .02, .030, .118), (-.119 + i * .02, .004, .128)], .0016, c('c9c7d2', 45), 3) for i in range(13)]
 @item('fur_cloak')
 def _(g): folded('cloth_cloak', 4, .34, .27, .028)(g); [g.blob((-.15 + i * .037, .118, .1 + .008 * (i % 2)), (.03, .024, .036), c('6c6760', 98), 2, .5, 4, i) for i in range(9)]; g.lathe([(.014, 0), (.018, .004), (0, .007)], BRASSY, 12, (0, .135, .06))
 @item('hoar_cloak')

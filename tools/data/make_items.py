@@ -90,6 +90,9 @@ antler|Antler|animal||26|1.2|3.0|1|5|0||Shed or taken.
 feather|Feathers|animal||5|0.02|0.2|0|50|0||Grey flight feathers.
 tallow|Tallow|animal||7|0.4|0.4|0|20|30||Rendered fat for candles and soap.
 sinew|Sinew|animal||8|0.1|0.1|0|20|0||Strong as cord.
+fox_pelt|Fox pelt|animal||28|0.8|2.0|0|10|14||Red as a coal, and just as warm.
+rat_tail|Barrow rat tail|monster||6|0.05|0.1|0|20|0||Healers grind them. Nobody asks what for.
+spider_silk|Gloomspinner silk|monster||34|0.1|0.3|1|20|0||Finer than hair, and it will not break.
 claw|Predator claw|monster||30|0.1|0.1|1|20|0||Longer than a finger.
 venom_gland|Venom gland|monster||74|0.1|0.1|2|10|8|grind|Handle with gloves. Sell with care.
 chitin_plate|Chitin plate|monster||58|1.5|2.0|2|10|0||Light, curved, harder than it looks.
@@ -146,6 +149,7 @@ fur_cloak|Fur-lined cloak|trade||148|2.6|7.0|1|2|0||Wolf fur inside, weather out
 hoar_cloak|Cloak of ancient wool|monster||520|3.0|8.0|3|1|0||Snow does not settle on it. Nobody has worked out why.
 leather|Cured leather|material||30|1.0|1.6|0|10|0||Supple, brown, smells of oak bark.
 leather_boots|Leather boots|trade||96|1.4|3.0|0|3|0||Greased seams and a double sole.
+silk_shawl|Silk shawl|trade||136|0.2|0.8|2|3|0||Weighs nothing. Shimmers grey in candlelight.
 leather_coat|Leather coat|trade||165|3.0|6.0|1|2|0||Stops thorns, rain and small teeth.
 chitin_mail|Chitin mail|monster||460|5.0|9.0|3|1|0||Curved plates on leather. Lighter than iron and quieter.
 cider|Rough cider|food|drink|14|0.6|0.6|0|10|40||Cloudy, sharp and stronger than it admits.

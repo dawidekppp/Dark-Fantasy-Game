@@ -126,6 +126,9 @@ func _trip() -> void:
 	var n_item := g.pack.count(item)
 	world.away.go_home()
 	await _arrive()
+	var hp := g.ui.panel as HomecomingPanel
+	_expect(hp != null and hp.report.haul.size() >= 2 and "coast" in hp.report.opened , "the homecoming window lists the haul and the land that opened (%s)" % str([hp.report.haul.size(), hp.report.opened, hp.report.seen, hp.report.left] if hp else "no window"))
+	g.ui.close()
 	_expect(world.at_home and g.pack.count(item) == n_item, "home again with everything in the pack")
 	_expect(g.shop.delivery.count(&"silver_ring") == 2, "the wagon's load is in the delivery crate")
 	_expect(_shelves() == shelves and _stock(g.shop.storage) == store, "shelves and storeroom are as they were left")

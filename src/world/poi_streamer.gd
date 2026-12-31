@@ -21,6 +21,8 @@ func setup(world: WorldData) -> void:
 	data = world
 	Footprints.clear()
 	_wayside = Wayside.plan(world)
+	if not Session.place.is_empty():
+		_wayside.append_array(Wayside.wild(world, Session.place, _wayside))
 	add_child(DoorReach.new())
 
 

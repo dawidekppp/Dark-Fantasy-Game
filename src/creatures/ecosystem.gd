@@ -17,7 +17,7 @@ const DENS := {
 	nest = {WorldData.Biome.FROZEN: &"hoarback", WorldData.Biome.SWAMP: &"fenmaw", -1: &"ashback"},
 	castle = {-1: &"hollow"}, lab_ruin = {-1: &"hollow"}, lost_village = {-1: &"wolf"},
 }
-const SMALL: Array[StringName] = [&"rabbit", &"raven", &"gull", &"crab"]
+const SMALL: Array[StringName] = [&"rabbit", &"raven", &"gull", &"crab", &"fox", &"rat"]
 
 var data: WorldData
 var env: EnvironmentController

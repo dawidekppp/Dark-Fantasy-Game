@@ -232,7 +232,7 @@ func _fight() -> void:
 	_expect(kills > 0, "a wolf pack hunts down a deer without the player")
 	eco.player_present = true
 	# Every fighter reaches and hurts a player who stands still.
-	for id: StringName in [&"boar", &"wolf", &"bear", &"hoarback", &"hollow", &"ashback", &"crab", &"fenmaw"]:
+	for id: StringName in [&"boar", &"wolf", &"bear", &"hoarback", &"hollow", &"ashback", &"crab", &"fenmaw", &"rat", &"spider"]:
 		await _clean(at)
 		p.god_mode = false
 		p.revive(100.0)

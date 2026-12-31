@@ -267,6 +267,11 @@ func _find(at: String, w: WorldData) -> Vector2:
 	if at == "arrival" or at == "heart":
 		var q := w.pois.filter(func(e: Dictionary) -> bool: return e.id == at)[0] as Dictionary
 		return Vector2(q.x, q.z)
+	if at.begins_with("wild:"):   # A scenery spot of an expedition, seen from ten metres.
+		for e in world.places._wayside:
+			if e.kind == at.trim_prefix("wild:"):
+				return Vector2(e.x, e.z + 9.0)
+		print("cannot find ", at)
 	if at == "settlement":
 		var q := HomeYard.spawn_point(w)
 		return Vector2(q.x, q.z)

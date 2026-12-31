@@ -4,7 +4,7 @@ extends RefCounted
 ## ground and open to the water on one side. Shape and contents follow Regions; the seed decides everything else.
 ## Steps: ground with cliffs, valleys and lake beds, then erosion and rivers, then the camp, places, deposits and trails.
 
-const VERSION := 1
+const VERSION := 2
 const G := WorldData.GRID
 const CELL := WorldData.CELL
 const HALF := WorldData.HALF
@@ -25,7 +25,7 @@ var _mutex := Mutex.new()
 
 
 func generate(place: Dictionary, report := Callable()) -> WorldData:
-	_def = Regions.of(place.kind)
+	_def = Conditions.shaped(place)
 	_radius = Regions.radius(int(place.tier))
 	_w = WorldData.new()
 	_w.world_seed = int(place.seed)

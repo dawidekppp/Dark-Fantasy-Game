@@ -7,7 +7,7 @@ signal changed
 const MAX_OFFERS := 4
 const MAX_TAKEN := 4
 const PREY := {   ## species -> [least rank, most animals, coins for each]
-	boar = [0, 2, 34], wolf = [0, 3, 40], crab = [0, 3, 30], bear = [1, 1, 130], fenmaw = [2, 1, 240], ashback = [2, 1, 260], hollow = [2, 1, 290], hoarback = [3, 1, 420],
+	rat = [0, 4, 14], boar = [0, 2, 34], spider = [1, 2, 95], wolf = [0, 3, 40], crab = [0, 3, 30], bear = [1, 1, 130], fenmaw = [2, 1, 240], ashback = [2, 1, 260], hollow = [2, 1, 290], hoarback = [3, 1, 420],
 }
 
 const GOODS: Array[StringName] = [&"food", &"medicine", &"trade", &"tool"]

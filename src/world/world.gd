@@ -158,8 +158,12 @@ func _welcome(first: bool) -> void:
 		hud.announce("Your land", "One small shop, and nobody for miles")
 	elif Session.report.get("fell", false):
 		hud.toast("You wake at home. Somebody brought you back, but not everything you carried.")
+		gameplay.ui.open_homecoming(Session.report)
 	elif Session.arriving:
-		hud.toast(Session.report.get("text", "Home again. Everything stands as you left it."))
+		if Session.report.has("haul"):
+			gameplay.ui.open_homecoming(Session.report)
+		else:
+			hud.toast(Session.report.get("text", "Home again. Everything stands as you left it."))
 
 
 ## Waits until terrain, vegetation and collision exist around the current focus.

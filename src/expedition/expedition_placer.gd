@@ -7,10 +7,11 @@ const EXTRA_PADS := {lode = Vector2(1, 5)}
 const STEP := 16.0
 const CLIMB := 0.78                 ## Steepest average rise between two cells that still counts as a way.
 ## Who lives where. Night species only show up after dark.
-const OWNERS := {cave_rock = &"bear", cave_ice = &"hoarback", nest = &"", castle = &"hollow", lab_ruin = &"hollow", lost_village = &"wolf", temple = &"hollow", mine = &"wolf", great_tree = &"wolf", ruin_tower = &"wolf", graveyard = &"hollow"}
+const OWNERS := {cave_rock = &"bear", cave_ice = &"hoarback", nest = &"", castle = &"hollow", lab_ruin = &"hollow", lost_village = &"wolf", temple = &"hollow", mine = &"wolf", great_tree = &"wolf", ruin_tower = &"rat", graveyard = &"hollow", ruin_house = &"rat", ruin_cabin = &"rat", aqueduct = &"rat"}
 
 var _place: Dictionary
 var _def: Dictionary
+var _event: Dictionary
 var _tier := 1
 var _radius := 1000.0
 var _sea := Vector2.ZERO
@@ -23,7 +24,8 @@ var _way := PackedInt32Array()      ## Steps from the camp, -1 = cannot be reach
 func _init(w: WorldData, place: Dictionary, radius: float, sea: Vector2) -> void:
 	super(w)
 	_place = place
-	_def = Regions.of(place.kind)
+	_def = Conditions.shaped(place)
+	_event = Conditions.event_of(place)
 	_tier = int(place.tier)
 	_radius = radius
 	_sea = sea
@@ -148,6 +150,8 @@ func _give_owner(p: Dictionary, always: bool) -> void:
 		who = {"frozen": &"hoarback", "swamp": &"fenmaw"}.get(_place.kind, &"ashback" if _place.kind == "wasteland" else &"bear")
 	if _place.kind == "swamp" and who in [&"wolf", &"bear"]:
 		who = &"fenmaw"
+	if _place.kind == "dark" and who == &"wolf" and _rng.randf() < 0.5:
+		who = &"spider"
 	if _place.kind == "coast" or who == &"":
 		return
 	if always or _rng.randf() < 0.3 + 0.15 * Regions.danger(_place.kind, _tier):
@@ -251,5 +255,5 @@ func _deposits() -> void:
 				continue
 			if _w.normal_at(p.x, p.y, 4.0).y < 0.86 or not _apart(p, "lode", attempt):
 				continue
-			_w.pois.append({id = "lode_%d" % i, type = "lode", name = d[0], x = p.x, z = p.y, rot = _rng.randf() * TAU, item = d[1], pieces = [int(d[2][0]), int(d[2][1])], amount = int(d[3]) + _tier - 1, models = d[4]})
+			_w.pois.append({id = "lode_%d" % i, type = "lode", name = d[0], x = p.x, z = p.y, rot = _rng.randf() * TAU, item = d[1], pieces = [int(d[2][0]), int(d[2][1])], amount = roundi((int(d[3]) + _tier - 1) * Conditions.gather(_event, StringName(d[1]))), models = d[4]})
 			break
