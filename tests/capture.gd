@@ -26,6 +26,9 @@ func _ready() -> void:
 			Session.place = {kind = r.get_slice(":", 0), tier = maxi(int(r.get_slice(":", 1)), 1), seed = Session.world_seed, hours = 1.0, name = Regions.of(r.get_slice(":", 0)).names[0]}
 			Session.save_data = {seed = 1, playtime = 0.0, day = 1, hour = 10.0, weather = "clear", carried = {}, home = {}}
 			Session.arriving = true
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("giant="):   # giant=cragback makes sure one lives there. Shots: at=giant:40:20 (metres, degrees off its nose), pose=roar:0.5
+			Session.place.giant = a.trim_prefix("giant=")
 	Settings.values.fullscreen = false
 	Settings.values.preset = 2
 	for a in OS.get_cmdline_user_args():
@@ -64,6 +67,12 @@ func _raise(e: String) -> void:
 
 func _shoot(s: Dictionary, out: String) -> void:
 	var w := world.data
+	if s.has("pose") or String(s.get("at", "")).begins_with("giant"):
+		for g in world.creatures.giants.list:
+			g.set_physics_process(false)
+			if s.has("leg"):   # Any stop of its round.
+				g.place(Vector3(g.route[int(s.leg)].x, w.height_at(g.route[int(s.leg)].x, g.route[int(s.leg)].z), g.route[int(s.leg)].z), float(s.get("gyaw", "0")))
+			g.bury(false)
 	var p := _find(s.get("at", "settlement"), w)
 	if s.has("dx"):
 		p += Vector2(float(s.dx), float(s.get("dz", "0")))
@@ -77,9 +86,11 @@ func _shoot(s: Dictionary, out: String) -> void:
 		turn = where.rot
 		p = Vector2(where.x, where.z) + Vector2(float(s.lx), float(s.lz)).rotated(-turn)
 		s.yaw = str(turn + float(s.get("lyaw", "0")))
+	if String(s.get("at", "")).begins_with("giant") and not s.has("yaw"):
+		s.toward = "giant"
 	if s.has("toward"):   # Look at another spot: toward=heart
 		var t := _find(s.toward, w) - p
-		s.yaw = str(atan2(t.x, t.y) + PI)
+		s.yaw = str(atan2(t.x, t.y) + PI + float(s.get("off", "0")))
 	var y := w.height_at(p.x, p.y)
 	var level := w.water_level_at(p.x, p.y, y)
 	world.player.set_physics_process(false)
@@ -156,6 +167,19 @@ func _shoot(s: Dictionary, out: String) -> void:
 		world.gameplay.property.changed.emit()
 		await get_tree().create_timer(0.6).timeout
 		await world.wait_until_settled()
+	if s.has("pose") and world.creatures.giants:
+		var g := world.creatures.giants.list[0]
+		print("giant ", g.global_position, " player ", world.player.global_position, " ground ", w.height_at(g.global_position.x, g.global_position.z), " shown ", g._model.is_visible_in_tree(), g._meshes.map(func(m: MeshInstance3D) -> String: return "%s %.0f-%.0f" % [m.name, m.visibility_range_begin, m.visibility_range_end]))
+		g.set_physics_process(false)
+		g.bury(false)
+		var clip := String(s.pose).get_slice(":", 0)
+		world.creatures.night = world.env.is_night()
+		g._anim.play(clip, 0.0)
+		g._once = "pose"
+		g._animate(9.0)
+		g._anim.seek(g._anim.get_animation(clip).length * float(String(s.pose).get_slice(":", 1)), true)
+		if clip in ["rise", "attack"]:
+			g.puff(g.global_position + g.forward() * (0.0 if g.is_worm() else g.def.radius + 7.0), 3.0)
 	for i in int(s.get("wait", "30")):
 		if s.has("walk"):
 			Input.action_press("move_forward")
@@ -290,6 +314,32 @@ func _anywhere(kind: String) -> bool:
 
 
 func _find(at: String, w: WorldData) -> Vector2:
+	if at.begins_with("giant") and world.creatures.giants and not world.creatures.giants.list.is_empty():
+		var g := world.creatures.giants.list[0]
+		if at.ends_with(":auto"):   # The side with the clearest view.
+			var best := Vector2(g.global_position.x, g.global_position.z)
+			var least := INF
+			for i in 32:
+				var way := Vector2.from_angle(i * TAU / 32.0)
+				var far := float(at.get_slice(":", 1))
+				var here := Vector2(g.global_position.x, g.global_position.z)
+				var stand := here + way * far
+				var eye := w.height_at(stand.x, stand.y) + 2.5
+				var bad := maxf(0.0, 1.0 - w.normal_at(stand.x, stand.y, 3.0).y) * 40.0 + absf(angle_difference(g.yaw, atan2(way.x, way.y)) - 0.6) * 2.0
+				bad += maxf(0.0, absf(eye - 2.5 - g.global_position.y) - 3.0) * 4.0
+				if w.water_level_at(stand.x, stand.y, eye - 2.5) > eye - 2.0:
+					bad += 60.0
+				for k in range(1, 9):
+					var q := stand.lerp(here, k / 9.0)
+					bad += maxf(0.0, w.height_at(q.x, q.y) - lerpf(eye, g.global_position.y + 4.0, k / 9.0)) * 12.0
+					bad += world.gameplay.lumber.trees_near(q, 4.0).size() * (9.0 if k < 5 else 4.0)
+				bad += world.gameplay.lumber.trees_near(stand, 9.0).size() * 9.0
+				if bad < least:
+					least = bad
+					best = stand
+			return best
+		var o := g.forward().rotated(Vector3.UP, deg_to_rad(float(at.get_slice(":", 2)) if at.count(":") > 1 else 0.0)) * (float(at.get_slice(":", 1)) if at.contains(":") else 0.0)
+		return Vector2(g.global_position.x + o.x, g.global_position.z + o.z)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	if at == "arrival" or at == "heart":

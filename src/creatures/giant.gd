@@ -32,6 +32,7 @@ var _roll := 0.0
 var _cuts: Array[Hotspot] = []
 var _puffs: Array[GPUParticles3D] = []
 var _puff := 0
+var _lamp: OmniLight3D
 
 
 func setup_giant(species: SpeciesDef, world: WorldData, ecosystem: Ecosystem, group: Herd, the_plan: Dictionary, about: Dictionary) -> void:
@@ -59,6 +60,16 @@ func setup_giant(species: SpeciesDef, world: WorldData, ecosystem: Ecosystem, gr
 		_voice.attenuation_filter_cutoff_hz = 1800.0   # Far away only the low part of the voice arrives.
 		_voice.position.y = def.height * 0.7
 	_voice_wait = randf_range(25.0, 70.0)
+	if def.size_class == SpeciesDef.Size.LEGENDARY:   # Its own light, enough to find it in a forest at night.
+		_lamp = OmniLight3D.new()
+		_lamp.light_color = Color(1.0, 0.42, 0.14) if is_worm() else Color(0.62, 0.78, 1.0)
+		_lamp.omni_range = 34.0
+		_lamp.omni_attenuation = 1.3
+		_lamp.light_energy = 0.0
+		_lamp.distance_fade_enabled = true
+		_lamp.distance_fade_begin = 220.0
+		_lamp.top_level = true
+		add_child(_lamp)
 	brain = GiantBrain.new(self)
 
 
@@ -301,6 +312,9 @@ func _animate(delta: float) -> void:
 	_flash = maxf(_flash - delta * 4.0, 0.0)
 	for mi in _meshes:
 		mi.set_instance_shader_parameter("flash", _flash * 0.5)
+	if _lamp:
+		_lamp.light_energy = move_toward(_lamp.light_energy, 0.0 if buried or not eco.night else 5.5, delta * 3.0)
+		_lamp.global_position = _skel.global_transform * _skel.get_bone_global_pose(_skel.find_bone("s8" if is_worm() else "chest")).origin + forward() * (def.radius + 2.0)
 	_voice_wait -= delta
 	if _voice_wait < 0.0:
 		_voice_wait = randf_range(55.0, 130.0)
@@ -455,6 +469,8 @@ func _rest(delta: float) -> void:
 	for mi in _meshes:
 		mi.set_instance_shader_parameter("flash", _flash * 0.5)
 	speed = 0.0
+	if _lamp:
+		_lamp.light_energy = move_toward(_lamp.light_energy, 0.0, delta)
 	_solid(eco.player and global_position.distance_to(eco.player.global_position) < SOLID_NEAR)
 
 
