@@ -260,6 +260,9 @@ func upgrade() -> bool:
 			inv.remove_id(StringName(k), n)
 			left -= n
 	set_level(level + 1)
+	var s := game.property.of_works(id)
+	if s:
+		s._put_up()
 	return true
 
 

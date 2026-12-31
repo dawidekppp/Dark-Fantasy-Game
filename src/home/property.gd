@@ -133,7 +133,7 @@ func built_count() -> int:
 
 
 func _sum(key: String) -> float:
-	return all.reduce(func(a: float, s: Structure) -> float: return a + (float(s.def.get(key, 0.0)) if s.is_finished() else 0.0), 0.0)
+	return all.reduce(func(a: float, s: Structure) -> float: return a + (s.gives(key) if s.is_finished() else 0.0), 0.0)
 
 
 func beds() -> int:
@@ -342,7 +342,7 @@ func move(s: Structure, at: Vector2, yaw: float) -> bool:
 func keep_reason(s: Structure) -> String:
 	if s.def.has("works") and s.is_finished() and not game.production.crew_of(s.def.works).is_empty():
 		return "People work here"
-	if s.def.has("beds") and s.is_finished() and game.production.staff().size() > beds() - int(s.def.beds):
+	if s.def.has("beds") and s.is_finished() and game.production.staff().size() > beds() - int(s.gives("beds")):
 		return "People live here"
 	if s.def.has("shop") and s.is_finished():
 		return "The shop stays"
@@ -520,6 +520,9 @@ func from_dict(d: Dictionary) -> void:
 	for e: Dictionary in d.get("all", []):
 		if catalogue().has(e.kind):
 			var s := _add(e.kind, int(e.id), Vector2(e.x, e.z), e.yaw, e.done)
+			s.level = clampi(int(e.get("level", 1)), 1, Structure.LEVELS)
+			if s.is_finished() and s.shown_level() > 1:
+				s._put_up()
 			if s.is_finished() and s.def.has("works"):
 				game.production.works[s.def.works].owned = true
 				game.sites.attach(s.def.works)

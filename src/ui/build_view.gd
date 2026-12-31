@@ -206,6 +206,16 @@ func _show_info() -> void:
 		if s.def.has("works") and s.is_finished():
 			_info.add_child(GamePanel.small_button("Orders, people, improvements", func() -> void: ui.open_works(s.def.works), 380))
 		if not s.def.has("shop") and not s.def.has("room"):
+			if s.can_grow():
+				_line("Level %d of %d" % [s.level, Structure.LEVELS], 21, UiKit.GOLD)
+				if s.level < Structure.LEVELS:
+					_line("%s. Costs %d coins, %s." % [s.grow_text(), s.grow_cost(), ", ".join(Structure.NEEDS[s.level + 1].keys().map(func(k: String) -> String: return "%d x %s" % [Structure.NEEDS[s.level + 1][k], Items.of(StringName(k)).title.to_lower()]))], 19, UiKit.DIM)
+					var no := s.grow_problem()
+					var g := GamePanel.small_button("Improve it" if no == "" else no, func() -> void:
+						s.grow()
+						refresh(), 380)
+					g.disabled = no != ""
+					_info.add_child(g)
 			_info.add_child(GamePanel.small_button("Move or turn it", func() -> void: _start_move(s), 380))
 		var why := prop.keep_reason(s)
 		var back := prop.refund(s)

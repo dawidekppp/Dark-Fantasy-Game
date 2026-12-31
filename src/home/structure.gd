@@ -11,6 +11,7 @@ var id := 0
 var kind := ""
 var def := {}
 var done := 0.0                    ## Share of the building work, 1 = finished.
+var level := 1                     ## 1 to 3. Workplaces keep theirs in Workplace.
 var game: Gameplay
 var _body: Node3D
 var _builder: PlaceBuilder
@@ -59,6 +60,88 @@ static func path_of(model: String) -> String:
 
 func is_finished() -> bool:
 	return done >= 1.0
+
+
+const STORE: Array[float] = [1.0, 1.6, 2.3]
+const LEVELS := 3
+const NEEDS := {2: {plank = 8, nails = 2}, 3: {plank = 18, nails = 6}}
+
+
+## Storehouses, homes and trade buildings can be improved here. Workplaces do it on their own page.
+func can_grow() -> bool:
+	return is_finished() and (def.has("storage") or def.has("beds") or def.has("effect"))
+
+
+func shown_level() -> int:
+	return game.production.works[def.works].level if def.has("works") else level
+
+
+## What the building gives at a level.
+func gives(key: String, at := 0) -> float:
+	var n := at if at > 0 else level
+	var v := float(def.get(key, 0.0))
+	match key:
+		"storage": return v * STORE[n - 1]
+		"beds": return v + (n - 1) if v > 0.0 else 0.0
+		"charm": return v + (n - 1) * 1.5 if can_grow() else v
+	return v
+
+
+func grow_cost() -> int:
+	return int(float(def.coins) * (0.7 if level == 1 else 1.3))
+
+
+func grow_problem() -> String:
+	if level >= LEVELS:
+		return "Fully built"
+	var need := mini(int(def.rank) + level - 1, ShopBook.RANKS.size() - 1)
+	if game.book.rank() < need:
+		return "Needs %s" % ShopBook.RANKS[need].to_lower()
+	for k: String in NEEDS[level + 1]:
+		if game.property.count(StringName(k)) < int(NEEDS[level + 1][k]):
+			return "Needs %d x %s" % [int(NEEDS[level + 1][k]), Items.of(StringName(k)).title.to_lower()]
+	return "" if game.book.money >= grow_cost() else "Needs %d coins" % grow_cost()
+
+
+func grow() -> bool:
+	if not can_grow() or grow_problem() != "":
+		return false
+	game.book.spend(grow_cost())
+	for k: String in NEEDS[level + 1]:
+		game.property.take(StringName(k), int(NEEDS[level + 1][k]))
+	level += 1
+	_put_up()
+	game.shop.apply_upgrades()
+	game.property.changed.emit()
+	game.sound(&"hammer", _middle())
+	return true
+
+
+## What one more level brings, in words.
+func grow_text() -> String:
+	var out := PackedStringArray()
+	if def.has("storage"):
+		out.append("storage from %d to %d litres" % [gives("storage"), gives("storage", level + 1)])
+	if def.has("beds"):
+		out.append("beds from %d to %d" % [gives("beds"), gives("beds", level + 1)])
+	out.append("a prettier property")
+	var t := ", ".join(out)
+	return t.left(1).to_upper() + t.substr(1)
+
+
+## Every level leaves something to see around the walls.
+func _show_level() -> void:
+	var n := shown_level()
+	if n < 2 or def.has("small") or kind == "field":
+		return
+	var r := outline_here()
+	_builder.put(&"lamp_post", r.end.x + 0.5, r.end.y + 0.4, 0.0)
+	_builder.put(&"barrel_a", r.position.x - 0.6, r.position.y + r.size.y * 0.35, 0.4)
+	_builder.put(&"crate_a", r.position.x - 0.7, r.position.y + r.size.y * 0.35 + 1.0, 0.2)
+	if n >= 3:
+		_builder.put(&"lamp_post", r.position.x - 0.5, r.end.y + 0.4, 0.0)
+		_builder.put(&"planter", r.end.x + 0.6, r.position.y + r.size.y * 0.5, PI * 0.5)
+		_builder.put(&"bench_a", r.end.x + 0.6, r.position.y + r.size.y * 0.5 - 1.9, PI * 0.5)
 
 
 func outline_here() -> Rect2:
@@ -143,6 +226,7 @@ func _furnish() -> void:
 		_builder.put(&"goods_rack", at.x + 1.7, at.y, 0.0, {reach = 90.0})
 		var h := Hotspot.make(_body, Vector3(1.7, 1.3, 1.0), Vector3.ZERO, func() -> String: return "Open the storeroom   %d / %d l" % [ceili(game.shop.storage.bulk()), game.shop.storage.max_bulk], func() -> void: game.ui.open_transfer(game.shop.storage))
 		h.global_transform = Transform3D(Basis(Vector3.UP, rotation.y), _ground(Vector2(at.x + 1.7, at.y)) + Vector3(0, 0.65, 0))
+	_show_level()
 	if kind == "depot":
 		_builder.put(&"crate_a", 1.9, 0.4, 0.3)
 		_builder.put(&"barrel_a", 1.8, -0.7, 0.0)
@@ -288,4 +372,4 @@ func hammer(strokes: float) -> void:
 
 
 func to_dict() -> Dictionary:
-	return {id = id, kind = kind, x = position.x, z = position.z, yaw = rotation.y, done = done}
+	return {id = id, kind = kind, x = position.x, z = position.z, yaw = rotation.y, done = done, level = level}

@@ -315,3 +315,61 @@ func _craft() -> void:
 		_expect(g.shop.storage.count(c.id) + g.pack.count(c.id) == n + int(pair[1]), "%s made at the bench" % c.title())
 	g.ui.close()
 	await _frames(5)
+
+
+func _upgrades() -> void:
+	var prop := g.property
+	var shed: Structure = null
+	for xi in 12:
+		for zi in 12:
+			if shed == null and prop.blocked("shed", Vector2(-26 + xi * 4, -30 + zi * 4), 0.0) == "":
+				shed = prop._add("shed", prop._next, Vector2(-26 + xi * 4, -30 + zi * 4), 0.0, 1.0)
+				prop._next += 1
+				prop._take_up(shed)
+	_expect(shed != null, "a shed stands on the land")
+	g.book.money = 3000
+	g.book.reputation = 200.0
+	prop.yard.add(ItemStack.make(&"plank", 40, 0.5))
+	prop.yard.add(ItemStack.make(&"nails", 20, 0.5))
+	var before := g.shop.storage.max_bulk
+	var parts := shed._body.get_child_count()
+	_expect(shed.grow() and g.shop.storage.max_bulk > before + 80.0, "improving it adds storage: %d to %d l" % [before, g.shop.storage.max_bulk])
+	await _frames(40)
+	_expect(shed._body.get_child_count() > parts, "and the new level can be seen")
+	_expect(shed.grow() and not shed.grow(), "three levels, not more")
+	g.ui.open_build()
+	await _frames(5)
+	g.ui.close()
+	await _frames(5)
+
+
+## Everything new survives a restart.
+func _save() -> void:
+	await _upgrades()
+	var chest := _put("chest_small")
+	_put("stove")
+	g.shop.stores[chest.id].add(ItemStack.make(&"quartz", 3, 0.5))
+	g.shop.kitchen.vessels.stove_pot.add(ItemStack.make(&"carrot", 2, 0.5))
+	g.shop.kitchen.stove_dial = 0.85
+	g.shop.fixtures[0].take(8, 9)
+	g.shop.fixtures[0].put(8, ItemStack.make(&"bread", 2, 0.5))
+	g.shop.fixtures[0].take(8, 9)
+	g.book.set_price(&"bread", 21)
+	g.book.record_sale(ItemStack.make(&"bread", 2, 0.5), 42, 1, "Somebody", "farmer")
+	g.book.remember("Test Person", 4711, "traveller", "gourmet", 0.9, 40, "bread")
+	g.clues[&"crab_boil"] = [0]
+	g.known[&"grave_compote"] = true
+	var litres := g.shop.storage.max_bulk
+	var money := g.book.money
+	world.save_game(false)
+	world.queue_free()
+	await _frames(5)
+	Session.load_data(97)
+	await _open()
+	g = world.gameplay
+	_expect(g.shop.stores.has(chest.id) and g.shop.stores[chest.id].count(&"quartz") == 3, "the chest keeps its contents")
+	_expect(g.shop.kitchen.has_station("stove_pot") and g.shop.kitchen.vessels.stove_pot.count() == 2 and is_equal_approx(g.shop.kitchen.stove_dial, 0.85), "the stove and what is in its pot")
+	_expect(g.shop.fixtures[0].wish[8] == &"bread", "the shelf remembers what it sold")
+	_expect(g.book.sales.size() == 1 and g.book.guests.size() == 1 and g.book.price(&"bread") == 21 and g.book.money == money, "sales, guests, prices, money")
+	_expect(g.clues.get(&"crab_boil", []) == [0] and g.known.has(&"grave_compote"), "recipes and clues")
+	_expect(is_equal_approx(g.shop.storage.max_bulk, litres) and g.property.all.any(func(s: Structure) -> bool: return s.level == 3), "building levels (%d l)" % g.shop.storage.max_bulk)
