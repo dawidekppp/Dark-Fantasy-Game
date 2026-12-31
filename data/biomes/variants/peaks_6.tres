@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="BiomeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/biome_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = 6
+title = "The White Crown"
+description = "Nothing above you but weather. Your own breath is the loudest thing for miles."
+ground_primary = 4
+ground_secondary = 4
+ground_accent = 4
+secondary_amount = 0
+ground_tint = Color(1.000, 1.000, 1.000, 1)
+tree_density = 0.03
+tree_clumping = 0.75
+trees = Dictionary[StringName, float]({
+&"pine_snow_a": 4.0,
+&"pine_snow_b": 4.0,
+&"dead_a": 0.5,
+&"dead_b": 0.5
+})
+edge_trees = Dictionary[StringName, float]({
+&"pine_snow_b": 3.0,
+&"sapling_pine": 1.0
+})
+undergrowth = Dictionary[StringName, float]({
+&"rock_snow_a": 7.0,
+&"crag_b": 1.1,
+&"ice_a": 2.2,
+&"slabs_a": 1.4,
+&"boulder_a": 0.8,
+&"bones_a": 0.25,
+&"tracks_claw": 0.4
+})
+grass = Dictionary[StringName, float]({
+&"drygrass_a": 1.0
+})
+tree_scale = Vector2(0.8, 1.2)
+grass_density = 0.07
+grass_tint = Color(1.000, 1.000, 1.000, 1)
+fog_color = Color(0.70, 0.78, 0.88, 1)
+fog_density = 0.0016
+height_fog = 0.0
+light_tint = Color(0.94, 0.97, 1.0, 1)
+light_energy = 1.15
+ambience = &"heights"
+temperature = -14.0
+move_factor = 0.9
+weather = Dictionary[StringName, float]({
+&"clear": 5.0,
+&"wind": 4.0,
+&"snow": 3.0,
+&"snowstorm": 3.0,
+&"cloudy": 2.0
+})

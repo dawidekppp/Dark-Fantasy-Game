@@ -24,6 +24,7 @@ var _dodge := 0.0
 var _dodge_dir := Vector3.ZERO
 var _rest := 0.0                    ## Pause until the next action.
 var _since := 0.0
+var edge := 1.0                    ## Better steel in the pack (Gear).
 var _stagger := 0.0
 var _sword: Node3D
 
@@ -136,7 +137,7 @@ func _physics_process(delta: float) -> void:
 		_hit_in -= delta
 		if _hit_in < 0.0:
 			var dir := Vector3(sin(player.facing()), 0, cos(player.facing()))
-			var hits: Array = eco.player_strike(player.global_position, dir, REACH, DAMAGE * randf_range(0.9, 1.15)) if eco else []
+			var hits: Array = eco.player_strike(player.global_position, dir, REACH, DAMAGE * edge * randf_range(0.9, 1.15)) if eco else []
 			swung.emit(not hits.is_empty())
 	if _swing > 0.0:
 		_swing -= delta

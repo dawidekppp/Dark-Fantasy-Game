@@ -44,6 +44,9 @@ var _lantern := OmniLight3D.new()
 var _coyote := 0.0
 var _jump_buffer := 0.0
 var _fall_speed := 0.0
+var presence := 1.0                ## How far animals notice the player, 1 = as usual.
+var tread := 1.0                   ## Better boots (Gear).
+var lamp := 1.0                    ## Better lantern (Gear).
 var _exhausted := false
 var _step := 0.0
 var _hurt_pause := 0.0
@@ -194,7 +197,8 @@ func _physics_process(delta: float) -> void:
 		for n: Node3D in _tools:
 			n.visible = false
 	_footsteps(delta, flat.length(), depth)
-	_lantern.light_energy = lerpf(_lantern.light_energy, 2.2 if lantern_on and not underwater else 0.0, delta * 8.0)
+	_lantern.light_energy = lerpf(_lantern.light_energy, 2.2 * lamp if lantern_on and not underwater else 0.0, delta * 8.0)
+	_lantern.omni_range = 15.0 * lamp
 	_lantern.visible = _lantern.light_energy > 0.02
 	(MaterialLibrary.get_material("lantern_glow") as StandardMaterial3D).emission_energy_multiplier = _lantern.light_energy * 2.5
 
@@ -215,7 +219,7 @@ func _ride(delta: float) -> void:
 		animator.update(delta, 0.0, 0.0, true, false, _yaw, "sit")
 	for n: Node3D in _tools:
 		n.visible = false
-	_lantern.light_energy = lerpf(_lantern.light_energy, 2.2 if lantern_on else 0.0, delta * 8.0)
+	_lantern.light_energy = lerpf(_lantern.light_energy, 2.2 * lamp if lantern_on else 0.0, delta * 8.0)
 	_lantern.visible = _lantern.light_energy > 0.02
 
 
@@ -223,7 +227,7 @@ func _walk(delta: float, wish: Vector3, depth: float) -> void:
 	var on_floor := is_on_floor()
 	var sprinting := controls_enabled and Input.is_action_pressed("sprint") and not _exhausted and not arms_full and wish.length() > 0.5
 	var speed := SPRINT if sprinting else (WALK if controls_enabled and Input.is_action_pressed("walk") else RUN)
-	speed *= surface_factor(depth) * combat.move_factor() * load_factor
+	speed *= surface_factor(depth) * combat.move_factor() * load_factor * tread
 	if sprinting and on_floor:
 		stamina -= delta * 9.0
 	if on_floor:

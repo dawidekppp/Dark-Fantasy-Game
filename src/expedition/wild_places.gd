@@ -22,9 +22,11 @@ const KINDS := {
 	motherlode = [0.90, ["The Mother Lode"]],
 	steam_vents = [0.92, ["The Breathing Ground"]],
 }
-const CLEARING := {barrow = 21.0, cavern = 23.0, old_fort = 30.0, broken_bridge = 11.0, lost_expedition = 15.0, hidden_glen = 27.0, overgrown_shrine = 15.0, ziggurat = 30.0, cloister = 30.0, sunken_ruin = 24.0,
+## Not on any map and never hinted at by the compass: found by walking, by a written clue, or by following something.
+const SECRET: Array[String] = ["cache", "crater", "moonwell", "bloom", "motherlode", "steam_vents", "hidden_glen"]
+const CLEARING := {barrow = 21.0, cavern = 23.0, old_fort = 30.0, broken_bridge = 24.0, lost_expedition = 15.0, hidden_glen = 27.0, overgrown_shrine = 15.0, ziggurat = 30.0, cloister = 30.0, sunken_ruin = 24.0,
 	crater = 24.0, cache = 5.0, moonwell = 17.0, bloom = 24.0, motherlode = 12.0, steam_vents = 18.0}
-const PADS := {barrow = Vector2(17, 15), cavern = Vector2(17, 17), old_fort = Vector2(23, 18), broken_bridge = Vector2(6, 8), lost_expedition = Vector2(9, 9), hidden_glen = Vector2(10, 16), overgrown_shrine = Vector2(8, 10),
+const PADS := {barrow = Vector2(17, 15), cavern = Vector2(17, 17), old_fort = Vector2(23, 18), broken_bridge = Vector2(21, 14), lost_expedition = Vector2(9, 9), hidden_glen = Vector2(10, 16), overgrown_shrine = Vector2(8, 10),
 	ziggurat = Vector2(20, 16), cloister = Vector2(23, 18), sunken_ruin = Vector2(12, 18), crater = Vector2(2, 14), moonwell = Vector2(9, 10), bloom = Vector2(6, 14), motherlode = Vector2(4, 8), steam_vents = Vector2(9, 11)}
 
 

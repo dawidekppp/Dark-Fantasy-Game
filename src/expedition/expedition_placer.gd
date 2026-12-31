@@ -7,7 +7,7 @@ const EXTRA_PADS := {lode = Vector2(1, 5)}
 const STEP := 16.0
 const CLIMB := 0.78                 ## Steepest average rise between two cells that still counts as a way.
 ## Who lives where. Night species only show up after dark.
-const OWNERS := {cave_rock = &"bear", cave_ice = &"hoarback", nest = &"", castle = &"hollow", lab_ruin = &"hollow", lost_village = &"wolf", temple = &"hollow", mine = &"wolf", great_tree = &"wolf", ruin_tower = &"rat", graveyard = &"hollow", ruin_house = &"rat", ruin_cabin = &"rat", aqueduct = &"rat"}
+const OWNERS := {barrow = &"hollow", cavern = &"bear", old_fort = &"wolf", ziggurat = &"spider", cloister = &"hollow", sunken_ruin = &"fenmaw", lost_expedition = &"wolf", overgrown_shrine = &"spider", cave_rock = &"bear", cave_ice = &"hoarback", nest = &"", castle = &"hollow", lab_ruin = &"hollow", lost_village = &"wolf", temple = &"hollow", mine = &"wolf", great_tree = &"wolf", ruin_tower = &"rat", graveyard = &"hollow", ruin_house = &"rat", ruin_cabin = &"rat", aqueduct = &"rat"}
 
 var _place: Dictionary
 var _types := WildPlaces.types()
@@ -44,6 +44,7 @@ func place() -> void:
 		var names: Array = _types[type][4].duplicate()
 		for i in n:
 			_try(type, "%s_%d" % [type, i], names)
+	_wonders()
 	_deposits()
 
 
@@ -141,14 +142,16 @@ func _heart() -> void:
 			p.extra = 1 + _tier
 			if not p.has("den"):
 				_give_owner(p, true)
-			p.den_day = {"swamp": "fenmaw", "frozen": "hoarback", "wasteland": "ashback", "temperate": "wolf", "coast": "crab"}.get(_place.kind, "bear")
+			p.den_day = {"swamp": "fenmaw", "frozen": "hoarback", "wasteland": "ashback", "temperate": "wolf", "coast": "crab", "plains": "boar", "peaks": "hoarback", "jungle": "spider"}.get(_place.kind, "bear")
 			return
 
 
 func _give_owner(p: Dictionary, always: bool) -> void:
 	var who: StringName = OWNERS.get(p.type, &"wolf" if always else &"")
 	if p.type == "nest" or (always and Regions.of(_place.kind).danger >= 4):
-		who = {"frozen": &"hoarback", "swamp": &"fenmaw"}.get(_place.kind, &"ashback" if _place.kind == "wasteland" else &"bear")
+		who = {"frozen": &"hoarback", "peaks": &"hoarback", "swamp": &"fenmaw"}.get(_place.kind, &"ashback" if _place.kind == "wasteland" else &"bear")
+	if type_is_secret(p.type):
+		return
 	if _place.kind == "swamp" and who in [&"wolf", &"bear"]:
 		who = &"fenmaw"
 	if _place.kind == "dark" and who == &"wolf" and _rng.randf() < 0.5:
@@ -157,6 +160,10 @@ func _give_owner(p: Dictionary, always: bool) -> void:
 		return
 	if always or _rng.randf() < 0.3 + 0.15 * Regions.danger(_place.kind, _tier):
 		p.den = String(who)
+
+
+func type_is_secret(type: String) -> bool:
+	return type in WildPlaces.SECRET
 
 
 ## Places one site. `least` = walking steps from the camp. Returns the entry, or nothing when the land has no room.
@@ -211,7 +218,7 @@ func _try(type: String, id: String, names: Array, least := 14) -> Dictionary:
 			rot = atan2(to.x, to.y)
 		elif type in ["hamlet", "lighthouse"]:
 			rot = atan2(_sea.x, _sea.y)
-		elif type.begins_with("cave") or type == "mine":
+		elif type.begins_with("cave") or type in ["mine", "barrow", "lost_expedition"]:
 			var fall := _w.normal_at(p.x, p.y, 14.0)
 			rot = atan2(fall.x, fall.z)
 		var pick := _rng.randi() % names.size()
@@ -237,6 +244,17 @@ func _apart(p: Vector2, type: String, attempt: int) -> bool:
 		if Vector2(q.x - p.x, q.z - p.y).length_squared() < need * need:
 			return false
 	return true
+
+
+## Hidden caches on every map, and with luck something nobody will believe at home.
+func _wonders() -> void:
+	for i in 2 + (1 if _tier > 1 else 0):
+		_try("cache", "cache_%d" % i, ["Something buried"], 18)
+	for type in Wonders.chosen(_place):
+		var p := _try(type, type, _types[type][4].duplicate(), 24)
+		if not p.is_empty():
+			p.merge(Wonders.goods(type, _place, _rng))
+			p.erase("den")
 
 
 # ---------------------------------------------------------------- deposits

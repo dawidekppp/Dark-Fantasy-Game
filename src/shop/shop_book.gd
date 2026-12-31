@@ -240,11 +240,11 @@ func new_day(day: int, rng: RandomNumberGenerator) -> void:
 func _make_order(day: int, rng: RandomNumberGenerator) -> Dictionary:
 	var pool: Array[StringName] = [&"meat_stew", &"mushroom_soup", &"bread", &"grilled_fish", &"roast_meat", &"herbal_tea", &"yarrow", &"morel", &"hide", &"iron_ore", &"resin", &"blackberry", &"plank", &"nails", &"linen", &"candle", &"salve", &"horseshoe", &"wooden_bowl", &"stamina_potion", &"grilled_vegetables", &"meat_skewers", &"reed_basket", &"clay_jug", &"bandage"]
 	if rank() >= 1:
-		pool.append_array([&"berry_pie", &"meat_pie", &"fish_chowder", &"fenroot", &"copper_ore", &"honeycomb", &"wolf_pelt", &"healing_potion", &"antidote", &"leather_boots", &"oak_stool", &"linen_tunic", &"iron_ingot", &"fried_fish", &"crab_boil", &"berry_preserves", &"fever_draught", &"quartz_pendant"] as Array[StringName])
+		pool.append_array([&"berry_pie", &"meat_pie", &"fish_chowder", &"fenroot", &"copper_ore", &"honeycomb", &"wolf_pelt", &"healing_potion", &"antidote", &"leather_boots", &"oak_stool", &"linen_tunic", &"iron_ingot", &"fried_fish", &"crab_boil", &"berry_preserves", &"fever_draught", &"quartz_pendant", &"redpaw", &"truffle_eggs", &"sunthread_loaf", &"redpaw_tart", &"amber_pendant"] as Array[StringName])
 	if rank() >= 2:
-		pool.append_array([&"berry_venison", &"honey_cake", &"ember_roast", &"moonpetal", &"silver_ore", &"idol", &"stoneskin_draught", &"sleeping_draught", &"short_sword", &"fur_cloak", &"copper_pot", &"keepsake_chest", &"cloudberry_cream", &"grave_compote", &"ember_draught", &"claw_necklace"] as Array[StringName])
+		pool.append_array([&"berry_venison", &"honey_cake", &"ember_roast", &"moonpetal", &"silver_ore", &"idol", &"stoneskin_draught", &"sleeping_draught", &"short_sword", &"fur_cloak", &"copper_pot", &"keepsake_chest", &"cloudberry_cream", &"grave_compote", &"ember_draught", &"claw_necklace", &"truffle", &"jungle_curry", &"amber_tonic", &"gold_ring", &"fossil_plaque", &"trail_boots", &"ironwood_shield"] as Array[StringName])
 	if rank() >= 3:
-		pool.append_array([&"moonpetal_broth", &"nightbell_ragout", &"nightbell", &"frost_crystal", &"rune_tablet", &"night_drops", &"grave_perfume", &"frost_ink", &"fang_blade", &"chitin_mail", &"hoar_cloak", &"haunch_feast", &"frost_custard", &"eye_lantern"] as Array[StringName])
+		pool.append_array([&"moonpetal_broth", &"nightbell_ragout", &"nightbell", &"frost_crystal", &"rune_tablet", &"night_drops", &"grave_perfume", &"frost_ink", &"fang_blade", &"chitin_mail", &"hoar_cloak", &"haunch_feast", &"frost_custard", &"eye_lantern", &"lotus_tea", &"veil_draught", &"starlight", &"star_blade", &"star_lantern", &"sunthread_robe", &"royal_box"] as Array[StringName])
 	var item := pool[rng.randi() % pool.size()]
 	var def := Items.of(item)
 	var n := clampi(roundi(90.0 / def.value * rng.randf_range(0.6, 1.3)), 1, 8)

@@ -16,18 +16,32 @@ const TABLE := {
 	WorldData.Biome.WASTELAND: {emberroot = [0.6, 1, 3, 7], sulphur = [0.9, 1, 4, 10], bloodstone = [0.16, 1, 2, 22], copper_ore = [0.6, 1, 3, 14], iron_ore = [0.5, 1, 3, 14], bone = [0.7, 1, 3, 8], old_coin = [0.05, 1, 3, 40]},
 	WorldData.Biome.COAST: {seashell = [2.0, 1, 4, 3], driftwood = [1.4, 1, 2, 3], mussels = [1.4, 3, 8, 2], sea_fennel = [0.9, 1, 3, 4], clay = [0.4, 1, 2, 6]},
 }
-const ORES: Array[StringName] = [&"iron_ore", &"copper_ore", &"silver_ore", &"coal", &"quartz", &"bloodstone", &"frost_crystal", &"sulphur"]
+## Regions where other things grow than elsewhere in the same biome.
+const LANDS := {
+	jungle = {WorldData.Biome.ANCIENT: {redpaw = [1.5, 1, 3, 3], pepper = [0.45, 1, 2, 5], bogcap = [0.7, 1, 3, 4], resin = [0.9, 1, 3, 5], ghost_orchid = [0.07, 1, 1, 14], wild_garlic = [0.5, 1, 3, 4], branch = [1.0, 1, 2, 2], ironwood = [0.05, 1, 1, 20], amber = [0.05, 1, 1, 16], honeycomb = [0.2, 1, 1, 9]}},
+	plains = {WorldData.Biome.GRASSLAND: {sunthread = [0.55, 1, 3, 6], yarrow = [1.6, 1, 3, 4], wild_onion = [1.3, 1, 3, 4], flax = [1.2, 1, 3, 5], thyme = [1.2, 1, 2, 4], feather = [0.7, 1, 3, 3], honeycomb = [0.16, 1, 1, 9], grain = [0.7, 1, 3, 5], fossil = [0.04, 1, 1, 20], old_coin = [0.05, 1, 3, 30]}},
+	peaks = {WorldData.Biome.FROZEN: {snow_lotus = [0.045, 1, 1, 26], frost_crystal = [0.22, 1, 2, 20], frostmint = [0.8, 1, 3, 5], silver_ore = [0.16, 1, 2, 22], coal = [0.3, 1, 3, 14], bone = [0.3, 1, 2, 8]}, WorldData.Biome.MOUNTAIN: {silver_ore = [0.24, 1, 2, 22], gold_nugget = [0.05, 1, 1, 26], iron_ore = [0.9, 1, 3, 14], quartz = [0.5, 1, 2, 16], thyme = [0.6, 1, 2, 4], horn = [0.12, 1, 1, 14]}},
+	temperate = {WorldData.Biome.TEMPERATE: {truffle = [0.10, 1, 2, 12]}}, ancient = {WorldData.Biome.ANCIENT: {truffle = [0.14, 1, 2, 12], amber = [0.05, 1, 1, 16]}}, wasteland = {WorldData.Biome.WASTELAND: {obsidian = [0.35, 1, 2, 16], fossil = [0.08, 1, 1, 20]}},
+	mountain = {WorldData.Biome.MOUNTAIN: {gold_nugget = [0.05, 1, 1, 26], fossil = [0.06, 1, 1, 20]}}, swamp = {WorldData.Biome.SWAMP: {ghost_orchid = [0.04, 1, 1, 14]}}, coast = {WorldData.Biome.COAST: {amber = [0.07, 1, 1, 14]}},
+}
+const ORES: Array[StringName] = [&"obsidian", &"gold_nugget", &"star_iron", &"fossil", &"iron_ore", &"copper_ore", &"silver_ore", &"coal", &"quartz", &"bloodstone", &"frost_crystal", &"sulphur"]
 
 var game: Gameplay
 var data: WorldData
 var taken: Dictionary[String, int] = {}   ## "cx,cz,index" -> day it was taken
 var _chunks: Dictionary[Vector2i, Node3D] = {}
 var _timer := 0.0
+var _table: Dictionary = TABLE       ## What grows in this land.
 
 
 func setup(g: Gameplay) -> void:
 	game = g
 	data = g.world.data
+	var here: Dictionary = LANDS.get(Session.place.get("kind", ""), {})
+	if not here.is_empty():
+		_table = TABLE.duplicate()
+		for b: int in here:
+			_table[b] = here[b] if here[b].size() > 3 else TABLE[b].merged(here[b])   # A long list stands on its own, a short one is added.
 
 
 func _process(delta: float) -> void:
@@ -57,10 +71,10 @@ func finds(k: Vector2i) -> Array[Array]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([data.world_seed, k.x, k.y, 11])
 	var idx := 0
-	for b: int in TABLE:
+	for b: int in _table:
 		var share := data.biome_weight(k.x * CHUNK + 32.0, k.y * CHUNK + 32.0, b) if b < 8 else 1.0
-		for id: String in TABLE[b]:
-			var e: Array = TABLE[b][id]
+		for id: String in _table[b]:
+			var e: Array = _table[b][id]
 			var n := int(e[0]) + (1 if rng.randf() < e[0] - floorf(e[0]) else 0)
 			for i in n:
 				idx += 1
