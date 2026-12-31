@@ -34,6 +34,7 @@ var _quad: ArrayMesh
 var _biomes: Array[BiomeDef]
 var _tree_index: Dictionary[StringName, int] = {}
 var _grass_meshes: Dictionary[StringName, Mesh] = {}
+var _redo: Array[Vector3] = []    ## x, z, radius to build again
 var _clear: Array[Vector3] = []   ## x, z, radius kept free of trees
 
 
@@ -48,7 +49,7 @@ func setup(world: WorldData, world_changes: WorldChanges) -> void:
 	for i in VegetationLibrary.TREE_IDS.size():
 		_tree_index[VegetationLibrary.TREE_IDS[i]] = i
 	for p in world.pois:
-		_clear.append(Vector3(p.x, p.z, PoiPlacer.CLEARING.get(p.type, 9.0)))
+		_clear.append(Vector3(p.x, p.z, WildPlaces.clearing(p.type)))
 	_atlas_mat = ShaderMaterial.new()
 	_atlas_mat.shader = load("res://shaders/impostor.gdshader")
 	_atlas_mat.set_shader_parameter("atlas", load("res://assets/textures/tree_atlas.png"))
@@ -94,6 +95,7 @@ func _process(delta: float) -> void:
 	if _timer <= 0.0:
 		_timer = 0.2
 		refresh()
+		_redo = _redo.filter(func(e: Vector3) -> bool: return not _redo_now(e))
 
 
 func _exit_tree() -> void:
@@ -106,6 +108,53 @@ func refresh() -> void:
 	_ring(_grass, 2, GRASS_CELL, grass_range, func(k: Vector2i) -> void: _grass[k].queue_free(), _build_grass, _finish_grass)
 	for k in _chunks:
 		_update_body(k)
+
+
+## Builds everything around a point again: a tree was felled, a house put up or taken down.
+func redo(c: Vector2, r: float) -> void:
+	_redo.append(Vector3(c.x, c.y, r))
+
+
+func _redo_now(e: Vector3) -> bool:
+	var done_all := true
+	for ring: Array in [[_tiles, 0, TILE, _build_tile, _finish_tile], [_chunks, 1, CHUNK, _build_chunk, _finish_chunk], [_grass, 2, GRASS_CELL, _build_grass, _finish_grass]]:
+		var store: Dictionary = ring[0]
+		var size: float = ring[2]
+		for z in range(floori((e.y - e.z) / size), floori((e.y + e.z) / size) + 1):
+			for x in range(floori((e.x - e.z) / size), floori((e.x + e.z) / size) + 1):
+				if _pending.has(Vector3i(x, z, ring[1])):
+					done_all = false
+	if not done_all:
+		return false   # Older jobs are still running there; ask again soon.
+	for ring: Array in [[_tiles, 0, TILE, _build_tile, _finish_tile], [_chunks, 1, CHUNK, _build_chunk, _finish_chunk], [_grass, 2, GRASS_CELL, _build_grass, _finish_grass]]:
+		var store: Dictionary = ring[0]
+		var size: float = ring[2]
+		for z in range(floori((e.y - e.z) / size), floori((e.y + e.z) / size) + 1):
+			for x in range(floori((e.x - e.z) / size), floori((e.x + e.z) / size) + 1):
+				var k := Vector2i(x, z)
+				if not store.has(k):
+					continue
+				var id := Vector3i(x, z, ring[1])
+				_pending[id] = true
+				_jobs.add(0.0, ring[3].bind(k), func(res: Variant) -> void:
+					_pending.erase(id)
+					if store.has(k):
+						(store[k].node if ring[1] == 1 else store[k]).queue_free()
+						store.erase(k)
+					ring[4].call(res, k))
+	return true
+
+
+## A single tree as a node, for the moment it falls.
+func trees_model(t: Dictionary) -> Node3D:
+	var list := trees_in_chunk(t.chunk)
+	for q in range(0, list.size(), 8):
+		if int(list[q + 7]) == t.slot:
+			var buf := PackedFloat32Array()
+			var c := list[q + 6] * 0.5
+			_put(buf, Transform3D(Basis(Vector3.UP, list[q + 4]).scaled(Vector3.ONE * list[q + 5]), Vector3.ZERO), Color(c, c, c, 1.0))
+			return _multimesh(VegetationLibrary.mesh(VegetationLibrary.TREE_IDS[int(list[q])]), buf, AABB(Vector3(-20, -1, -20), Vector3(40, 45, 40)))
+	return null
 
 
 func _cell_distance(k: Vector2i, size: float) -> float:
@@ -148,6 +197,7 @@ func trees_in_chunk(k: Vector2i) -> PackedFloat32Array:
 	var oz := k.y * CHUNK
 	var removed := changes.removed_in(k)
 	var near_clear := _clear_near(ox + 32.0, oz + 32.0, 110.0)
+	var glades := data.glades.filter(func(g: Vector3) -> bool: return absf(g.x - ox - 32.0) < 90.0 + g.z and absf(g.y - oz - 32.0) < 90.0 + g.z)
 	for slot in 100:
 		# Always draw the same amount of random numbers so one rejected tree never shifts the others.
 		var x := ox + (slot % 10 + rng.randf()) * SLOT
@@ -172,6 +222,8 @@ func trees_in_chunk(k: Vector2i) -> PackedFloat32Array:
 			continue
 		if data.rim_at(x, z) > 90.0:
 			continue
+		if not glades.is_empty() and _in_glade(glades, x, z):
+			continue
 		var y := data.height_at(x, z)
 		if y < (0.15 if b == WorldData.Biome.SWAMP else 3.4) or y > 430.0:
 			continue
@@ -183,7 +235,10 @@ func trees_in_chunk(k: Vector2i) -> PackedFloat32Array:
 		var riv := data.river_at(x, z)
 		if riv.x < riv.z + 2.5 or data.normal_at(x, z, 1.5).y < 0.80:
 			continue
-		var id := _weighted(def.edge_trees if young and not def.edge_trees.is_empty() else def.trees, pick)
+		# Kinds stand together: a slow noise leads the choice. Banks belong to young and slender trees.
+		var stand := clampf(_forest.get_noise_2d(x * 0.55 - 3100.0, z * 0.55 + 1700.0) * 1.1 + 0.5, 0.0, 0.999)
+		var bank := riv.x < riv.z + 13.0
+		var id := _weighted(def.edge_trees if (young or (bank and pick < 0.7)) and not def.edge_trees.is_empty() else def.trees, fmod(pick, 0.7) / 0.7 if bank else lerpf(pick, stand, 0.62))
 		out.append_array([_tree_index[id], x, y - 0.15, z, yaw, lerpf(def.tree_scale.x, def.tree_scale.y, sz), 0.78 + br * 0.4, slot])
 	return out
 
@@ -209,6 +264,14 @@ func _clear_near(x: float, z: float, r: float) -> Array[Vector3]:
 func _blocked(list: Array[Vector3], x: float, z: float) -> bool:
 	for c in list:
 		if (c.x - x) * (c.x - x) + (c.y - z) * (c.y - z) < c.z * c.z:
+			return true
+	return false
+
+
+## Glades have a wandering edge.
+func _in_glade(glades: Array[Vector3], x: float, z: float) -> bool:
+	for g in glades:
+		if Vector2(g.x - x, g.y - z).length() < g.z * (1.0 + 0.45 * _forest.get_noise_2d(x * 2.1, z * 2.1)):
 			return true
 	return false
 
@@ -295,6 +358,7 @@ func _build_chunk(k: Vector2i) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([data.world_seed, k.x, k.y, 2])
 	var near_clear := _clear_near(origin.x + 32.0, origin.z + 32.0, 110.0)
+	var floors := Footprints.near(origin.x + 32.0, origin.z + 32.0, 48.0)
 	var centre := data.biome_at(origin.x + 32.0, origin.z + 32.0)
 	for b in _biomes.size():
 		var def := _biomes[b]
@@ -302,7 +366,8 @@ func _build_chunk(k: Vector2i) -> Dictionary:
 			continue
 		for id: StringName in def.undergrowth:
 			var prop: Dictionary = VegetationLibrary.PROPS[id]
-			var count := def.undergrowth[id]
+			var count := def.undergrowth[id] * (1.0 if prop.get("solid", false) or prop.get("group", 1) > 1 else 1.45)
+			var salt := float(hash(id) % 5000)
 			var n := int(count) + (1 if rng.randf() < count - floorf(count) else 0)
 			var group: int = prop.get("group", 1)
 			var hub := Vector2.ZERO
@@ -321,6 +386,9 @@ func _build_chunk(k: Vector2i) -> Dictionary:
 				var br := 0.40 + rng.randf() * 0.2
 				var keep := rng.randf()
 				if b < 8 and keep > data.biome_weight(x, z, b):
+					continue
+				# Undergrowth comes in carpets with bare floor between, every kind in its own places.
+				if not solid and group == 1 and not prop.get("water", false) and br * 5.0 - 2.0 > smoothstep(-0.30, 0.16, _forest.get_noise_2d(x * 1.9 + salt, z * 1.9 - salt)):
 					continue
 				var y := data.height_at(x, z)
 				if b == WorldData.Biome.COAST and (y > 3.4 or y < -4.0 or centre == WorldData.Biome.SWAMP):
@@ -345,7 +413,7 @@ func _build_chunk(k: Vector2i) -> Dictionary:
 				if id == &"reed_a" and y > 0.9:
 					continue
 				var lake := data.lake_at(x, z)
-				if (lake >= 0 and data.lakes[lake].level > y) or _blocked(near_clear, x, z):
+				if (lake >= 0 and data.lakes[lake].level > y) or _blocked(near_clear, x, z) or Footprints.covers(floors, x, z):
 					continue
 				var riv := data.river_at(x, z)
 				if riv.x < riv.z + (0.5 if not solid else 2.0):

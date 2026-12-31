@@ -60,6 +60,7 @@ ambience = &"meadow"
 temperature = 12.0
 move_factor = 1.0
 weather = Dictionary[StringName, float]({
+&"mist": 1.0,
 &"clear": 5.0,
 &"cloudy": 5.0,
 &"rain": 2.2,

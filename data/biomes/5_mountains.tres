@@ -54,10 +54,11 @@ fog_density = 0.0008
 height_fog = 0.0
 light_tint = Color(1.000, 1.000, 1.000, 1)
 light_energy = 1.0
-ambience = &"wind"
+ambience = &"heights"
 temperature = -2.0
 move_factor = 1.0
 weather = Dictionary[StringName, float]({
+&"mist": 1.5,
 &"clear": 4.0,
 &"cloudy": 4.0,
 &"wind": 4.0,

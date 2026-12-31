@@ -1,0 +1,1249 @@
+{
+	"temperate": {
+		"title": "Elderwood",
+		"names": [
+			"Fernhollow",
+			"The Long Coppice",
+			"Harrow Woods",
+			"Millstone Vale",
+			"Thrush Hills",
+			"The Lower Elder"
+		],
+		"text": "Pine and oak over ferns and old stone. Good timber, game and mushrooms, and a stream in every valley. A fair place to learn the trade.",
+		"danger": 1,
+		"cost": 0,
+		"hours": 1.0,
+		"trips": 0,
+		"sea": 0.95,
+		"lift": 34,
+		"relief": 0.85,
+		"scarp": 11,
+		"vale": 0.55,
+		"peaks": 0,
+		"wall": 120,
+		"wall_biome": 1,
+		"biomes": {
+			"1": 7,
+			"0": 3
+		},
+		"lakes": [
+			2,
+			4
+		],
+		"places": {
+			"ruin_cabin": [
+				1,
+				2
+			],
+			"ruin_house": [
+				1,
+				1
+			],
+			"ruin_arch": [
+				1,
+				1
+			],
+			"cave_rock": [
+				1,
+				2
+			],
+			"camp": [
+				1,
+				2
+			],
+			"shrine": [
+				1,
+				1
+			],
+			"watchtower": [
+				1,
+				1
+			],
+			"landing": [
+				0,
+				1
+			],
+			"farmstead": [
+				0,
+				1
+			],
+			"merchant_camp": [
+				0,
+				1
+			]
+		, "merchant_camp": [0, 2]},
+		"heart": [
+			"ruin_tower",
+			"graveyard",
+			"aqueduct",
+			"mine"
+		],
+		"deposits": [
+			[
+				"Fallen timber",
+				"log",
+				[
+					1,
+					1
+				],
+				3,
+				[
+					"log_a",
+					"fallen_tree"
+				]
+			],
+			[
+				"Mushroom ring",
+				"chanterelle",
+				[
+					2,
+					4
+				],
+				5,
+				[
+					"stump_shelf",
+					"mushroom_a"
+				]
+			],
+			[
+				"Morel bank",
+				"morel",
+				[
+					1,
+					3
+				],
+				5,
+				[
+					"log_b",
+					"fern_a"
+				]
+			],
+			[
+				"Resin pines",
+				"resin",
+				[
+					1,
+					3
+				],
+				5,
+				[
+					"stump_a",
+					"branches_a"
+				]
+			],
+			[
+				"Iron seam",
+				"iron_ore",
+				[
+					1,
+					3
+				],
+				4,
+				[
+					"boulder_a",
+					"slabs_a"
+				]
+			],
+			[
+				"Bee trees",
+				"honeycomb",
+				[
+					1,
+					2
+				],
+				3,
+				[
+					"stump_shelf",
+					"foxglove_a"
+				]
+			]
+		],
+		"rare": {
+			"recipe_page": 2,
+			"silver_ring": 3,
+			"honeycomb": 2,
+			"idol": 1
+		},
+		"goods": [
+			"log",
+			"venison",
+			"chanterelle",
+			"resin",
+			"honeycomb"
+		]
+	},
+	"coast": {
+		"title": "The Wrack Shore",
+		"names": [
+			"Gull's Lament",
+			"The Salt Steps",
+			"Anchorless Bay",
+			"Drownsand",
+			"The Grey Shingle",
+			"Keel Point"
+		],
+		"text": "Grey sand and chalk cliffs, and whatever the sea has finished with. Shellfish by the sack, wrecks for the patient.",
+		"danger": 1,
+		"cost": 8,
+		"hours": 2.0,
+		"trips": 1,
+		"sea": 0.12,
+		"lift": 30,
+		"relief": 0.7,
+		"scarp": 14,
+		"vale": 0.4,
+		"peaks": 0,
+		"wall": 100,
+		"wall_biome": 0,
+		"biomes": {
+			"0": 6,
+			"1": 3
+		},
+		"lakes": [
+			1,
+			3
+		],
+		"places": {
+			"shipwreck": [
+				2,
+				3
+			],
+			"cave_sea": [
+				1,
+				2
+			],
+			"ruin_house": [
+				0,
+				1
+			],
+			"camp": [
+				1,
+				2
+			],
+			"watchtower": [
+				1,
+				1
+			],
+			"ruin_cabin": [
+				1,
+				1
+			],
+			"shrine": [
+				0,
+				1
+			],
+			"hamlet": [
+				0,
+				1
+			],
+			"landing": [
+				0,
+				1
+			]
+		, "merchant_camp": [0, 1]},
+		"heart": [
+			"lighthouse",
+			"shipwreck"
+		],
+		"deposits": [
+			[
+				"Mussel rocks",
+				"mussels",
+				[
+					4,
+					9
+				],
+				6,
+				[
+					"slabs_a",
+					"shells_a"
+				]
+			],
+			[
+				"Shell bank",
+				"seashell",
+				[
+					2,
+					5
+				],
+				7,
+				[
+					"shells_a",
+					"pebbles_a"
+				]
+			],
+			[
+				"Clay bank",
+				"clay",
+				[
+					2,
+					3
+				],
+				5,
+				[
+					"slabs_a",
+					"pebbles_a"
+				]
+			],
+			[
+				"Fennel slope",
+				"sea_fennel",
+				[
+					2,
+					4
+				],
+				6,
+				[
+					"rock_a",
+					"bush_scrub"
+				]
+			],
+			[
+				"Drift line",
+				"driftwood",
+				[
+					1,
+					3
+				],
+				7,
+				[
+					"driftwood_a",
+					"log_b"
+				]
+			],
+			[
+				"Salt pans",
+				"salt",
+				[
+					1,
+					3
+				],
+				5,
+				[
+					"slabs_a",
+					"pebbles_a"
+				]
+			]
+		],
+		"rare": {
+			"strongbox": 3,
+			"marble_bust": 1,
+			"silver_ring": 3,
+			"pepper": 3
+		},
+		"goods": [
+			"mussels",
+			"seashell",
+			"salt",
+			"crab_meat",
+			"strongbox"
+		]
+	},
+	"ancient": {
+		"title": "The Hoarwood",
+		"names": [
+			"The Standing Dark",
+			"Mossdeep",
+			"Old Father's Wood",
+			"The Green Silence",
+			"Rootmother Dell",
+			"The Unfelled"
+		],
+		"text": "Trees older than any kingdom. Moss swallows footsteps. Rare flowers grow where nobody has walked for a hundred years.",
+		"danger": 2,
+		"cost": 25,
+		"hours": 3.0,
+		"trips": 2,
+		"sea": 0.95,
+		"lift": 44,
+		"relief": 1.0,
+		"scarp": 18,
+		"vale": 0.6,
+		"peaks": 0,
+		"wall": 140,
+		"wall_biome": 2,
+		"biomes": {
+			"2": 7,
+			"1": 2,
+			"3": 1
+		},
+		"lakes": [
+			2,
+			3
+		],
+		"places": {
+			"stone_circle": [
+				1,
+				2
+			],
+			"ruin_arch": [
+				1,
+				2
+			],
+			"ruin_cabin": [
+				1,
+				2
+			],
+			"cave_rock": [
+				1,
+				2
+			],
+			"shrine": [
+				1,
+				1
+			],
+			"landing": [
+				0,
+				1
+			],
+			"lab_ruin": [
+				0,
+				1
+			],
+			"camp": [
+				0,
+				1
+			]
+		, "merchant_camp": [0, 1]},
+		"heart": [
+			"great_tree",
+			"temple"
+		],
+		"deposits": [
+			[
+				"Moonpetal glade",
+				"moonpetal",
+				[
+					1,
+					2
+				],
+				3,
+				[
+					"roots_a",
+					"fern_b"
+				]
+			],
+			[
+				"Morel bank",
+				"morel",
+				[
+					2,
+					4
+				],
+				6,
+				[
+					"log_b",
+					"roots_a"
+				]
+			],
+			[
+				"Great deadfall",
+				"log",
+				[
+					1,
+					1
+				],
+				4,
+				[
+					"fallen_tree",
+					"log_a"
+				]
+			],
+			[
+				"Amber resin",
+				"resin",
+				[
+					2,
+					4
+				],
+				6,
+				[
+					"roots_a",
+					"stump_shelf"
+				]
+			],
+			[
+				"Gravecurrant thicket",
+				"gravecurrant",
+				[
+					2,
+					5
+				],
+				5,
+				[
+					"bush_berry",
+					"roots_a"
+				]
+			]
+		],
+		"rare": {
+			"heartwood": 2,
+			"rune_tablet": 2,
+			"idol": 3,
+			"moonpetal": 3
+		},
+		"goods": [
+			"moonpetal",
+			"morel",
+			"gravecurrant",
+			"resin",
+			"heartwood"
+		]
+	},
+	"swamp": {
+		"title": "The Sallow Fen",
+		"names": [
+			"Leechmere",
+			"The Sinking Mile",
+			"Bogmother",
+			"Slough of Lamps",
+			"The Yellow Water",
+			"Eelgrave"
+		],
+		"text": "Black water, sucking mud, and medicine for those who know where to cut. Watch the pools. Some of them watch back.",
+		"danger": 2,
+		"cost": 30,
+		"hours": 3.0,
+		"trips": 2,
+		"sea": 0.9,
+		"lift": 3,
+		"relief": 0.4,
+		"scarp": 0,
+		"vale": 0.0,
+		"peaks": 0,
+		"wall": 80,
+		"wall_biome": 3,
+		"biomes": {
+			"4": 8,
+			"3": 2
+		},
+		"lakes": [
+			0,
+			0
+		],
+		"places": {
+			"swamp_hut": [
+				2,
+				4
+			],
+			"stone_circle": [
+				1,
+				1
+			],
+			"ruin_house": [
+				0,
+				1
+			],
+			"giant_bones": [
+				1,
+				1
+			],
+			"graveyard": [
+				0,
+				1
+			],
+			"ruin_arch": [
+				0,
+				1
+			],
+			"camp": [
+				1,
+				1
+			]
+		},
+		"heart": [
+			"nest",
+			"lab_ruin",
+			"lost_village"
+		],
+		"deposits": [
+			[
+				"Fenroot bed",
+				"fenroot",
+				[
+					2,
+					4
+				],
+				6,
+				[
+					"roots_a",
+					"reed_a"
+				]
+			],
+			[
+				"Bogcap mound",
+				"bogcap",
+				[
+					2,
+					5
+				],
+				6,
+				[
+					"log_b",
+					"mushroom_b"
+				]
+			],
+			[
+				"Reed bed",
+				"reed_bundle",
+				[
+					2,
+					3
+				],
+				7,
+				[
+					"reed_a",
+					"tallgrass_a"
+				]
+			],
+			[
+				"Clay pit",
+				"clay",
+				[
+					2,
+					4
+				],
+				6,
+				[
+					"pebbles_a",
+					"slabs_a"
+				]
+			],
+			[
+				"Nightbell mere",
+				"nightbell",
+				[
+					1,
+					2
+				],
+				4,
+				[
+					"mushroom_glow",
+					"roots_a"
+				]
+			]
+		],
+		"rare": {
+			"monster_eye": 2,
+			"venom_gland": 2,
+			"formula_page": 3,
+			"funeral_mask": 1
+		},
+		"goods": [
+			"fenroot",
+			"bogcap",
+			"reed_bundle",
+			"venom_gland",
+			"nightbell"
+		]
+	},
+	"dark": {
+		"title": "Gallowmere Wood",
+		"names": [
+			"Hangman's Acre",
+			"The Lightless Mile",
+			"Crowfeast",
+			"Wolfmother's Wood",
+			"The Crooked Trees",
+			"Never-Dawn"
+		],
+		"text": "Black boughs and bad light. By day it is only unpleasant. What walks here after dusk stands still while you look at it.",
+		"danger": 3,
+		"cost": 70,
+		"hours": 3.0,
+		"trips": 4,
+		"sea": 0.95,
+		"lift": 40,
+		"relief": 0.95,
+		"scarp": 16,
+		"vale": 0.5,
+		"peaks": 0,
+		"wall": 130,
+		"wall_biome": 3,
+		"biomes": {
+			"3": 8,
+			"1": 1,
+			"2": 1
+		},
+		"lakes": [
+			1,
+			3
+		],
+		"places": {
+			"ruin_house": [
+				1,
+				2
+			],
+			"graveyard": [
+				1,
+				2
+			],
+			"ruin_cabin": [
+				1,
+				2
+			],
+			"stone_circle": [
+				1,
+				1
+			],
+			"battlefield": [
+				0,
+				1
+			],
+			"ruin_tower": [
+				1,
+				1
+			],
+			"cave_rock": [
+				1,
+				1
+			],
+			"nest": [
+				0,
+				1
+			],
+			"shrine": [
+				0,
+				1
+			]
+		},
+		"heart": [
+			"castle",
+			"lost_village",
+			"lab_ruin"
+		],
+		"deposits": [
+			[
+				"Nightbell hollow",
+				"nightbell",
+				[
+					1,
+					3
+				],
+				5,
+				[
+					"mushroom_glow",
+					"roots_a"
+				]
+			],
+			[
+				"Gravecurrant thicket",
+				"gravecurrant",
+				[
+					2,
+					5
+				],
+				6,
+				[
+					"bush_thorn",
+					"roots_a"
+				]
+			],
+			[
+				"Greycap ring",
+				"greycap",
+				[
+					3,
+					6
+				],
+				6,
+				[
+					"stump_shelf",
+					"mushroom_red"
+				]
+			],
+			[
+				"Old kill",
+				"bone",
+				[
+					2,
+					4
+				],
+				6,
+				[
+					"bones_a",
+					"branches_b"
+				]
+			],
+			[
+				"Dead timber",
+				"log",
+				[
+					1,
+					1
+				],
+				4,
+				[
+					"fallen_tree",
+					"log_a"
+				]
+			]
+		],
+		"rare": {
+			"heartwood": 2,
+			"funeral_mask": 3,
+			"rune_tablet": 2,
+			"old_kings_crown": 0.15
+		},
+		"goods": [
+			"nightbell",
+			"gravecurrant",
+			"wolf_pelt",
+			"heartwood",
+			"funeral_mask"
+		]
+	},
+	"mountain": {
+		"title": "The Ironspine",
+		"names": [
+			"Hammerfall",
+			"The Broken Stair",
+			"Cold Anvil",
+			"Goatwarden Pass",
+			"The Teeth",
+			"Silverhead"
+		],
+		"text": "Bare rock, thin air and ore. Valleys wind between walls that no cart will climb. Come for iron, stay for silver.",
+		"danger": 3,
+		"cost": 80,
+		"hours": 4.0,
+		"trips": 4,
+		"sea": 0.98,
+		"lift": 60,
+		"relief": 1.0,
+		"scarp": 26,
+		"vale": 1.0,
+		"peaks": 0.62,
+		"wall": 260,
+		"wall_biome": 5,
+		"biomes": {
+			"5": 8,
+			"1": 2
+		},
+		"lakes": [
+			2,
+			3
+		],
+		"places": {
+			"mine": [
+				1,
+				2
+			],
+			"cave_rock": [
+				2,
+				3
+			],
+			"watchtower": [
+				1,
+				1
+			],
+			"camp": [
+				1,
+				2
+			],
+			"shrine": [
+				1,
+				1
+			],
+			"crystals": [
+				0,
+				1
+			],
+			"ruin_tower": [
+				1,
+				1
+			]
+		, "merchant_camp": [0, 1]},
+		"heart": [
+			"mine",
+			"castle",
+			"crystals"
+		],
+		"deposits": [
+			[
+				"Iron seam",
+				"iron_ore",
+				[
+					2,
+					4
+				],
+				7,
+				[
+					"boulder_a",
+					"slabs_a"
+				]
+			],
+			[
+				"Copper seam",
+				"copper_ore",
+				[
+					2,
+					4
+				],
+				6,
+				[
+					"boulder_a",
+					"rock_b"
+				]
+			],
+			[
+				"Coal face",
+				"coal",
+				[
+					3,
+					5
+				],
+				6,
+				[
+					"slabs_a",
+					"rock_c"
+				]
+			],
+			[
+				"Silver vein",
+				"silver_ore",
+				[
+					1,
+					2
+				],
+				4,
+				[
+					"crag_b",
+					"boulder_a"
+				]
+			],
+			[
+				"Quartz pocket",
+				"quartz",
+				[
+					1,
+					3
+				],
+				5,
+				[
+					"crystal_a",
+					"rock_b"
+				]
+			]
+		],
+		"rare": {
+			"silver_ore": 4,
+			"bloodstone": 2,
+			"strongbox": 2,
+			"rune_tablet": 1
+		},
+		"goods": [
+			"iron_ore",
+			"copper_ore",
+			"coal",
+			"silver_ore",
+			"horn"
+		]
+	},
+	"frozen": {
+		"title": "The Pale Reach",
+		"names": [
+			"Winter's Table",
+			"The White Hunger",
+			"Rimeholt",
+			"The Still Lakes",
+			"Breathless Down",
+			"Last Candle"
+		],
+		"text": "Snow over ice over water of unknown depth. Storms come down without warning, and the largest beasts of the north do not sleep.",
+		"danger": 4,
+		"cost": 160,
+		"hours": 5.0,
+		"trips": 7,
+		"sea": 0.98,
+		"lift": 62,
+		"relief": 0.95,
+		"scarp": 20,
+		"vale": 0.5,
+		"peaks": 0,
+		"wall": 220,
+		"wall_biome": 6,
+		"biomes": {
+			"6": 9,
+			"5": 1
+		},
+		"lakes": [
+			3,
+			5
+		],
+		"places": {
+			"cave_ice": [
+				2,
+				3
+			],
+			"giant_bones": [
+				1,
+				1
+			],
+			"crystals": [
+				1,
+				2
+			],
+			"ruin_cabin": [
+				1,
+				2
+			],
+			"stone_circle": [
+				0,
+				1
+			],
+			"watchtower": [
+				0,
+				1
+			],
+			"camp": [
+				1,
+				2
+			],
+			"nest": [
+				0,
+				1
+			]
+		},
+		"heart": [
+			"nest",
+			"temple",
+			"crystals"
+		],
+		"deposits": [
+			[
+				"Frost crystals",
+				"frost_crystal",
+				[
+					1,
+					2
+				],
+				4,
+				[
+					"ice_a",
+					"crystal_a"
+				]
+			],
+			[
+				"Frostmint patch",
+				"frostmint",
+				[
+					2,
+					4
+				],
+				7,
+				[
+					"rock_snow_a",
+					"ice_a"
+				]
+			],
+			[
+				"Cloudberry heath",
+				"cloudberry",
+				[
+					3,
+					6
+				],
+				6,
+				[
+					"bush_scrub",
+					"rock_snow_a"
+				]
+			],
+			[
+				"Frozen coal",
+				"coal",
+				[
+					2,
+					5
+				],
+				5,
+				[
+					"rock_snow_a",
+					"slabs_a"
+				]
+			],
+			[
+				"Old carcass",
+				"bone",
+				[
+					2,
+					4
+				],
+				6,
+				[
+					"bones_a",
+					"ice_a"
+				]
+			]
+		],
+		"rare": {
+			"ancient_wool": 2,
+			"frost_crystal": 4,
+			"ancient_scale": 1,
+			"idol": 2
+		},
+		"goods": [
+			"frost_crystal",
+			"cloudberry",
+			"frostmint",
+			"ancient_wool",
+			"bear_pelt"
+		]
+	},
+	"wasteland": {
+		"title": "The Scoured Lands",
+		"names": [
+			"Cinder Flats",
+			"The Red Table",
+			"Ashmaw",
+			"Mesa of Knives",
+			"The Burned Mile",
+			"Slagheart"
+		],
+		"text": "Cracked ground between broken mesas. Something mined here once and stopped. The ashbacks did not stop.",
+		"danger": 4,
+		"cost": 170,
+		"hours": 5.0,
+		"trips": 7,
+		"sea": 0.98,
+		"lift": 46,
+		"relief": 0.9,
+		"scarp": 24,
+		"vale": 0.7,
+		"peaks": 0,
+		"wall": 170,
+		"wall_biome": 7,
+		"biomes": {
+			"7": 9,
+			"5": 1
+		},
+		"lakes": [
+			0,
+			1
+		],
+		"places": {
+			"temple": [
+				0,
+				1
+			],
+			"giant_bones": [
+				1,
+				2
+			],
+			"mine": [
+				1,
+				1
+			],
+			"crystals": [
+				1,
+				2
+			],
+			"battlefield": [
+				1,
+				1
+			],
+			"nest": [
+				1,
+				2
+			],
+			"ruin_arch": [
+				1,
+				1
+			],
+			"camp": [
+				1,
+				1
+			],
+			"cave_rock": [
+				0,
+				1
+			]
+		, "merchant_camp": [0, 1], "aqueduct": [0, 1]},
+		"heart": [
+			"temple",
+			"castle",
+			"nest"
+		],
+		"deposits": [
+			[
+				"Bloodstone vein",
+				"bloodstone",
+				[
+					1,
+					2
+				],
+				4,
+				[
+					"hoodoo_a",
+					"boulder_a"
+				]
+			],
+			[
+				"Sulphur vent",
+				"sulphur",
+				[
+					2,
+					4
+				],
+				7,
+				[
+					"slabs_a",
+					"rock_c"
+				]
+			],
+			[
+				"Emberroot scar",
+				"emberroot",
+				[
+					1,
+					3
+				],
+				5,
+				[
+					"succulent_a",
+					"rock_c"
+				]
+			],
+			[
+				"Copper seam",
+				"copper_ore",
+				[
+					2,
+					4
+				],
+				6,
+				[
+					"boulder_a",
+					"slabs_a"
+				]
+			],
+			[
+				"Iron seam",
+				"iron_ore",
+				[
+					2,
+					4
+				],
+				6,
+				[
+					"boulder_a",
+					"hoodoo_a"
+				]
+			]
+		],
+		"rare": {
+			"ancient_scale": 2,
+			"bloodstone": 3,
+			"statue": 2,
+			"old_kings_crown": 0.2
+		},
+		"goods": [
+			"bloodstone",
+			"sulphur",
+			"emberroot",
+			"chitin_plate",
+			"ancient_scale"
+		]
+	}
+}

@@ -2,7 +2,7 @@ class_name Sockets
 extends RefCounted
 ## Models carry empties called "S-<what>-<n>". This turns them into furniture, working doors, lights, fires, smoke and room volumes.
 
-const BUILDINGS: Array[StringName] = [&"cottage_a", &"cottage_b", &"cottage_c", &"stone_house", &"townhouse_a", &"townhouse_b", &"ell_house", &"tavern", &"smithy", &"warehouse", &"workshop", &"apothecary", &"barn", &"granary", &"shed", &"chapel", &"gatehouse", &"shop"]
+const BUILDINGS: Array[StringName] = [&"cottage_a", &"cottage_b", &"cottage_c", &"stone_house", &"townhouse_a", &"townhouse_b", &"ell_house", &"tavern", &"smithy", &"warehouse", &"workshop", &"apothecary", &"barn", &"granary", &"shed", &"chapel", &"gatehouse", &"shop", &"sawmill", &"tannery", &"greenhouse"]
 ## Light that belongs to a prop: position (Godot axes), range, energy, night = only burns after dark.
 const LIGHTS := {
 	candle_lit = {pos = Vector3(0, 0.28, 0), reach = 4.6, energy = 0.55}, candelabra = {pos = Vector3(0, 1.7, 0), reach = 5.5, energy = 0.8}, chandelier = {pos = Vector3(0, -0.45, 0), reach = 9.0, energy = 1.25},
@@ -25,6 +25,11 @@ static func unpack(node: Node3D, builder: PlaceBuilder, lived_in: bool) -> void:
 					_fire(s, what == "fire_forge")
 			"light_ice":
 				_lamp(s, Vector3.ZERO, Color(0.35, 0.7, 1.0), 9.0, 1.1, false, false)
+			"light_moss":
+				_lamp(s, Vector3.ZERO, Color(0.45, 0.95, 0.35), 8.0, 1.3, false, true)
+			"light_beacon":
+				_lamp(s, Vector3.ZERO, Color(1.0, 0.66, 0.34), 30.0, 6.0, true, true)
+				s.add_child(Effects.flame(Vector2(0.9, 1.0)))
 			"light_rune":
 				_lamp(s, Vector3.ZERO, Color(0.3, 0.95, 0.85), 11.0, 1.4, false, false)
 			_:
@@ -92,6 +97,6 @@ static func _smoke(s: Node3D) -> void:
 static func _room(node: Node3D, s: Node3D, lived_in: bool) -> void:
 	var v := RoomVolume.new()
 	v.size = s.scale.abs() if s.scale != Vector3.ONE else Vector3.ONE
-	v.kind = &"cave" if String(node.name).begins_with("cave") else (&"home" if lived_in else &"ruin")
+	v.kind = &"cave" if String(node.name).begins_with("cave") or String(node.name).begins_with("mine") or String(node.name).begins_with("barrow") else (&"home" if lived_in else &"ruin")
 	v.transform = Transform3D(Basis.from_euler(s.rotation), s.position)
 	s.get_parent().add_child(v)

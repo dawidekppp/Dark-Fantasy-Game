@@ -1,7 +1,7 @@
 extends Node
-## godot --headless --fixed-fps 60 res://tests/test_play.tscn    Drives the real game scene with simulated input.
+## godot --headless --fixed-fps 60 res://tests/test_play.tscn -- part=land|water    Drives the real game scene with simulated input.
 
-const SLOT := 98
+var SLOT := 98
 var _fails := 0
 var world: World
 
@@ -13,6 +13,8 @@ func _expect(ok: bool, what: String) -> void:
 
 
 func _ready() -> void:
+	if OS.get_cmdline_user_args().has("part=water"):
+		SLOT = 99
 	SaveManager.erase(SLOT)
 	Session.slot = SLOT
 	Session.world_seed = 7
@@ -20,12 +22,16 @@ func _ready() -> void:
 	var p := world.player
 	await _frames(40)
 	_expect(p.is_on_floor(), "player stands on the ground at the start")
-	await _movement()
-	await _jump_test()
-	await _slope()
-	await _swimming()
-	await _streaming()
-	await _saving()
+	if not OS.get_cmdline_user_args().has("part=water"):   # part=land|water
+		await _movement()
+		await _jump_test()
+		await _slope()
+		await _saving()
+	if not OS.get_cmdline_user_args().has("part=land"):
+		await _travel({kind = "coast", tier = 3, seed = 7, hours = 6.0, name = "coast"})   # The home valley has no sea.
+		await _frames(60)
+		await _swimming()
+		await _streaming()
 	SaveManager.erase(SLOT)
 	print("RESULT %d failures" % _fails)
 	get_tree().quit(_fails)
@@ -36,6 +42,13 @@ func _open() -> void:
 	add_child(world)
 	while not world.ready_to_play:
 		await get_tree().process_frame
+
+
+func _travel(place: Dictionary) -> void:
+	world.queue_free()
+	await _frames(3)
+	Session.place = place
+	await _open()
 
 
 func _frames(n: int) -> void:
@@ -125,14 +138,21 @@ func _slope() -> void:
 
 func _swimming() -> void:
 	var d := world.data
-	var z := 2700.0
-	while d.height_at(0.0, z) > -9.0:
-		z += 10.0
-	await _go(0.0, z)
+	var at := Vector2.INF
+	for i in 6000:   # Deep sea closest to the middle of the land.
+		var q := Vector2.from_angle(i * 2.4) * i * 0.4
+		var h := d.height_at(q.x, q.y)
+		if h < -9.0 and absf(d.water_level_at(q.x, q.y, h)) < 0.1:
+			at = q
+			break
+	_expect(at != Vector2.INF, "the coast has deep water (at %s)" % at)
+	if at == Vector2.INF:
+		return
+	await _go(at.x, at.y)
 	var p := world.player
 	await _frames(90)
 	_expect(p.mode == Player.Mode.SWIM, "deep water switches to swimming")
-	_expect(absf(p.global_position.y - (0.0 - Player.SWIM_DEPTH)) < 0.35, "player floats at the surface (feet at %.2f)" % p.global_position.y)
+	_expect(absf(p.global_position.y + Player.SWIM_DEPTH) < 0.9 and not p.underwater, "player floats at the surface and rides the waves (feet at %.2f)" % p.global_position.y)
 	Input.action_press("dive")
 	await _frames(150)
 	_expect(p.underwater and p.global_position.y < -3.0, "diving works (feet at %.1f)" % p.global_position.y)
@@ -142,14 +162,20 @@ func _swimming() -> void:
 	await _frames(240)
 	Input.action_release("jump")
 	_expect(not p.underwater, "swimming up reaches the surface")
-	var start := Vector3(0, 0, 3900)
-	await _go(start.x, start.z)
+	# Straight out to sea: the way ends and the player turns back.
 	p.god_mode = true
-	world.rig.yaw = PI
+	var out := at.normalized()
+	while world.away.edge(Vector3(at.x, 0, at.y)) < 25.0:
+		at += out * 5.0
+	await _go(at.x, at.y)
+	world.rig.yaw = atan2(-out.x, -out.y)
 	Input.action_press("move_forward")
-	await _frames(400)
+	var most := 0.0
+	for i in 900:
+		await get_tree().physics_frame
+		most = maxf(most, world.away.edge(p.global_position))
 	Input.action_release("move_forward")
-	_expect(p.global_position.z < start.z, "open-sea current pushes the player back (%.0f m)" % (start.z - p.global_position.z))
+	_expect(most < 60.0 and world.away.edge(p.global_position) < 45.0, "the open sea ends the way (%.0f m past the edge at most, now %.0f)" % [most, world.away.edge(p.global_position)])
 	p.god_mode = false
 	p.health = 100.0
 
@@ -185,14 +211,14 @@ func _saving() -> void:
 	Session.load_data(SLOT)
 	await _open()
 	var after := world.snapshot()
-	var q: Dictionary = before.player
-	var r: Dictionary = after.player
+	var q: Dictionary = before.home.at
+	var r: Dictionary = after.home.at
 	_expect(Vector3(q.x, q.y, q.z).distance_to(Vector3(r.x, r.y, r.z)) < 0.6, "position restored")
 	_expect(after.day == 4 and absf(after.hour - 17.5) < 0.1 and after.weather == "rain", "day, time and weather restored (%s, %.2f, %s)" % [after.day, after.hour, after.weather])
-	_expect(absf(r.health - q.health) < 3.0, "health restored (%.0f)" % r.health)
-	_expect(after.found == before.found and after.seed == before.seed, "seed and discoveries restored: %s" % str(after.found))
+	_expect(absf(after.carried.vitals.health - before.carried.vitals.health) < 3.0, "health restored (%.0f)" % after.carried.vitals.health)
+	_expect(after.home.found == before.home.found and after.seed == before.seed, "seed and discoveries restored: %s" % str(after.home.found))
 	_expect(world.changes.removed_in(Vector2i(3, 4)).has(17), "world changes restored")
-	_expect(after.explored == before.explored or world.world_map.explored_fraction() > 0.0, "explored map restored")
+	_expect(after.home.explored == before.home.explored or world.world_map.explored_fraction() > 0.0, "explored map restored")
 	# A damaged save must fall back to the backup.
 	SaveManager.write(SLOT, before)
 	var f := FileAccess.open(SaveManager.path(SLOT), FileAccess.WRITE)

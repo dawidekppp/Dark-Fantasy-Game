@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="SpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/creatures/species_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cinderwyrm"
+title = "The Cinderwyrm"
+models = Array[StringName]([&"cinderwyrm"])
+temper = 3
+size_class = 5
+note = "It lives under the ash and has no eyes. It hears running feet from very far, a walk from near, and somebody who stands still not at all. When the ground trembles and dust jumps under you, move aside. After it has come up it is slow to go down again."
+biomes = Dictionary[int, float]({4: 1.0})
+group = Vector2i(1, 1)
+sight = 170.0
+alarm = 150.0
+radius = 3.2
+height = 19.0
+health = 1200.0
+model_scale = 5.5
+turn_rate = 0.9
+walk_factor = 1.0
+run_factor = 1.0
+footfall = 0.0
+damage = 56.0
+reach = 15.0
+strike_time = 0.62
+cooldown = 4.5
+flee_below = 0.35
+chase_time = 26.0
+drops = Dictionary[StringName, Vector3]({
+&"wyrm_scale": Vector3(5, 8, 1),
+&"wyrm_ember": Vector3(2, 3, 1),
+&"giant_haunch": Vector3(2, 4, 1),
+&"sulphur": Vector3(2, 4, 1)
+})
+voice = &"cinderwyrm"
+voice_pitch = 1.0

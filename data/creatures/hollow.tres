@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="SpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/creatures/species_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hollow"
+title = "The Hollow"
+models = Array[StringName]([&"hollow"])
+temper = 3
+size_class = 2
+biomes = Dictionary[int, float]({3: 1.00, 2: 0.45})
+hours = 2
+group = Vector2i(1, 1)
+chance = 0.45
+sight = 42.0
+alarm = 16.0
+prey = Array[StringName]([&"deer", &"boar"])
+radius = 0.45
+height = 2.4
+health = 210.0
+turn_rate = 3.4
+damage = 34.0
+reach = 1.9
+strike_time = 0.5
+cooldown = 2.0
+flee_below = 0.0
+chase_time = 20.0
+drops = Dictionary[StringName, Vector3]({
+&"heartwood": Vector3(1, 1, 1),
+&"bone": Vector3(2, 3, 1),
+&"antler": Vector3(1, 2, 0.7),
+&"troll_heart": Vector3(1, 1, 0.12)
+})
+voice = &"hollow"
+settlement_distance = 380.0

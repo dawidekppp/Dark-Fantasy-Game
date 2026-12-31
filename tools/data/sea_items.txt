@@ -1,0 +1,39 @@
+kelp|Kelp|ingredient|vegetable|6|0.4|0.8|0|20|4|chop|Brown ribbons as long as a cottage. Salty, slippery, better than it sounds.
+sprat|Silver sprat|ingredient|fish|4|0.05|0.08|0|30|1.5||One is a mouthful. Nobody ever caught one.
+redfin|Redfin|ingredient|fish|19|0.8|0.9|1|8|2|chop|A reef fish, red as a warning. Sweet, firm flesh.
+lanternfish|Lanternfish|ingredient|fish|34|0.2|0.3|2|12|2|chop,grind|Brought its own light from the bottom. It goes out slowly.
+shark_meat|Tidewolf steak|ingredient|fish|24|1.4|1.5|1|8|2.5|chop|Dense and pale. Wants a hot fire and strong company.
+eel_meat|Wreck eel|ingredient|fish|21|1.0|1.1|1|8|2.5|chop|Fat enough to fry in itself.
+kraken_flesh|Kraken flesh|ingredient|fish|150|3.0|3.0|4|4|5|chop|It still tightens when you touch it.
+pearl|Pearl|mineral||85|0.01|0.01|2|20|0|grind|A grain of sand that somebody was patient with.
+black_pearl|Black pearl|mineral||420|0.01|0.01|4|10|0|grind|Dark green in the sun, black in the hand.
+red_coral|Red coral|mineral||46|0.4|0.6|1|10|0|grind|A branch the colour of old wine. It was alive once, or still is.
+sea_sponge|Sea sponge|trade||22|0.1|0.8|0|10|0||Light as bread. Healers and bathers fight over them.
+brimglass|Brimglass|mineral||38|0.8|0.5|2|10|0|grind|Black glass from the smoking floor. It holds a little heat for ever.
+amphora|Sealed amphora|artifact||64|3.0|4.0|1|3|0||The wax held. Whatever was inside has become something else.
+brass_astrolabe|Brass astrolabe|artifact||340|1.8|1.5|3|1|0||It still turns. Take a bearing with it and the sea floor makes sense.
+ambergris|Ambergris|animal||380|0.6|0.6|3|5|0||Grey, waxy, and it smells of a beach at night. Perfumers weep for it.
+whale_oil|Whale oil|material||26|0.9|0.9|1|12|0||Burns white and does not smoke.
+seal_pelt|Seal pelt|animal||64|1.6|3.0|1|5|14||Water runs off it as if insulted.
+shark_tooth|Tidewolf tooth|monster||28|0.03|0.03|1|20|0||Saw edged. It was one of three hundred.
+glow_gland|Glow gland|monster||52|0.1|0.1|2|10|10|grind|Squeeze it and the room turns blue.
+ray_spine|Ray spine|monster||44|0.1|0.2|2|10|0|grind|Barbed and hollow. The venom keeps for years.
+megalodon_tooth|Tooth of the Drowner|monster||900|2.4|1.6|5|3|0||As long as a forearm, and the edge still parts hair.
+kraken_ink|Kraken ink|monster||320|0.6|0.5|4|5|0|grind|Light falls into it and does not come back.
+kraken_beak|Kraken beak|monster||1600|9.0|8.0|5|1|0||It bit through keels. Two people can sit in it.
+kelp_broth|Kelp broth|food|dish|27|0.6|0.7|0|10|4||Tastes of low tide, in the good way.
+eel_pie|Eel pie|food|dish|78|0.8|1.0|1|5|5||Jellied inside, golden outside. Divides families.
+shark_steak|Peppered tidewolf|food|dish|70|0.6|0.7|1|10|3||It would have done the same to you.
+sea_platter|Harbour platter|food|dish|132|1.0|1.3|2|5|2||Everything the reef had to say, on one board.
+kraken_feast|Kraken feast|food|dish|640|1.4|1.6|4|5|4||Black sauce, white flesh, and complete silence at the table.
+gill_draught|Gill draught|medicine||135|0.3|0.3|2|10|40||The first breath is the hard one. Then the sea is only thick air.
+tide_perfume|Tideglass perfume|trade||430|0.2|0.2|3|10|0||Salt, warm skin, a harbour one never left. The court pays in gold.
+abyss_ink|Ink of the deep|trade||880|0.2|0.2|4|10|0||Words written with it cannot be read by the one who should not.
+pearl_necklace|Pearl necklace|trade||390|0.1|0.1|2|5|0||Five moons on a thread.
+coral_comb|Coral comb|trade||118|0.1|0.1|1|10|0||Carved from one branch. Slightly warm in cold hair.
+tide_lamp|Tide lamp|tool||215|1.4|2.0|2|2|0||A gland behind black glass. Carry it, and your lantern burns under water.
+divers_hood|Diver's hood|tool||195|1.2|2.4|2|2|0||Sealskin and oil, with a bladder of air. Carry it, and breath lasts twice as long.
+swim_fins|Tidewolf fins|tool||150|0.8|2.0|1|2|0||Hide stretched over bone. Carry them to swim a third faster.
+leviathan_blade|Leviathan blade|monster||2700|2.2|3.4|5|1|0||The Drowner's tooth in an iron grip. No other edge bites as deep.
+black_mirror|Black mirror|trade||410|1.6|1.6|3|2|0||Brimglass in silver. It shows the room as it was a moment ago.
+beak_crown|Crown of the deep|artifact||4600|2.6|4.0|5|1|0||A beak, silver, and one black pearl. Whoever wears it is not argued with.

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="SpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/creatures/species_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"fox"
+models = Array[StringName]([&"fox"])
+title = "Red fox"
+temper = 0
+size_class = 1
+biomes = Dictionary[int, float]({0: 1.60, 1: 1.80, 2: 0.70, 8: 0.50, 6: 0.60})
+group = Vector2i(1, 2)
+sight = 34.0
+alarm = 14.0
+prey = Array[StringName]([&"rabbit"])
+fears = Array[StringName]([&"wolf", &"bear", &"hollow", &"hoarback"])
+radius = 0.18
+height = 0.5
+health = 16.0
+turn_rate = 8.0
+settlement_distance = 80.0
+voice = &"wolf"
+voice_pitch = 1.7
+drops = Dictionary[StringName, Vector3]({
+&"fox_pelt": Vector3(1, 1, 0.9),
+&"bone": Vector3(1, 1, 0.4)
+})

@@ -12,11 +12,17 @@ const WEATHER := {
 	wind = {cloud = 0.5, fog = 0.0002, rain = 0.0, wind = 1.0, dim = 0.85, storm = 0.4, title = "High wind"},
 	fog = {cloud = 0.6, fog = 0.011, rain = 0.0, wind = 0.1, dim = 0.5, storm = 0.0, title = "Fog"},
 	rain = {cloud = 0.88, fog = 0.0016, rain = 0.5, wind = 0.5, dim = 0.42, storm = 0.2, title = "Rain"},
+	drizzle = {cloud = 0.74, fog = 0.0024, rain = 0.24, wind = 0.18, dim = 0.6, storm = 0.0, title = "Drizzle"},
+	mist = {cloud = 0.42, fog = 0.0048, rain = 0.0, wind = 0.12, dim = 0.78, storm = 0.0, title = "Mist"},
+	dust = {cloud = 0.4, fog = 0.0085, rain = 0.0, wind = 1.15, dim = 0.7, storm = 0.3, title = "Dust storm"},
 	storm = {cloud = 1.0, fog = 0.0032, rain = 1.0, wind = 1.2, dim = 0.22, storm = 1.0, title = "Storm"},
 	snow = {cloud = 0.8, fog = 0.0028, rain = 0.5, wind = 0.3, dim = 0.55, storm = 0.1, title = "Snow"},
 	snowstorm = {cloud = 1.0, fog = 0.017, rain = 1.0, wind = 1.35, dim = 0.32, storm = 0.9, title = "Snowstorm"},
 }
 
+## A strange sky laid over the weather: &"aurora", &"red", &"embers" or &"still" (see Happenings).
+var omen: StringName = &""
+var _omens := {aurora = 0.0, red = 0.0, embers = 0.0, still = 0.0}
 var hour := 8.0
 var day := 1
 var weather: StringName = &"clear"
@@ -25,6 +31,7 @@ var temperature := 12.0
 var state := {cloud = 0.22, fog = 0.0, rain = 0.0, wind = 0.28, dim = 1.0, storm = 0.0}
 
 var data: WorldData
+var held: StringName = &""          ## Weather that keeps coming back in the land of this expedition.
 var _next_change := 260.0
 var _sun := DirectionalLight3D.new()
 var _moon := DirectionalLight3D.new()
@@ -44,6 +51,9 @@ var _flash := 0.0
 var _next_flash := 6.0
 var _focus := Vector3.ZERO
 var _underwater := false
+var water_over := 0.0             ## Metres of water above the camera. Daylight fades with it, lamps do not.
+var daylight := 1.0
+var sun_direction := Vector3.UP
 var _rng := RandomNumberGenerator.new()
 var _glow_mats: Array[StandardMaterial3D] = []
 
@@ -204,6 +214,10 @@ func weather_title() -> String:
 	return WEATHER[weather].title
 
 
+func flash(strength: float) -> void:
+	_flash = strength
+
+
 ## `instant` skips the transition (used when loading a save).
 func set_weather(id: StringName, instant := false) -> void:
 	weather = id
@@ -219,6 +233,9 @@ func set_weather(id: StringName, instant := false) -> void:
 
 func _pick_weather() -> void:
 	if _biome == null:
+		return
+	if held != &"" and weather != held and _rng.randf() < 0.85:
+		set_weather(held)
 		return
 	var total := 0.0
 	for k in _biome.weather:
@@ -247,9 +264,9 @@ func _process(delta: float) -> void:
 		state[k] = move_toward(state[k], target[k], delta * absf(target[k] - state[k]) * 0.16 + delta * 0.0004)
 	_update_light(delta)
 	_update_precipitation(delta)
-	_wind_time += delta * (0.6 + state.wind)
+	_wind_time += delta * (0.6 + state.wind) * (1.0 - _omens.still * 0.85)
 	RenderingServer.global_shader_parameter_set("wind_time", _wind_time)
-	RenderingServer.global_shader_parameter_set("wind_strength", state.wind)
+	RenderingServer.global_shader_parameter_set("wind_strength", state.wind * (1.0 - _omens.still * 0.9))
 	RenderingServer.global_shader_parameter_set("storminess", state.storm)
 	RenderingServer.global_shader_parameter_set("wetness", _wet)
 	RenderingServer.global_shader_parameter_set("snow_cover", _snow_cover)
@@ -262,14 +279,17 @@ func _update_light(delta: float) -> void:
 	var moon_dir := Vector3(-cos(a), -sin(a) * 0.8, 0.42).normalized()
 	var e := sun_dir.y
 	var daylight := lerpf(smoothstep(-0.12, 0.28, e), smoothstep(-0.34, 0.2, e), 0.35)   # Light lingers after the sun has set.
+	self.daylight = daylight
+	sun_direction = sun_dir if sun_dir.y > 0.0 else moon_dir
+	var sunk := exp(-water_over * 0.055)
 	var dusk := smoothstep(-0.22, 0.02, e) * smoothstep(0.42, 0.06, e)
 	var night := 1.0 - smoothstep(-0.2, 0.04, e)
 	_sun.look_at_from_position(Vector3.ZERO, -sun_dir, Vector3.UP if absf(e) < 0.98 else Vector3.RIGHT)
 	_moon.look_at_from_position(Vector3.ZERO, -moon_dir, Vector3.UP if absf(moon_dir.y) < 0.98 else Vector3.RIGHT)
 	_sun.light_color = Color(1.0, 0.60, 0.36).lerp(Color(1.0, 0.94, 0.85), smoothstep(0.0, 0.42, e)) * _mood.tint
-	_sun.light_energy = 2.1 * smoothstep(-0.02, 0.14, e) * state.dim * _mood.energy
+	_sun.light_energy = 2.1 * smoothstep(-0.02, 0.14, e) * state.dim * _mood.energy * sunk
 	_sun.visible = _sun.light_energy > 0.01
-	_moon.light_energy = 0.52 * night * smoothstep(0.0, 0.2, moon_dir.y) * lerpf(0.25, 1.0, state.dim)
+	_moon.light_energy = 0.52 * night * smoothstep(0.0, 0.2, moon_dir.y) * lerpf(0.25, 1.0, state.dim) * sunk
 	_moon.visible = _moon.light_energy > 0.005 and not _sun.visible
 	_flash = move_toward(_flash, 0.0, delta * 5.0)
 	if state.storm > 0.75 and state.rain > 0.5 and temperature > 0.0:
@@ -278,15 +298,22 @@ func _update_light(delta: float) -> void:
 			_next_flash = _rng.randf_range(4.0, 15.0)
 			_flash = _rng.randf_range(0.6, 1.2)
 			thunder.emit(_rng.randf_range(0.4, 3.0))
+	for k: String in _omens:
+		_omens[k] = move_toward(_omens[k], 1.0 if String(omen) == k else 0.0, delta * 0.12)
+	var red: float = _omens.red * night
+	_moon.light_color = Color(0.62, 0.74, 1.0).lerp(Color(0.95, 0.50, 0.40), red)
+	_sun.light_color = _sun.light_color.lerp(Color(1.0, 0.52, 0.28), _omens.embers * 0.6)
 	var grey: float = clampf(state.cloud * 1.15 - 0.2, 0.0, 1.0)
 	var zenith := Color(0.035, 0.05, 0.085).lerp(Color(0.24, 0.38, 0.56), daylight).lerp(Color(0.26, 0.27, 0.40), dusk * 0.55)
 	zenith = zenith.lerp(Color(0.40, 0.43, 0.46) * lerpf(0.14, 0.92, daylight), grey * 0.8)
 	var horizon := Color(0.075, 0.10, 0.145).lerp(Color(0.62, 0.69, 0.74), daylight).lerp(Color(0.66, 0.44, 0.33), dusk * 0.75 * (1.0 - grey * 0.7))
 	horizon = horizon.lerp(Color(0.52, 0.55, 0.57) * lerpf(0.17, 1.0, daylight), grey * 0.6)
+	horizon = horizon.lerp(Color(0.20, 0.035, 0.03), red * 0.85).lerp(Color(0.52, 0.24, 0.12) * lerpf(0.4, 1.0, daylight), _omens.embers * 0.65)
+	zenith = zenith.lerp(Color(0.085, 0.015, 0.03), red * 0.8).lerp(Color(0.24, 0.13, 0.11) * lerpf(0.3, 1.0, daylight), _omens.embers * 0.6)
 	var haze := (_mood.fog as Color) * lerpf(0.16, 1.06, daylight)
 	haze = haze.lerp(horizon, 0.42)
 	haze.a = 1.0
-	var density: float = _mood.density + state.fog
+	var density: float = _mood.density + state.fog + _omens.still * 0.0022
 	_sky_mat.set_shader_parameter("zenith", zenith)
 	_sky_mat.set_shader_parameter("horizon", horizon)
 	_sky_mat.set_shader_parameter("glow", Color(1.0, 0.52, 0.26).lerp(Color(1.0, 0.9, 0.74), smoothstep(0.1, 0.5, e)))
@@ -297,7 +324,7 @@ func _update_light(delta: float) -> void:
 	_sky_mat.set_shader_parameter("coverage", state.cloud)
 	_sky_mat.set_shader_parameter("cloud_time", _wind_time * 1.6)
 	_sky_mat.set_shader_parameter("flash", _flash)
-	_sky_mat.set_shader_parameter("aurora", night * (1.0 - grey) * clampf((2.0 - _mood.temp) / 8.0, 0.0, 1.0))
+	_sky_mat.set_shader_parameter("aurora", night * (1.0 - grey) * maxf(clampf((2.0 - _mood.temp) / 8.0, 0.0, 1.0), _omens.aurora * 1.8) * (1.0 - _omens.red))
 	_sky_mat.set_shader_parameter("haze", clampf((density - 0.0012) * 95.0, 0.0, 0.96))
 	_sky_mat.set_shader_parameter("haze_color", haze)
 	_sky_mat.set_shader_parameter("cloud_lit", Color(0.17, 0.20, 0.26).lerp(Color(0.90, 0.90, 0.89), daylight).lerp(Color(0.95, 0.62, 0.45), dusk * 0.6) * lerpf(1.0, 0.72, grey))
@@ -307,11 +334,11 @@ func _update_light(delta: float) -> void:
 	_env.ambient_light_sky_contribution = 0.5
 	# Dense woods take sunlight away; the eye gets used to that, so the fill grows instead.
 	_env.ambient_light_energy = lerpf(2.6, 3.0, daylight) * (1.0 + (1.0 - _mood.energy) * 2.0 * daylight)
+	_env.ambient_light_energy *= lerpf(0.10, 1.0, sunk)
 	if _underwater:
-		_env.fog_light_color = Color(0.05, 0.13, 0.14) * lerpf(0.2, 1.0, daylight)
-		_env.fog_density = 0.085
+		_env.fog_density = 0.0   # UnderwaterView draws the haze of the water.
 		_env.fog_height_density = 0.0
-		_env.fog_sky_affect = 1.0
+		_env.fog_sky_affect = 0.0
 	else:
 		_env.fog_light_color = haze
 		_env.fog_light_energy = 1.0 + _flash * 0.6
@@ -320,7 +347,7 @@ func _update_light(delta: float) -> void:
 		var dawn := smoothstep(3.5, 5.8, hour) * smoothstep(9.2, 6.6, hour)   # Mist lies in the hollows until the sun has climbed.
 		_env.fog_height_density = (_mood.height_fog + dawn * 0.012 * (1.0 - state.wind * 0.6)) * (0.5 + night * 0.4 + dawn * 0.8 + clampf(state.fog * 60.0, 0.0, 0.6))
 		_env.fog_sky_affect = 0.0
-	_env.volumetric_fog_density = clampf(density * 1.6, 0.0015, 0.02)
+	_env.volumetric_fog_density = clampf(density * 1.6, 0.0015, 0.02) if not _underwater else 0.0
 	_env.volumetric_fog_albedo = Color(0.9, 0.92, 0.95)
 	var lamps := smoothstep(0.12, -0.06, e)
 	lamps = maxf(lamps, smoothstep(0.5, 0.25, state.dim) * 0.6)
@@ -341,7 +368,7 @@ func _update_precipitation(delta: float) -> void:
 	var amount: float = state.rain
 	_rain.emitting = amount > 0.05 and not cold and not _underwater and not sheltered
 	_snow.emitting = amount > 0.05 and cold and not _underwater and not sheltered
-	_ground.visible = amount > 0.05 and Settings.preset().ssao
+	_ground.visible = amount > 0.05 and not _underwater and Settings.preset().ssao
 	_ground.global_position = Vector3(_focus.x, _focus.y, _focus.z)
 	_splash.global_position = _focus
 	_rain.amount_ratio = clampf(amount, 0.05, 1.0)

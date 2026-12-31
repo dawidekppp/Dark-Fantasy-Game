@@ -1,0 +1,84 @@
+{
+	"temperate": {
+		"range": 90,
+		"gorge": 14,
+		"places": {"hidden_glen": [0, 1], "broken_bridge": [1, 1], "barrow": [0, 1], "lost_expedition": [0, 1]},
+		"deposits": [
+			["Truffle oaks", "truffle", [1, 1], 3, ["roots_a", "mushroom_b"]]
+		],
+		"rare": {"truffle": 2, "amber": 1}
+	},
+	"coast": {
+		"range": 45,
+		"gorge": 0,
+		"places": {"old_fort": [0, 1], "cavern": [0, 1]},
+		"rare": {"amber": 3, "gold_nugget": 1}
+	},
+	"ancient": {
+		"range": 115,
+		"gorge": 26,
+		"places": {"hidden_glen": [1, 1], "cavern": [0, 1], "overgrown_shrine": [1, 1], "lost_expedition": [0, 1], "broken_bridge": [0, 1]},
+		"heart": ["cloister"],
+		"deposits": [
+			["Truffle roots", "truffle", [1, 2], 3, ["roots_a", "mushroom_b"]],
+			["Amber seep", "amber", [1, 1], 3, ["roots_a", "slabs_a"]]
+		],
+		"rare": {"amber": 3, "truffle": 2}
+	},
+	"swamp": {
+		"range": 0,
+		"gorge": 0,
+		"places": {"sunken_ruin": [1, 2], "lost_expedition": [0, 1]},
+		"heart": ["cloister"],
+		"deposits": [
+			["Fossil bank", "fossil", [1, 1], 3, ["slabs_a", "bones_a"]]
+		],
+		"rare": {"fossil": 2, "ghost_orchid": 1}
+	},
+	"dark": {
+		"range": 110,
+		"gorge": 24,
+		"places": {"barrow": [1, 1], "old_fort": [0, 1], "lost_expedition": [1, 1], "broken_bridge": [0, 1], "cavern": [0, 1]},
+		"heart": ["cloister"],
+		"rare": {"royal_seal": 1, "amber": 1}
+	},
+	"mountain": {
+		"range": 210,
+		"gorge": 46,
+		"places": {"cavern": [1, 1], "broken_bridge": [1, 1], "old_fort": [0, 1], "lost_expedition": [0, 1]},
+		"heart": ["old_fort"],
+		"deposits": [
+			["Gold gravel", "gold_nugget", [1, 1], 3, ["pebbles_a", "boulder_a"]]
+		],
+		"rare": {"gold_nugget": 3, "fossil": 1.5}
+	},
+	"frozen": {
+		"range": 150,
+		"gorge": 20,
+		"places": {"lost_expedition": [1, 1], "sunken_ruin": [0, 1]},
+		"rare": {"snow_lotus": 1, "star_iron": 0.3}
+	},
+	"wasteland": {
+		"range": 90,
+		"gorge": 52,
+		"places": {"cavern": [1, 1], "old_fort": [1, 1], "lost_expedition": [1, 1], "broken_bridge": [1, 1]},
+		"heart": ["cloister"],
+		"deposits": [
+			["Obsidian flow", "obsidian", [1, 2], 6, ["rock_c", "slabs_a"]],
+			["Fossil shelf", "fossil", [1, 2], 4, ["slabs_a", "bones_a"]]
+		],
+		"rare": {"obsidian": 2, "star_iron": 0.4, "gold_nugget": 1.5}
+	},
+	"plains": {
+		"range": 70,
+		"gorge": 8
+	},
+	"jungle": {
+		"range": 130,
+		"gorge": 40
+	},
+	"peaks": {
+		"range": 330,
+		"gorge": 50
+	}
+}

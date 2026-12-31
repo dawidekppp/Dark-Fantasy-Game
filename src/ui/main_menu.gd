@@ -53,7 +53,7 @@ func _ready() -> void:
 	_panel_host.offset_left = 520
 	_panel_host.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_panel_host)
-	var ver := UiKit.label("v%s  Milestone 1: the open world" % ProjectSettings.get_setting("application/config/version"), 17, UiKit.DIM)
+	var ver := UiKit.label("Version %s" % ProjectSettings.get_setting("application/config/version"), 17, UiKit.DIM)
 	ver.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT, PRESET_MODE_MINSIZE, 24)
 	ver.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(ver)
@@ -98,28 +98,10 @@ func _show_new() -> void:
 
 
 func _show_load() -> void:
-	var v := _panel("Load world")
-	for s in SaveManager.SLOTS:
-		var d := SaveManager.read(s)
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
-		if d.is_empty():
-			row.add_child(UiKit.label("%d.  Empty" % (s + 1), 21, UiKit.DIM))
-		else:
-			var mins := int(d.get("playtime", 0.0)) / 60
-			var b := UiKit.button("%d.  Day %d, seed %d, %dh %02dm played" % [s + 1, int(d.get("day", 1)), int(d.seed), mins / 60, mins % 60], func() -> void: Session.load_slot(s), 470)
-			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			b.tooltip_text = "Saved %s" % d.get("saved_at", "")
-			row.add_child(b)
-			var del := UiKit.button("Delete", Callable(), 110)
-			del.pressed.connect(func() -> void:
-				if del.text == "Sure?":
-					SaveManager.erase(s)
-					_show_load()
-				else:
-					del.text = "Sure?")
-			row.add_child(del)
-		v.add_child(row)
+	var p := SavesPanel.new()
+	p.closed.connect(_swap.bind(null))
+	p.load_chosen.connect(Session.load_slot)
+	_swap(p)
 
 
 func _show_settings() -> void:

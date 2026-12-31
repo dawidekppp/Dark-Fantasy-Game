@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="SpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/creatures/species_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"spider"
+models = Array[StringName]([&"spider"])
+title = "Gloomspinner"
+temper = 3
+size_class = 2
+biomes = Dictionary[int, float]({3: 1.90, 2: 0.60, 4: 0.50})
+chance = 0.55
+group = Vector2i(1, 3)
+sight = 24.0
+alarm = 12.0
+prey = Array[StringName]([&"rabbit", &"rat", &"fox"])
+radius = 0.32
+height = 0.5
+health = 30.0
+turn_rate = 7.0
+damage = 8.0
+reach = 1.0
+strike_time = 0.5
+cooldown = 1.7
+flee_below = 0.0
+chase_time = 13.0
+venom = 1.0
+settlement_distance = 260.0
+voice = &"ashback"
+voice_pitch = 1.8
+drops = Dictionary[StringName, Vector3]({
+&"spider_silk": Vector3(1, 3, 1),
+&"venom_gland": Vector3(1, 1, 0.45)
+})

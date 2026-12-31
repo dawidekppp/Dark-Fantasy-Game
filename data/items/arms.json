@@ -1,0 +1,16 @@
+{
+	"knife": {"strike": 1.1},
+	"hatchet": {"strike": 1.2},
+	"short_sword": {"strike": 1.5},
+	"fang_blade": {"strike": 1.9},
+	"rime_blade": {"strike": 2.6},
+	"star_blade": {"strike": 2.8},
+	"leviathan_blade": {"strike": 3.2},
+	"leather_coat": {"cover": 0.9},
+	"chitin_mail": {"cover": 0.75},
+	"bear_mantle": {"cover": 0.88},
+	"rime_mantle": {"cover": 0.7},
+	"shell_shield": {"cover": 0.85, "held": true},
+	"ironwood_shield": {"cover": 0.75, "held": true},
+	"crag_buckler": {"cover": 0.72, "held": true}
+}

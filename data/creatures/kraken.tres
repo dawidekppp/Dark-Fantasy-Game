@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="SpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/creatures/species_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"kraken"
+title = "The Kraken"
+models = Array[StringName]([&"kraken"])
+temper = 3
+size_class = 5
+note = "Eight arms, each longer than a mast, and one eye that thinks about you. Those who sat still have come home."
+group = Vector2i(1, 1)
+swims = true
+sight = 200.0
+alarm = 100.0
+radius = 2.1
+height = 4.6
+health = 620.0
+turn_rate = 0.4
+damage = 32.0
+reach = 3.0
+strike_time = 0.5
+cooldown = 3.0
+flee_below = 0.0
+footfall = 1.0
+voice = &"kraken"
+drops = Dictionary[StringName, Vector3]({
+&"kraken_beak": Vector3(1, 1, 1),
+&"kraken_ink": Vector3(4, 6, 1),
+&"kraken_flesh": Vector3(6, 9, 1),
+&"monster_eye": Vector3(2, 2, 1),
+&"black_pearl": Vector3(1, 3, 1)
+})

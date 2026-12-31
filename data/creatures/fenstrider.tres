@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="SpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/creatures/species_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"fenstrider"
+title = "Fenstrider"
+models = Array[StringName]([&"fenstrider"])
+temper = 0
+size_class = 4
+note = "It wades through the fen on four legs like masts, spearing eels with its beak. Shy: it hears people from far away and walks off through the water. Cornered, it stabs once and goes. The spines it loses float for years."
+biomes = Dictionary[int, float]({3: 1.0, 7: 0.5})
+group = Vector2i(1, 1)
+sight = 140.0
+alarm = 62.0
+radius = 4.0
+height = 19.0
+health = 620.0
+model_scale = 8.5
+turn_rate = 0.5
+walk_factor = 1.0
+run_factor = 1.0
+footfall = 0.9
+damage = 44.0
+reach = 16.0
+strike_time = 0.6
+cooldown = 5.0
+flee_below = 0.4
+chase_time = 10.0
+drops = Dictionary[StringName, Vector3]({
+&"giant_haunch": Vector3(2, 3, 1),
+&"strider_spine": Vector3(4, 7, 1),
+&"bone": Vector3(2, 4, 1)
+})
+voice = &"fenstrider"
+voice_pitch = 1.0

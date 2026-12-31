@@ -1,0 +1,20 @@
+{
+	"lands": {
+		"even": {"share": 3, "title": "", "text": "", "relief": 1.0, "scarp": 1.0, "vale": 1.0, "lift": 1.0, "lakes": 0, "range": 1, "gorge": 1},
+		"broken": {"share": 2, "title": "Broken ground", "text": "cliffs and ledges, long ways round", "relief": 1.15, "scarp": 1.7, "vale": 1.0, "lift": 1.15, "lakes": -1, "range": 1.1, "gorge": 1.4},
+		"hollows": {"share": 2, "title": "Deep hollows", "text": "winding valleys between steep hills", "relief": 1.35, "scarp": 0.7, "vale": 1.5, "lift": 1.1, "lakes": 0, "range": 1.0, "gorge": 1.6},
+		"soft": {"share": 2, "title": "Open rolling land", "text": "gentle slopes and long views", "relief": 0.62, "scarp": 0.35, "vale": 0.7, "lift": 0.85, "lakes": 0, "range": 0.55, "gorge": 0},
+		"wet": {"share": 1.5, "title": "Lake country", "text": "still water in every dip", "relief": 0.85, "scarp": 0.8, "vale": 1.1, "lift": 0.8, "lakes": 3, "range": 0.8, "gorge": 0.6},
+		"alps": {"share": 1.4, "title": "Under the great range", "text": "high mountains fill one side of the sky", "relief": 1.1, "scarp": 1.0, "vale": 1.0, "lift": 1.1, "lakes": 0, "range": 1.9, "gorge": 0.8},
+		"rift": {"share": 1.3, "title": "The land is split", "text": "a deep gorge runs through the country", "relief": 1.0, "scarp": 1.1, "vale": 1.0, "lift": 1.25, "lakes": -1, "range": 0.7, "gorge": 2.4}
+	},
+	"events": {
+		"quiet": {"share": 4, "title": "Quiet days", "text": "Nothing out of the ordinary."},
+		"plenty": {"share": 2, "title": "A generous year", "text": "Whatever grows or lies there, there is more of it.", "gather": 1.6},
+		"rut": {"share": 1.6, "title": "Restless beasts", "text": "Many more animals about, and in a foul temper.", "beasts": 1.6, "luck": 0.02},
+		"rain": {"share": 1.6, "title": "Days of rain", "text": "Wet, loud and slippery. Mushrooms and herbs love it.", "weather": "rain", "green": 1.7},
+		"fog": {"share": 1.4, "title": "Lying fog", "text": "You see a stone's throw, no further. Few come back with the good things, so they are still there.", "weather": "fog", "luck": 0.05, "beasts": 0.85},
+		"storm": {"share": 0.9, "title": "Storm season", "text": "The wind breaks trees and opens old graves.", "weather": "storm", "luck": 0.07, "beasts": 0.75, "wrecks": 1.8},
+		"robbed": {"share": 1.1, "title": "Others were here first", "text": "Tracks of a large party. They left the plants, and some of their own things.", "luck": -0.05, "gather": 1.25, "wrecks": 2.2}
+	}
+}

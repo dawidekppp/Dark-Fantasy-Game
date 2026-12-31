@@ -1,8 +1,8 @@
 # Hollowmere (working title)
 
-Single-player dark fantasy game for Windows: a small shop, a large wilderness, and creatures that make the trip between them dangerous. Built with Godot 4.7 and GDScript.
+Single-player dark fantasy game for Windows: one tiny shop on empty land that you build up yourself, and expeditions into dangerous country to pay for it. Built with Godot 4.7 and GDScript.
 
-**Current state:** version 0.2.0, the detailed world: village with 21 furnished buildings, caves, ruins and other places, new vegetation, weather and light. Loot, the working shop, creatures and people are being built on their own branches and are not in this one. See [docs/DEVLOG.md](docs/DEVLOG.md) for what works and what does not, and [docs/DESIGN.md](docs/DESIGN.md) for the full plan.
+**Current state:** version 0.8.0. You start with a hut, two shelves and a campfire. You fell trees, place and raise more than 45 kinds of buildings, add rooms to the shop, set up shelves and furniture where you want them, serve the few people who pass, hire workers and leave for generated expeditions in twelve regions at the WYRUSZ signpost, where giants walk and the sea can be dived. [docs/DEVLOG.md](docs/DEVLOG.md) lists what works and what does not, [docs/DESIGN.md](docs/DESIGN.md) the full plan.
 
 ## Run from source
 
@@ -29,21 +29,40 @@ The result is one `.exe` with all game data inside. Check a build with `Hollowme
 | Shift / Alt | Sprint / walk |
 | Space | Jump, swim up |
 | Ctrl or C | Dive |
-| E | Open and close doors |
+| E in a boat | Get out; WASD rows |
+| E / R | Use or take / second action (stock a shelf, take one, pull the cart, offer somebody work). Hold E to fell a tree or to hammer |
+| Tab / B | Pack / recipe book (the alchemy journal opens from it) |
+| N | Outside: plan buildings, rooms and land. Inside the shop: move, turn (R), buy and put away shelves and furniture |
+| G | Put down what you carry in your arms |
 | F | Lantern |
-| M | Map |
+| M / J | Map / journal with goals, contracts, places and creatures |
+| Left / right mouse | Swing the sword / dodge |
 | Mouse wheel | Camera distance |
 | Esc | Pause, save, settings |
 | F3 | Debug information |
+
+Keys can be changed under Settings, Controls.
 
 ## Tests
 
 ```
 godot --headless res://tests/compile_check.tscn
 godot --headless res://tests/test_world.tscn -- 1 7 42
-godot --headless --fixed-fps 60 res://tests/test_play.tscn
+godot --headless --fixed-fps 60 res://tests/test_play.tscn -- part=land   # also part=water
+godot --headless --fixed-fps 60 res://tests/test_beings.tscn -- part=wild   # also part=fight, part=save
+godot --headless --fixed-fps 60 res://tests/test_shop.tscn -- part=selling   # also part=cooking, part=save
+godot --headless --fixed-fps 60 res://tests/test_works.tscn -- part=staff   # also part=rules, part=hands, part=save
+godot --headless --fixed-fps 60 res://tests/test_explore.tscn -- part=places   # also part=boat, part=trade, part=contracts
+godot --headless --fixed-fps 60 res://tests/test_home.tscn -- part=build   # also part=land, part=inside, part=people, part=save
+godot --headless --fixed-fps 60 res://tests/test_expedition.tscn  # out, gathering, back; part=fall, part=loop (gather, cook, sell, build, save)
+godot --headless --fixed-fps 60 res://tests/test_loop4.tscn -- part=stores   # also trade, kitchen, craft, upgrades, save
+godot --headless res://tests/sim_economy.tscn -- days=60 seed=1   # plays the economy, prints one line per day
+godot --headless res://tests/check_lands.tscn -- seeds=2          # bridges and places of many lands
+godot --headless --fixed-fps 60 res://tests/bench_frame.tscn      # cost of the scripts per frame in busy places
 godot --headless --fixed-fps 60 res://tests/test_places.tscn      # every door, stair, cave and some bridges
 godot --headless --fixed-fps 60 res://tests/bench_walk.tscn       # cost of the game logic per frame
+godot --headless --fixed-fps 60 res://tests/test_phase5.tscn -- part=together   # land, giant and sea in one trip; also part=rounds
+godot --headless --fixed-fps 60 res://tests/test_newgoods.tscn -- part=cook    # every dish; also part=brew, part=craft
 ```
 
 ## Rebuilding assets
@@ -57,6 +76,15 @@ blender -b --factory-startup -P tools/blender/build_models.py -- assets/models
 blender -b --factory-startup -P tools/blender/vegetation.py -- assets/models     # also buildings.py, props.py, places.py; add model names to build only those
 godot --headless --import .
 godot -s tools/bake_impostors.gd
+python3 tools/audio/gen_beasts.py assets/audio/beasts
+python3 tools/textures/gen_beings.py assets/textures
+```
+
+People and creatures (`tools/blender/people.py`, `beings.py`, on top of `organic.py`) also need scikit-image, scipy and fast-simplification, installed for Blender's own Python version in `/opt/bpylib`.
+
+```
+blender -b --factory-startup -P tools/blender/people.py -- assets/models/people/people.glb
+blender -b --factory-startup -P tools/blender/beings.py -- assets/models/creatures wolf
 ```
 
 Fonts: Cinzel and EB Garamond, SIL Open Font License (texts in `assets/fonts`).

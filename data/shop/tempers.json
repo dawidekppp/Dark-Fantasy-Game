@@ -1,0 +1,9 @@
+{
+	"plain": {"title": "", "share": 5, "about": "Buys what is needed at a fair price."},
+	"thrifty": {"title": "Thrifty", "share": 2.2, "purse": 0.75, "tolerance": 0.84, "patience": 1.2, "say": "I know what that costs elsewhere.", "about": "Counts every coin. Only bargains and fair prices will do."},
+	"gourmet": {"title": "Food-loving", "share": 1.4, "purse": 1.25, "tolerance": 1.12, "taste": 0.14, "love": {"#dish": 2.0, "#drink": 1.8, "#spice": 1.5, "#sweetener": 1.5}, "say": "What is cooking here?", "about": "Comes for the kitchen. Pays well for good cooking, nothing for bad."},
+	"herbalist": {"title": "Herb-wise", "share": 1.0, "purse": 1.15, "tolerance": 1.08, "love": {"#herb": 3.0, "plant": 3.0, "medicine": 2.0, "#mushroom": 1.8, "dried_herbs": 3.0, "herb_bundle": 3.0}, "say": "Freshly picked, I hope.", "about": "Herbs, mushrooms and remedies, the fresher the better."},
+	"seeker": {"title": "Curious", "share": 0.8, "purse": 1.7, "tolerance": 1.25, "rare": 0.55, "love": {"artifact": 2.4, "monster": 2.4, "mineral": 1.6, "medicine": 1.2, "trade": 1.2}, "say": "Do you keep anything unusual?", "about": "Looks for the rare and strange. Plain goods do not interest them."},
+	"wealthy": {"title": "Well-off", "share": 0.7, "purse": 2.1, "tolerance": 1.3, "taste": 0.18, "patience": 0.8, "say": "Only the best, please.", "about": "Deep pockets and high standards. Poor quality stays on the shelf."},
+	"maker": {"title": "Busy", "share": 1.0, "purse": 1.2, "tolerance": 1.05, "patience": 0.75, "love": {"material": 2.6, "mineral": 2.4, "animal": 2.2, "tool": 1.6, "plank": 3.0, "nails": 3.0, "leather": 3.0}, "say": "I need this for my work.", "about": "Buys raw materials and tools for a trade, often several at once."}
+}
