@@ -105,9 +105,9 @@ crab_shell|Giant crab shell|monster||36|2.2|6.0|1|5|0||A bowl, a helmet or a ver
 slime_gland|Slime gland|monster||44|0.3|0.3|1|10|8|grind|Keep it wet and keep it away from the food.
 heartwood|Living heartwood|monster||290|3.0|3.0|4|2|0||Wood from the chest of something that walked.
 ancient_wool|Ancient wool|monster||180|1.5|6.0|3|5|0||Coarse, grey, and it smells of deep snow.
-old_coin|Old coin|artifact||22|0.01|0.01|1|50|0||The face on it was scratched out on purpose.
-silver_ring|Tarnished ring|artifact||70|0.01|0.01|1|10|0||Engraved inside, too worn to read.
-idol|Weathered idol|artifact||145|1.6|1.0|2|1|0||Someone prayed to this until the features wore away.
+old_coin|Old coin|artifact||9|0.01|0.01|1|50|0||The face on it was scratched out on purpose.
+silver_ring|Tarnished ring|artifact||48|0.01|0.01|1|10|0||Engraved inside, too worn to read.
+idol|Weathered idol|artifact||120|1.6|1.0|2|1|0||Someone prayed to this until the features wore away.
 rune_tablet|Rune tablet|artifact||210|4.0|2.0|3|1|0||Half of a sentence, cut in stone.
 funeral_mask|Funeral mask|artifact||380|1.0|2.0|3|1|0||Beaten bronze, closed eyes.
 old_kings_crown|Drowned king's crown|artifact||1400|1.2|2.5|5|1|0||Black silver. No list of kings has room for him.

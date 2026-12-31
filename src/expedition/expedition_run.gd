@@ -126,7 +126,8 @@ func setup(w: World) -> void:
 	var d := w.data
 	w.places.found["arrival"] = true
 	w.creatures.boldness = 1.0 + 0.45 * (place.tier - 1)
-	game.loot.luck = 0.10 * (place.tier - 1)
+	game.loot.luck = 0.04 * (place.tier - 1)
+	game.loot.wealth = Loot.wealth_of(Regions.danger(place.kind, place.tier))
 	game.loot.treasures = Regions.of(place.kind).rare
 	w.world_map.show_region.call_deferred(Regions.radius(place.tier) * 1.5, place.name)   # The map is set up after this.
 	var wagon := Hotspot.make(self, Vector3(2.8, 2.4, 4.6), Vector3(0, 1.2, 0), func() -> String: return "Wagon home", open_wagon)

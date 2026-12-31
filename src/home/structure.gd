@@ -88,7 +88,7 @@ func gives(key: String, at := 0) -> float:
 
 
 func grow_cost() -> int:
-	return int(float(def.coins) * (0.7 if level == 1 else 1.3))
+	return int(float(def.coins) * (0.8 if level == 1 else 1.9))
 
 
 func grow_problem() -> String:

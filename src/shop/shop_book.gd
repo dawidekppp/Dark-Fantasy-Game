@@ -6,7 +6,7 @@ signal changed
 signal ranked_up(rank: int)
 
 const RANKS: Array[String] = ["Unknown stall", "Wayside shop", "Trusted shop", "Known house", "Renowned house"]
-const RANK_AT: Array[float] = [0.0, 60.0, 180.0, 420.0, 850.0]
+const RANK_AT: Array[float] = [0.0, 40.0, 150.0, 380.0, 750.0]
 const UPGRADES := {
 	pack_2 = {title = "Frame pack", cost = 220, rank = 0, text = "Raises pack space from 60 to 95 litres and eases the load."},
 	pack_3 = {title = "Mule harness pack", cost = 640, rank = 2, needs = "pack_2", text = "Raises pack space to 140 litres and eases the load further."},
@@ -190,8 +190,8 @@ func record_sale(s: ItemStack, coins: int, tip := 0, who := "", type := "") -> v
 	e.income += coins
 	sold[s.id] = e
 	# Dear goods saturate faster than bread.
-	var step := clampf(0.02 + s.def().value / 4000.0, 0.02, 0.12) * s.count
-	demand[s.id] = maxf(demand.get(s.id, 1.0) - step, 0.55)
+	var step := clampf(0.02 + s.def().value / 2200.0, 0.02, 0.2) * s.count
+	demand[s.id] = maxf(demand.get(s.id, 1.0) - step, 0.4)
 	changed.emit()
 
 
@@ -203,7 +203,7 @@ func record_visit(mood: float, bought: bool) -> void:
 		d.buyers += 1
 	else:
 		d.turned += 1
-	add_reputation(lerpf(-1.6, 2.4, mood) if bought else lerpf(-1.4, 0.0, mood))
+	add_reputation(lerpf(-1.6, 2.4, mood) if bought else lerpf(-1.0, 0.1, mood))
 
 
 func note(text: String) -> void:
@@ -219,7 +219,7 @@ func new_day(day: int, rng: RandomNumberGenerator) -> void:
 	if days.size() > 30:
 		days.pop_front()
 	for id: StringName in demand:
-		demand[id] = move_toward(demand[id], 1.0, 0.14)
+		demand[id] = move_toward(demand[id], 1.0, 0.09)
 	for k: StringName in asked.keys():   # Old wishes fade.
 		asked[k] = int(asked[k] * 0.7)
 		if asked[k] == 0:
@@ -238,13 +238,13 @@ func new_day(day: int, rng: RandomNumberGenerator) -> void:
 
 
 func _make_order(day: int, rng: RandomNumberGenerator) -> Dictionary:
-	var pool: Array[StringName] = [&"meat_stew", &"mushroom_soup", &"bread", &"grilled_fish", &"roast_meat", &"herbal_tea", &"yarrow", &"morel", &"hide", &"iron_ore", &"resin", &"blackberry", &"plank", &"nails", &"linen", &"candle", &"salve", &"horseshoe", &"wooden_bowl", &"stamina_potion"]
+	var pool: Array[StringName] = [&"meat_stew", &"mushroom_soup", &"bread", &"grilled_fish", &"roast_meat", &"herbal_tea", &"yarrow", &"morel", &"hide", &"iron_ore", &"resin", &"blackberry", &"plank", &"nails", &"linen", &"candle", &"salve", &"horseshoe", &"wooden_bowl", &"stamina_potion", &"grilled_vegetables", &"meat_skewers", &"reed_basket", &"clay_jug", &"bandage"]
 	if rank() >= 1:
-		pool.append_array([&"berry_pie", &"meat_pie", &"fish_chowder", &"fenroot", &"copper_ore", &"honeycomb", &"wolf_pelt", &"healing_potion", &"antidote", &"leather_boots", &"oak_stool", &"linen_tunic", &"iron_ingot"] as Array[StringName])
+		pool.append_array([&"berry_pie", &"meat_pie", &"fish_chowder", &"fenroot", &"copper_ore", &"honeycomb", &"wolf_pelt", &"healing_potion", &"antidote", &"leather_boots", &"oak_stool", &"linen_tunic", &"iron_ingot", &"fried_fish", &"crab_boil", &"berry_preserves", &"fever_draught", &"quartz_pendant"] as Array[StringName])
 	if rank() >= 2:
-		pool.append_array([&"berry_venison", &"honey_cake", &"ember_roast", &"moonpetal", &"silver_ore", &"idol", &"stoneskin_draught", &"sleeping_draught", &"short_sword", &"fur_cloak", &"copper_pot", &"keepsake_chest"] as Array[StringName])
+		pool.append_array([&"berry_venison", &"honey_cake", &"ember_roast", &"moonpetal", &"silver_ore", &"idol", &"stoneskin_draught", &"sleeping_draught", &"short_sword", &"fur_cloak", &"copper_pot", &"keepsake_chest", &"cloudberry_cream", &"grave_compote", &"ember_draught", &"claw_necklace"] as Array[StringName])
 	if rank() >= 3:
-		pool.append_array([&"moonpetal_broth", &"nightbell_ragout", &"nightbell", &"frost_crystal", &"rune_tablet", &"night_drops", &"grave_perfume", &"frost_ink", &"fang_blade", &"chitin_mail", &"hoar_cloak"] as Array[StringName])
+		pool.append_array([&"moonpetal_broth", &"nightbell_ragout", &"nightbell", &"frost_crystal", &"rune_tablet", &"night_drops", &"grave_perfume", &"frost_ink", &"fang_blade", &"chitin_mail", &"hoar_cloak", &"haunch_feast", &"frost_custard", &"eye_lantern"] as Array[StringName])
 	var item := pool[rng.randi() % pool.size()]
 	var def := Items.of(item)
 	var n := clampi(roundi(90.0 / def.value * rng.randf_range(0.6, 1.3)), 1, 8)

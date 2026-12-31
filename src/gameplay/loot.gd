@@ -39,12 +39,17 @@ const ANYWHERE := [2, 1, {old_coin = 3, bone = 2, rope = 1.5, candle = 1.5, reci
 const ORE_HOLD := 1.3
 
 var luck := 0.0                     ## Added to the chance of a rare find (deep expeditions).
+var wealth := 1.0                   ## Times the chance of a rare find: little near the road, much in deadly lands.
 var treasures: Dictionary = {}      ## Rare finds of the region, mixed with those of the place.
 var game: Gameplay
 var data: WorldData
 var taken: Dictionary[String, bool] = {}
 var _live: Dictionary[String, Node3D] = {}
 var _timer := 0.0
+
+
+static func wealth_of(danger: int) -> float:
+	return [0.25, 0.25, 0.5, 0.75, 1.0, 1.2, 1.4][clampi(danger, 0, 6)]
 
 
 func setup(g: Gameplay) -> void:
@@ -83,10 +88,10 @@ static func _pick(d: Dictionary, rng: RandomNumberGenerator) -> StringName:
 
 
 func _roll(t: Array, rng: RandomNumberGenerator, rare: float) -> ItemStack:
-	var good := rng.randf() < rare + luck
+	var good := rng.randf() < rare * wealth + luck
 	var local := rng.randf() < 0.4 and not treasures.is_empty()
 	var id := _pick((treasures if local else t[3]) if good else t[2], rng)
-	var n := rng.randi_range(2, 7) if id == &"old_coin" else (rng.randi_range(1, 3) if Items.of(id).value < 12.0 else 1)
+	var n := rng.randi_range(2, 6) if id == &"old_coin" else (rng.randi_range(1, 3) if Items.of(id).value < 12.0 else 1)
 	return ItemStack.make(id, n, clampf(rng.randfn(0.5, 0.2), 0.05, 1.0))
 
 

@@ -20,7 +20,7 @@
 		"title": "Upper floor",
 		"cat": "Shop",
 		"model": "building_tall",
-		"coins": 1300,
+		"coins": 2600,
 		"goods": {
 			"log": 30,
 			"plank": 50,
@@ -230,7 +230,7 @@
 		"title": "Greenhouse",
 		"cat": "Production",
 		"model": "greenhouse",
-		"coins": 420,
+		"coins": 480,
 		"goods": {
 			"log": 8,
 			"plank": 18,
@@ -275,7 +275,7 @@
 		"title": "Warehouse",
 		"cat": "Storage and homes",
 		"model": "warehouse",
-		"coins": 520,
+		"coins": 760,
 		"goods": {
 			"log": 26,
 			"plank": 26,
@@ -339,7 +339,7 @@
 		"title": "Tall house",
 		"cat": "Storage and homes",
 		"model": "townhouse_a",
-		"coins": 420,
+		"coins": 780,
 		"goods": {
 			"log": 20,
 			"plank": 28,
@@ -374,7 +374,7 @@
 		"title": "Inn",
 		"cat": "Trade",
 		"model": "tavern",
-		"coins": 900,
+		"coins": 1900,
 		"goods": {
 			"log": 34,
 			"plank": 36,
@@ -423,7 +423,7 @@
 		"title": "Watchtower",
 		"cat": "Trade",
 		"model": "watchtower",
-		"coins": 340,
+		"coins": 460,
 		"goods": {
 			"log": 24,
 			"plank": 10,
@@ -668,7 +668,7 @@
 		"title": "Chapel",
 		"cat": "Decoration",
 		"model": "chapel",
-		"coins": 1400,
+		"coins": 3400,
 		"goods": {
 			"log": 30,
 			"plank": 30,
