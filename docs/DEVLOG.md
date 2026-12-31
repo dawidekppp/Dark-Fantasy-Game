@@ -36,7 +36,7 @@ Runs next to the giant creatures and the ocean, which are built on their own bra
 
 - Castles and lost villages had become rare: the rougher ground had no room for them at the far end, and the land took something small instead. In 18 dark forests a castle now stands in 6 and a village in 6 (before the fix 1 and 2, in 0.7.0 3 and 7).
 - The guiding lights almost never came, because the nearest hidden place is often 1 to 3 km away. Lights and hart now lead at most 700 m, to a new hidden place where none is near.
-- In the swamp no star could fall and no slope could slide, for want of ground above 1.5 m.
+- In a swamp the lights and the hart found no spot for their goal: the search wanted a known place nearby and ground above 1.5 m. It now also looks across open ground that can be walked.
 - Trail boots sold for one coin less than their materials cost; star blade and star lantern earned far more than any other craft.
 - The stair of the step temple stopped the player at every terrace.
 - Cavern walls were as bright as the open sky from medium quality up.
