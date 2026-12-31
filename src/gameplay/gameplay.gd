@@ -220,7 +220,7 @@ func _on_beast_died(c: Creature) -> void:
 
 ## Blades and armour in the pack count by themselves.
 func _wear() -> void:
-	var g := Gear.best(pack.stacks)
+	var g := Arms.best(pack.stacks)
 	world.player.combat.strength = g.x
 	world.player.cover = g.y
 

@@ -36,7 +36,7 @@ var combat := PlayerCombat.new()
 var load_factor := 1.0           ## Set by Gameplay: heavy packs, full arms and carts slow the player.
 var arms_full := false
 var seat: Node3D                 ## A Boat while the player sits in one.
-var cover := 1.0                 ## The same for shields and armour in the pack, see Gear.
+var cover := 1.0                 ## The same for shields and armour in the pack, see Arms.
 var resist := 1.0                ## Share of a blow that comes through. Set by Tonics.
 
 var _rig: CameraRig

@@ -206,7 +206,7 @@ func _smoke_test() -> void:
 		var model := (load("res://assets/models/creatures/%s.glb" % id) as PackedScene).instantiate()
 		tall = tall and model.find_child("Far*", true, false) != null and ResourceLoader.exists("res://assets/audio/beasts/%s_call.wav" % def.voice) and def.drops.keys().all(func(i: StringName) -> bool: return Items.icon(i) != null)
 		model.free()
-	newer = newer and tall and g.property != null and Gear.note(&"rime_blade") != ""
+	newer = newer and tall and g.property != null and Arms.note(&"rime_blade") != ""
 	note.call("giants and their goods in the build: %s" % tall)
 	Input.action_press("move_forward")
 	var from := world.player.global_position

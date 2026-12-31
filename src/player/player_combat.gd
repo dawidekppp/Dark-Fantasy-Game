@@ -6,7 +6,7 @@ signal swung(hit: bool)
 
 const REACH := 1.75
 const DAMAGE := 17.0
-var strength := 1.0                ## Raised by a good blade in the pack, see Gear.
+var strength := 1.0                ## Raised by a good blade in the pack, see Arms.
 const SWING_COST := 11.0
 const DODGE_COST := 20.0
 const DODGE_SPEED := 8.2

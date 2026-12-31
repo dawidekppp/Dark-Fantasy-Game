@@ -1,9 +1,9 @@
-class_name Gear
+class_name Arms
 extends RefCounted
 ## What the things in the pack do in a fight. The best blade and the best cover count by themselves, nothing has to be worn.
-## Numbers live in data/items/gear.json: `strike` multiplies the player's blows, `cover` is the share of a blow that comes through.
+## Numbers live in data/items/arms.json: `strike` multiplies the player's blows, `cover` is the share of a blow that comes through.
 
-const FILE := "res://data/items/gear.json"
+const FILE := "res://data/items/arms.json"
 static var _all := {}
 
 

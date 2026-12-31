@@ -22,7 +22,7 @@ Six creatures taller than trees, one large territorial lizard and swarms of inse
 - `giant_signs.gd` breaks trees along the round before the forest grows, lays old and fresh footprints (44 decals, the nearest ones), shed goods, burned rings and kill sites.
 - `creature_lod.gd` sets how often a body moves, thinks and animates by size and distance. Models carry a second mesh called `Far`.
 - `swarms.gd`: insects gather over herbs worth picking. One draw call each, all movement in the shader.
-- `src/items/gear.gd` and `data/items/gear.json`: the best blade, shield and coat in the pack count in a fight.
+- `src/items/arms.gd` and `data/items/arms.json`: the best blade, shield and coat in the pack count in a fight.
 - State, wounds, carcass, broken trees and collected goods are saved with the expedition.
 
 ## Making more
