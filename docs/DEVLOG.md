@@ -21,7 +21,7 @@ Newest session first.
 | `test_home` land, build, inside, people, save | 0 failures |
 | `test_expedition` trip, loop (gather, cook, sell on a moved shelf, build a room, save, leave again) | 0 failures |
 | `test_shop`, `test_works` rules, hands, staff, save | 0 failures |
-| `test_beings` town, wild, fight, save; `test_places` home, lands; `test_explore` boat, trade, contracts, places | 0 failures |
+| `test_beings` town, wild, fight, save; `test_places` home, lands; `test_explore` boat, trade, contracts, places; `test_play` land, water | 0 failures |
 | Windows `.exe` | In Wine 10 without graphics: world, sale, cooking, sawmill raised, shelf moved, back room opened, walk, save: `SMOKE TEST PASSED` |
 
 ### Not tested

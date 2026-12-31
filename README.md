@@ -48,7 +48,7 @@ Keys can be changed under Settings, Controls.
 ```
 godot --headless res://tests/compile_check.tscn
 godot --headless res://tests/test_world.tscn -- 1 7 42
-godot --headless --fixed-fps 60 res://tests/test_play.tscn
+godot --headless --fixed-fps 60 res://tests/test_play.tscn -- part=land   # also part=water
 godot --headless --fixed-fps 60 res://tests/test_beings.tscn -- part=wild   # also part=fight, part=save
 godot --headless --fixed-fps 60 res://tests/test_shop.tscn -- part=selling   # also part=cooking, part=save
 godot --headless --fixed-fps 60 res://tests/test_works.tscn -- part=staff   # also part=rules, part=hands, part=save
