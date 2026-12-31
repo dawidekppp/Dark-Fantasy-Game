@@ -8,6 +8,7 @@ uniform vec4 channel = vec4(1.0, 0.0, 0.0, 0.0);
 uniform float detail_scale = 3.0;
 uniform float detail_amount = 0.5;
 uniform float bump = 0.004;
+uniform float bump_range = 40.0;   // metres over which the fine relief fades out
 uniform float rough = 0.9;
 uniform float metal = 0.0;
 uniform float sheen = 0.0;
@@ -43,7 +44,7 @@ void fragment() {
 	float front = dot(texture(detail_tex, vec2(p.x, p.z)), channel);
 	float top = dot(texture(detail_tex, vec2(p.x, p.y)), channel);
 	float h = side * b.x + front * b.y + top * b.z;
-	float fade = clamp(1.0 - (-VERTEX.z) / 40.0, 0.0, 1.0);
+	float fade = clamp(1.0 - (-VERTEX.z) / bump_range, 0.0, 1.0);
 	// Bump from the height, without tangents.
 	vec3 dx = dFdx(VERTEX);
 	vec3 dy = dFdy(VERTEX);
