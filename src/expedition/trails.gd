@@ -9,7 +9,7 @@ func build() -> void:
 	_prepare_grid()
 	var home := Vector2(_w.settlement.x, _w.settlement.z)
 	var ends: Array[Vector2] = [home]
-	var open: Array[Dictionary] = _w.pois.filter(func(p: Dictionary) -> bool: return p.type in LINKED or p.type in ["ruin_house", "ruin_cabin", "temple"])
+	var open: Array[Dictionary] = _w.pois.filter(func(p: Dictionary) -> bool: return p.type in LINKED or p.type in ["ruin_house", "ruin_cabin", "temple", "ziggurat", "cloister", "old_fort", "barrow", "lost_expedition", "overgrown_shrine"])
 	while not open.is_empty() and ends.size() <= FOLLOWED:
 		var best := INF
 		var pick := 0

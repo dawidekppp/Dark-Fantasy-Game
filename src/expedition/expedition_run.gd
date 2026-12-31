@@ -47,7 +47,7 @@ func go_home() -> void:
 	await world.hud.fade(1.0, 0.9, "The road home")
 	pass_time(world.env, place.hours)
 	var book := game.journeys
-	var shut := Regions.all().keys().filter(func(k: String) -> bool: return book.locked(k) != "")
+	var shut := Regions.kinds().filter(func(k: String) -> bool: return book.locked(k) != "")
 	var deep := book.depth(place.kind)
 	var best := int(book.record(place.kind).best)
 	book.came_back(place, worth, false)
