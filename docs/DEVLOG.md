@@ -2,6 +2,11 @@
 
 Newest session first.
 
+## 0.8.0-giants, giant land creatures (2026-12-31)
+
+Six giants, the Thornhide, insect swarms, size categories, warning signs, 20 new goods and gear that counts in a fight. See `docs/GIANTS.md`.
+Built on 0.7.0, to be merged with the new expedition lands and the ocean. Untested: a real graphics card, sound by ear, balance over many expeditions, play by a person.
+
 ## Session 7, 2026-12-31: the complete gameplay loop (version 0.7.0)
 
 ### Implemented
