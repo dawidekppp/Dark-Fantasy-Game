@@ -20,6 +20,13 @@ func _ready() -> void:
 	world.creatures.active = true
 	var h := _heart()
 	await _measure("deepest dark wood", Vector3(h.x, world.data.height_at(h.x, h.z) + 0.5, h.z + 25.0), 300)
+	for k: String in (["jungle", "peaks", "plains"] if Regions.all().has("jungle") else ["ancient"]):
+		var t := Time.get_ticks_msec()
+		await _start({kind = k, tier = 2, seed = 7, hours = 1.0, name = k})
+		print("%s loaded in %.1f s" % [k, (Time.get_ticks_msec() - t) / 1000.0])
+		world.creatures.active = true
+		h = _heart()
+		await _measure(k, Vector3(h.x, world.data.height_at(h.x, h.z) + 0.5, h.z + 25.0), 300)
 	SaveManager.erase(Session.slot)
 	get_tree().quit()
 

@@ -6,6 +6,7 @@ extends Node3D
 const FIRST := Vector2(110.0, 220.0)       ## Seconds until the first event, and between two of them.
 const PAUSE := Vector2(210.0, 400.0)
 const GUIDE_SPEED := 4.2
+const GUIDE_REACH := 700.0                  ## The lights and the hart never lead further than this.
 ## event -> [weight, "day", "night" or "", regions it belongs to (none = everywhere), once a trip]
 const EVENTS := {
 	migration = [3.0, "", ["temperate", "ancient", "mountain", "frozen", "plains", "peaks", "wasteland", "jungle"], false],
@@ -36,6 +37,7 @@ var _guide := Vector3.INF                  ## Where the lights hover now.
 var _goal := {}
 var _guide_left := 0.0
 var _hart: Herd
+var _hart_goal := {}
 var _sky_left := 0.0
 var _bold := 1.0
 
@@ -61,7 +63,9 @@ func _process(delta: float) -> void:
 	_next -= delta
 	if _next <= 0.0:
 		_next = _rng.randf_range(PAUSE.x, PAUSE.y)
-		happen(_choose())
+		for attempt in 4:   # Not every event finds room everywhere: then something else happens.
+			if happen(_choose()):
+				break
 
 
 func _choose() -> String:
@@ -138,9 +142,22 @@ func _move_herd(delta: float) -> void:
 
 # ---------------------------------------------------------------- guides
 
+## A hidden place within reach. The lands are wide and hold few of them, so where none is near, there is one now.
+func _secret_near(wonder: bool) -> Dictionary:
+	var at := Vector2(_here().x, _here().z)
+	for sort: bool in ([true] if wonder else [false, true]):
+		var p := run.finds.nearest_secret(at, sort)
+		if not p.is_empty() and (p.type != "cache") == sort and Vector2(p.x, p.z).distance_to(at) < GUIDE_REACH:
+			return p
+	var v := _spot(200.0, GUIDE_REACH - 60.0)
+	return {} if v == Vector2.INF else _add_place("bloom" if wonder else "cache", v)
+
+
 func _start_wisps() -> bool:
-	_goal = run.finds.nearest_secret(Vector2(_here().x, _here().z))
-	if _goal.is_empty() or Vector2(_goal.x, _goal.z).distance_to(Vector2(_here().x, _here().z)) > 900.0:
+	if not _lights.is_empty():
+		return false
+	_goal = _secret_near(false)
+	if _goal.is_empty():
 		return false
 	var way := Vector3(_goal.x - _here().x, 0, _goal.z - _here().z).normalized()
 	_guide = _here() + way * 16.0
@@ -195,14 +212,16 @@ func _lead(delta: float) -> void:
 func _start_hart() -> bool:
 	if _hart:
 		return false
-	_goal = run.finds.nearest_secret(Vector2(_here().x, _here().z), true)
-	if _goal.is_empty():
+	_hart_goal = _secret_near(true)
+	if _hart_goal.is_empty():
 		return false
-	var way := Vector3(_goal.x - _here().x, 0, _goal.z - _here().z).normalized()
+	var way := Vector3(_hart_goal.x - _here().x, 0, _hart_goal.z - _here().z).normalized()
 	var at := _here() + way * 38.0
-	at.y = world.data.height_at(at.x, at.z)
-	if world.data.water_level_at(at.x, at.z, at.y) > at.y:
-		return false
+	for turn: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6]:   # Beside the water, not in it.
+		at = _here() + way.rotated(Vector3.UP, turn) * 38.0
+		at.y = world.data.height_at(at.x, at.z)
+		if world.data.water_level_at(at.x, at.z, at.y) <= at.y:
+			break
 	_hart = world.creatures.spawn_group(Species.of(&"deer"), at, 1, "hart", _rng)
 	for c in _hart.members:
 		c.scale *= 1.2
@@ -222,37 +241,62 @@ func _lead_hart(delta: float) -> void:
 	if _hart == null:
 		return
 	if _hart.alive() == 0:
-		if not _hart.members.is_empty() or not done.has("hart_gone"):
-			done["hart_gone"] = 1
 		_hart = null
 		return
-	var c := _hart.centre()
-	if (c - _here()).length() < 45.0:   # Always a stretch ahead, towards what lies hidden.
-		var to := Vector3(_goal.x - _hart.home.x, 0, _goal.z - _hart.home.z)
-		if to.length() > 5.0:
-			_hart.home += to.normalized() * delta * 5.0
-			_hart.home.y = world.data.height_at(_hart.home.x, _hart.home.z)
+	if (_hart.centre() - _here()).length() > 45.0:   # Always a stretch ahead, towards what lies hidden.
+		return
+	var to := Vector3(_hart_goal.x - _hart.home.x, 0, _hart_goal.z - _hart.home.z)
+	if to.length() > 5.0:
+		_hart.home += to.normalized() * delta * 5.0
+		_hart.home.y = world.data.height_at(_hart.home.x, _hart.home.z)
+	elif Vector2(_hart_goal.x - _here().x, _hart_goal.z - _here().z).length() < 30.0:   # From here on it is a deer like any other.
+		_hart = null
+		game.chart.hear(_hart_goal.id)
+		world.ambience.chime()
+		world.hud.toast("The hart stands still and looks at you. This is the place.")
 
 
 # ---------------------------------------------------------------- new ground
 
-## A free spot some way off, beside a place that can be reached on foot.
+## A free spot some way off that can be reached on foot: beside a known place, or straight across open ground.
 func _spot(near: float, far: float) -> Vector2:
 	var data := world.data
 	var p := Vector2(_here().x, _here().z)
 	var from := data.pois.filter(func(q: Dictionary) -> bool: return not q.type in WildPlaces.SECRET and Vector2(q.x, q.z).distance_to(p) > near and Vector2(q.x, q.z).distance_to(p) < far)
-	for attempt in 60:
-		if from.is_empty():
-			break
-		var q: Dictionary = from[_rng.randi() % from.size()]
-		var v := Vector2(q.x, q.z) + Vector2.from_angle(_rng.randf() * TAU) * (WildPlaces.clearing(q.type) + _rng.randf_range(28.0, 60.0))
-		var h := data.height_at(v.x, v.y)
-		if h < 1.5 or data.rim_at(v.x, v.y) > -55.0 or data.water_level_at(v.x, v.y, h) > h - 0.3 or data.normal_at(v.x, v.y, 7.0).y < 0.92 or absf(h - data.height_at(q.x, q.z)) > 14.0:
-			continue
-		if data.pois.any(func(o: Dictionary) -> bool: return Vector2(o.x, o.z).distance_to(v) < 34.0):
-			continue
-		return v
+	if not from.is_empty():
+		for attempt in 200:
+			var q: Dictionary = from[_rng.randi() % from.size()]
+			var v := Vector2(q.x, q.z) + Vector2.from_angle(_rng.randf() * TAU) * (WildPlaces.clearing(q.type) + _rng.randf_range(28.0, 60.0))
+			if absf(data.height_at(v.x, v.y) - data.height_at(q.x, q.z)) < 14.0 and _is_free(v):
+				return v
+	for attempt in 300:
+		var v := p + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(near, far)
+		if _is_free(v) and _can_walk(p, v):
+			return v
 	return Vector2.INF
+
+
+func _is_free(v: Vector2) -> bool:
+	var data := world.data
+	var h := data.height_at(v.x, v.y)
+	var low := 0.4 if run.place.kind == "swamp" else 1.5   # A swamp has hardly any higher ground.
+	if h < low or data.rim_at(v.x, v.y) > -55.0 or data.water_level_at(v.x, v.y, h) > h - low * 0.2 or data.normal_at(v.x, v.y, 7.0).y < 0.92:
+		return false
+	return not data.pois.any(func(o: Dictionary) -> bool: return Vector2(o.x, o.z).distance_to(v) < 34.0)
+
+
+## Whether the straight way is neither too steep nor under deep water.
+func _can_walk(a: Vector2, b: Vector2) -> bool:
+	var data := world.data
+	var steps := ceili(a.distance_to(b) / 6.0)
+	var last := data.height_at(a.x, a.y)
+	for i in range(1, steps + 1):
+		var v := a.lerp(b, float(i) / steps)
+		var h := data.height_at(v.x, v.y)
+		if absf(h - last) > 4.6 or data.water_level_at(v.x, v.y, h) > h + 0.9:
+			return false
+		last = h
+	return true
 
 
 func _add_place(type: String, v: Vector2, more := {}) -> Dictionary:

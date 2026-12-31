@@ -48,19 +48,19 @@ def cavern():
         d = seg(X, Y, Z_, (0, -20, 1.3), (.6, -9, 1.4), 2.5, 2.0); d = smin(d, ball(X, Y, Z_, (0, -2.5, 2.0), (6.4, 6.6, 5.4)), 1.2); d = smin(d, seg(X, Y, Z_, (-4, 0, 1.3), (-9.5, 4.5, 1.5), 1.6, 1.7), .8)
         d = smin(d, ball(X, Y, Z_, (-9.6, 5.4, 1.6), (4.4, 4.8, 3.6)), .8); d = smin(d, seg(X, Y, Z_, (4, 0, 1.3), (9.4, 4.4, 1.4), 1.6, 1.6), .8); d = smin(d, ball(X, Y, Z_, (9.4, 5.6, 1.4), (4.6, 5.0, 3.4)), .8)
         d = smin(d, seg(X, Y, Z_, (0, 3, 1.4), (.4, 9, 1.6), 1.7, 1.8), .8); d = smin(d, ball(X, Y, Z_, (.4, 11.5, 1.8), (4.8, 3.9, 3.8)), .8); d = smin(d, seg(X, Y, Z_, (-1.5, -3, 5), (-2.4, -3, 13), 1.0, 1.9), .6)
-        d = d + grid_noise(X, Y, Z_, .9, 8) * .34 + grid_noise(X, Y, Z_, 2.4, 9) * .1; floor = .02 + .07 * grid_noise(X, Y, Z_ * 0, .8, 10) - .75 * np.exp(-((X - 9.8) ** 2 + (Y - 6.4) ** 2) / 5.5); return np.maximum(d, floor - Z_)
-    carve(g, (-20, -20, -1.6), (20, 21, 13), .42, solid, hollow, 'rock', 'rock')
+        d = d + grid_noise(X, Y, Z_, .9, 8) * .34 + grid_noise(X, Y, Z_, 2.4, 9) * .1; floor = np.clip((Y + 14.5) / 5, 0, 1) * .17 - .06 + .05 * grid_noise(X, Y, Z_ * 0, .8, 10) - .75 * np.exp(-((X - 9.8) ** 2 + (Y - 6.4) ** 2) / 5.5); return np.maximum(d, floor - Z_)
+    carve(g, (-20, -20, -1.6), (20, 21, 13), .42, solid, hollow, 'rock', 'rock_cave')
     lathe(g, (9.8, 6.4, -.22), [(0, 0), (3.1, .001)], 'water_dark', 20)
     for i in range(46):
         c, r = random.choice((((0, -2.5), 5.2), ((-9.6, 5.4), 3.3), ((9.4, 5.6), 3.4), ((.4, 11.5), 3.3))); a, d = rnd(0, 6.28), r * math.sqrt(rnd(.12, 1)); x, y = c[0] + math.cos(a) * d, c[1] + math.sin(a) * d
         if abs(x + 2) < 1.8 and abs(y + 3) < 1.8: continue
-        top = (6.6 if r > 5 else 4.6) * (1 - .45 * (d / r) ** 2); l = rnd(.5, 1.7); q = rnd(.08, .2); g.tube([V((x, y, top + .9)), V((x, y, top - l * .4)), V((x, y, top - l))], [q * 1.8, q * .8, .01], 'rock', 6)
-        if i % 4 == 0 and d > r * .55: g.tube([V((x, y, -.3)), V((x, y, l * .4)), V((x, y, l * .8))], [q * 2.2, q, .01], 'rock', 6)
+        top = (6.6 if r > 5 else 4.6) * (1 - .45 * (d / r) ** 2); l = rnd(.5, 1.7); q = rnd(.08, .2); g.tube([V((x, y, top + .9)), V((x, y, top - l * .4)), V((x, y, top - l))], [q * 1.8, q * .8, .01], 'rock_cave', 6)
+        if i % 4 == 0 and d > r * .55: g.tube([V((x, y, -.3)), V((x, y, l * .4)), V((x, y, l * .8))], [q * 2.2, q, .01], 'rock_cave', 6)
     for i in range(22): a = rnd(0, 6.28); q = rnd(.8, 2.0); r = 17.2; x, y = math.cos(a) * r, 1 + math.sin(a) * r; (abs(x) > 5 or y > 0) and put(g, rock(700 + i, (q, q * .9, q * .75), 12, 2, 'rock'), (x, y, q * .2), rz(a))
-    for i in range(16): a = rnd(0, 6.28); d = rnd(3.6, 5.4); q = rnd(.2, .5); put(g, rock(740 + i, (q, q, q * .7), 9, 1, 'rock'), (math.cos(a) * d, -2.5 + math.sin(a) * d, q * .2), rz(a))
+    for i in range(16): a = rnd(0, 6.28); d = rnd(3.6, 5.4); q = rnd(.2, .5); put(g, rock(740 + i, (q, q, q * .7), 9, 1, 'rock_cave'), (math.cos(a) * d, -2.5 + math.sin(a) * d, q * .2), rz(a))
     for i in range(11): a = i * .57; g.card(V((-2.4 + math.cos(a) * 1.7, -3 + math.sin(a) * 1.7, 8.8)), -Z, V((math.cos(a), math.sin(a), 0)), rnd(1.6, 3.2), 1.2, 'leaf_vine', 0, 2)
     for w, p, a in (('light_ice', (-2.2, -3, 6.2), 0), ('light_moss', (-9.6, 5.4, 2.4), 0), ('light_moss', (1.2, 11.6, 2.6), 0), ('light_rune', (9.8, 6.4, 1.5), 0), ('bones_human', (-2.6, .8, .05), .6), ('campfire', (1.8, -3.6, .05), 0), ('barrel_a', (3.9, -4.6, .05), 0), ('crate_a', (4.3, -3.4, .05), .3), ('bucket_a', (1.0, -5.2, .05), 0), ('bones_human', (8.0, 3.4, .05), 2), ('lantern_wall', (-1.35, -11.2, 1.9), pi / 2)): socket(w, p, a)
-    socket('room', (0, 1.6, 2.6), 0, (27, 27, 7)); socket('room', (0, -13, 1.6), 0, (5, 5, 5)); return g
+    [socket('room', p, 0, s) for p, s in (((0, -2.5, 3.0), (13, 13, 7.4)), ((-9.4, 5.2, 1.9), (7, 7.6, 4.2)), ((9.4, 5.4, 1.9), (7, 7.6, 4.2)), ((.4, 10, 1.9), (8, 9.5, 4.4)), ((0, -12.4, 1.5), (5.4, 8, 4.6)))]; return g
 def barrow():
     """Burial mound: a stone door, a low passage, two side cells and the chamber of a king."""
     g = Geo()
@@ -99,10 +99,10 @@ def ziggurat(g, W=30.0, T=2.6, IN=2.4, N=4):
         else: g.box((0, 0, zt - .15), (2 * h, 2 * h, .3), m, None, .35)
         for i in range(int(2 * h / .8)):
             for q in ((-h + i * .8, -h), (-h + i * .8, h), (h, -h + i * .8), (-h, -h + i * .8)):
-                if rnd(0, 1) < .55: g.box((q[0], q[1], zt + .02), (.78, .78, .3), 'ancientstone', rz(rnd(-.05, .05)), .4)
-    H = N * T; ytop = -(W / 2 - (N - 1) * IN) + .2; n = 38; run_ = 12.0
+                if rnd(0, 1) < .55 and not (abs(q[0]) < 3 and q[1] < 0): g.box((q[0], q[1], zt + .02), (.78, .78, .3), 'ancientstone', rz(rnd(-.05, .05)), .4)
+    H = N * T; ytop = -(W / 2 - (N - 1) * IN) - .35; n = 38; run_ = 12.0
     for i in range(n): z = H * (i + 1) / n; y = ytop - run_ * (1 - (i + .5) / n); g.box((0, y, z / 2 - .2), (4.8, run_ / n + .02, z + .4), 'ancientstone', None, .35)
-    ramp((0, ytop - run_ - .35, -.02), (0, ytop - .1, H + .02), 4.8); ramp((0, ytop - .2, H + .02), (0, ytop + 1.2, H + .02), 4.8)
+    r = run_ / n; ramp((0, ytop - run_ - r - .06, -.03), (0, ytop - r, H + .02), 4.8); ramp((0, ytop - r, H + .02), (0, ytop + 1.2, H + .02), 4.8)   # along the noses of the steps
     for s in (-1, 1):
         for i in range(9): z = H * (i + 1) / 9; y = ytop - run_ * (1 - (i + .5) / 9); g.box((s * 2.9, y, z / 2), (1.0, run_ / 9, z + .5), m, None, .35)
         put(g, rock(90 + s, (.9, 1.3, .95), 16, 3, m), (s * 2.9, ytop - run_ - .9, .7)); [g.tube([V((s * 2.9 + e * .3, ytop - run_ - 1.8, .9)), V((s * 2.9 + e * .32, ytop - run_ - 2.2, .55))], [.09, .02], 'bone', 6) for e in (-1, 1)]

@@ -72,6 +72,8 @@ static func _make(name: String, tree_height: float) -> Material:
 		elif name == "rock_turf":   # Burial mounds: earth below, grass on top.
 			m.set_shader_parameter("layer", 1.0)
 			m.set_shader_parameter("cover_layer", 0.0)
+		elif name == "rock_cave":   # The inside of a cavern: no light from the sky, no snow or moss on the floor.
+			m.set_shader_parameter("sky", 0.1)
 		elif name == "rock_snow":
 			m.set_shader_parameter("always_snow", 1.0)
 		return m

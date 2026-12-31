@@ -2,6 +2,7 @@ extends Node
 ## Takes screenshots of the running game. Usage:
 ##   xvfb-run godot --fixed-fps 30 res://tests/capture.tscn -- --windowed --no-capture seed=1 out=/tmp/shots "shot=name;at=biome:3;yaw=0.5;pitch=-0.1;hour=12;weather=clear"
 ## `beasts=wolf*3@2,8+deer*2@-5,12` places groups (metres right, metres ahead), `act=attack` swings the sword.
+## `omen=red` is a strange sky, `new=barrow` a place of that kind.
 ## `at` accepts settlement, biome:<id>, poi:<type>, river, lake, shore or x,z.
 
 var world: World
@@ -64,6 +65,12 @@ func _raise(e: String) -> void:
 
 func _shoot(s: Dictionary, out: String) -> void:
 	var w := world.data
+	if s.has("new"):   # new=barrow puts such a place where a rich spot is, whatever the land has.
+		var lodes := w.pois.filter(func(q: Dictionary) -> bool: return q.type == "lode" and w.normal_at(q.x, q.z, 12.0).y > 0.97)
+		var l: Dictionary = lodes[hash(s.new) % lodes.size()]
+		w.pois.push_front({id = "new_" + s.new, type = s.new, name = s.new, x = l.x, z = l.z, rot = w.fall_line(l.x, l.z) if w.has_method("fall_line") else 0.0, item = "star_iron", pieces = [1, 1], amount = 2})
+		s.at = "poi:" + s.new
+	world.env.omen = StringName(s.get("omen", ""))
 	var p := _find(s.get("at", "settlement"), w)
 	if s.has("dx"):
 		p += Vector2(float(s.dx), float(s.get("dz", "0")))

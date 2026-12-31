@@ -12,7 +12,7 @@ const TREES := {
 	birch_a = {h = 17.0, w = 10.0, trunk = 0.24}, birch_b = {h = 13.0, w = 9.0, trunk = 0.24}, maple_a = {h = 17.5, w = 15.0, trunk = 0.4}, beech_a = {h = 22.0, w = 17.0, trunk = 0.52}, willow_a = {h = 11.5, w = 14.0, trunk = 0.62},
 	pine_snow_a = {h = 17.0, w = 9.0, trunk = 0.33}, pine_snow_b = {h = 11.0, w = 7.0, trunk = 0.24}, thorn_a = {h = 11.0, w = 11.0, trunk = 0.45}, scrub_a = {h = 6.2, w = 8.0, trunk = 0.3}, ancient_c = {h = 35.0, w = 32.0, trunk = 1.6},
 	sapling_a = {h = 5.6, w = 4.0, trunk = 0.0}, sapling_pine = {h = 3.4, w = 2.4, trunk = 0.0},
-	kapok_a = {h = 38.0, w = 28.0, trunk = 1.7}, jungle_a = {h = 21.0, w = 17.0, trunk = 0.45}, palm_a = {h = 14.0, w = 10.0, trunk = 0.26},
+	kapok_a = {h = 40.0, w = 29.0, trunk = 1.7}, jungle_a = {h = 21.0, w = 17.0, trunk = 0.45}, palm_a = {h = 14.0, w = 13.0, trunk = 0.26},
 }
 ## solid: gets collision; range: draw distance; align: tilts with the ground; sink: metres pushed into the ground;
 ## group: grows in clusters of this size; radius: spread of a cluster; water: floats on still water
