@@ -16,6 +16,8 @@ const DEFS := {
 	being_horn = {channel = GRAIN, detail_scale = 3.0, detail_amount = 0.5, bump = 0.003, rough = 0.5},
 	being_eye = {channel = GRAIN, detail_amount = 0.0, bump = 0.0, rough = 0.08},
 	being_glow = {channel = GRAIN, detail_amount = 0.0, bump = 0.0, rough = 0.3, glow = Color(1.0, 0.42, 0.08) * 2.2},
+	being_lure = {channel = GRAIN, detail_amount = 0.0, bump = 0.0, rough = 0.3, glow = Color(0.12, 0.62, 1.0) * 1.8},
+	being_kraken_eye = {channel = GRAIN, detail_amount = 0.0, bump = 0.0, rough = 0.04, glow = Color(0.55, 0.30, 0.03) * 0.5},
 	being_stone = {channel = HIDE, detail_scale = 0.35, detail_amount = 0.8, bump = 0.08, rough = 0.95},
 	p_skin = {channel = GRAIN, detail_scale = 7.0, detail_amount = 0.1, bump = 0.0006, rough = 0.62, tint_slot = 3, sheen = 0.12},
 	p_cloth_a = {channel = WEAVE, detail_scale = 3.2, detail_amount = 0.45, bump = 0.002, rough = 0.95, tint_slot = 1, sheen = 0.15},

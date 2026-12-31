@@ -5,6 +5,7 @@ The kraken is two models: the body here and one arm (`kraken_arm`), which src/oc
 """
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from organic import *
+from sea_kit import fin
 ARGS = sys.argv[sys.argv.index('--') + 1:]; BLEND = next((a[6:] for a in ARGS if a.startswith('blend=')), ''); ARGS = [a for a in ARGS if '=' not in a]; OUT = ARGS[0]; ONLY = ARGS[1:]
 s2 = lambda u, n=1, p=0.: math.sin(2 * pi * (u * n + p))
 bump = lambda a, b, c, d, u: float(ss(a, b, u) * ss(d, c, u))
@@ -13,25 +14,6 @@ TEETH = (.62, .55, .42); BLACK = (.006, .006, .007); A = np.array
 def save(r, name, parts):
     assemble(r, 'Body', parts); export(f'{OUT}/{name}.glb')
     if BLEND: os.makedirs(BLEND, exist_ok=True); bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(f'{BLEND}/{name}.blend'), compress=True)
-
-def fin(h, rows, thick, w, paint, mirror=True, nc=7, ns=9, ragged=0., seed=0):
-    """Thin swept surface. rows: (leading edge, trailing edge) from root to tip. w(k) -> weights at span k. ragged tears the trailing edge."""
-    L = A([r[0] for r in rows], float); T = A([r[1] for r in rows], float); x = np.linspace(0, len(rows) - 1, ns); I = np.arange(len(rows)); cr = lambda M: np.stack([np.interp(x, I, M[:, i]) for i in range(3)], 1); L, T = cr(L), cr(T); r = np.random.default_rng(seed)
-    if ragged: T = T + (L - T) * (ragged * r.random(ns) * np.linspace(.2, 1, ns))[:, None]
-    c = np.linspace(0, 1, nc); P = L[:, None] * (1 - c)[None, :, None] + T[:, None] * c[None, :, None]
-    N = np.cross(np.gradient(P, axis=0), np.gradient(P, axis=1)); N /= np.maximum(np.linalg.norm(N, axis=2, keepdims=True), 1e-9)
-    pr = (np.sqrt(np.clip(c, 0, 1)) * (1 - c) * 2.6)[None, :] * np.linspace(1, .22, ns)[:, None] * thick
-    v = np.concatenate([(P + N * pr[..., None]).reshape(-1, 3), (P - N * pr[..., None]).reshape(-1, 3)]); n = np.concatenate([N.reshape(-1, 3), -N.reshape(-1, 3)]); m = ns * nc; f = []
-    for j in range(ns - 1):
-        for i in range(nc - 1): a = j * nc + i; f += [(a, a + nc, a + nc + 1, a + 1), (m + a, m + a + 1, m + a + nc + 1, m + a + nc)]
-    for i in range(nc - 1): a = (ns - 1) * nc + i; f.append((a, m + a, m + a + 1, a + 1)[::-1])
-    W = [w(j / (ns - 1)) for j in range(ns) for _ in range(nc)] * 2; f = [q for q in f]
-    # Faces have to agree with the normals.
-    q = f[0]; g = np.cross(v[q[1]] - v[q[0]], v[q[2]] - v[q[0]]); f = f if g @ n[q[0]] > 0 else [t[::-1] for t in f]
-    for mi in ((0, 1) if mirror else (0,)):
-        vv, nn, ff, ww = v, n, f, W
-        if mi: vv = v * (-1, 1, 1); nn = n * (-1, 1, 1); ff = [t[::-1] for t in f]; ww = [{mir(k): z for k, z in q.items()} for q in W]
-        h.p.add(vv, nn, ff, paint(vv, nn, None), list(ww))
 
 class Swimmer:
     """tail: points from the body backwards. up=True beats the tail up and down (whales, seals), otherwise sideways."""
@@ -48,9 +30,6 @@ class Swimmer:
         put('body', -amp * body * s2(u)); put('head', amp * head * s2(u, 1, .08), -turn * .4)
         for i in range(s.n): put('t%d' % (i + 1), amp * (.35 + .65 * (i + 1) / s.n) * s2(u, 1, -.1 - lag * i), turn * (.5 + .5 * i / s.n))
     def clip(s, n, l, f): bake(s.r, n, l, f)
-
-def spots(pts, r, seed): # small raised growths
-    return pts
 
 # ------------------------------------------------------------------ hunters
 def grey(top, belly, line=0., wob=.05, f=3.):
@@ -92,8 +71,8 @@ def megalodon():
     for i in range(6): b.ball('body', (1.62 + .035 * i, -4.35 + .40 * i, .05), (.45, .065, .95 - .05 * i), (0, 0, .12), k=.07, sub=True)
     for i in range(13): y = -5.4 + i * .95; z = 1.55 + .55 * math.exp(-((y + 2.2) / 3) ** 2) - .10 * max(0, y - 1) ** 1.3; b.ball('head' if y < -5 else 'body' if y < .6 else 't1' if y < 2.6 else 't2' if y < 5.2 else 't3', (0, y, z), (.20, .52, .30), (-.35, 0, 0), k=.07)   # a keel of bone plates
     def paint(v, N, c):
-        l = v[:, 2] + .25 + 1.3 * (fbm(v, .5, 5) - .5); q = mix(A([.30, .29, .26]), A([.040, .050, .056]), ss(-.55, .35, l)); q = mix(q, A([.11, .12, .115]), .7 * ss(.52, .70, fbm(v * A([1, .35, 1]), 1.1, 12)) * ss(-.2, .4, N[:, 2]))
-        q = mix(q, A([.26, .25, .22]), .85 * ss(.64, .72, vnoise(v, 1.9, 4)) * ss(.2, .8, N[:, 2])); sc = np.minimum(np.abs(vnoise(v * A([1, .22, 1]), .9, 21) - .5), np.abs(vnoise(v * A([.4, .6, 1.4]), .8, 33) - .5)); q = mix(q, A([.36, .30, .27]), .75 * ss(.022, .004, sc) * (v[:, 1] < 3)); lip = ss(-.35, -.62, v[:, 2]) * ss(-1.05, -.8, v[:, 2]) * ss(-5.2, -5.9, v[:, 1]); return mix(q, A([.20, .055, .045]), .8 * lip) * (.7 + .55 * fbm(v, 2.6, 3))[:, None]
+        l = v[:, 2] + .25 + 1.3 * (fbm(v, .5, 5) - .5); q = mix(A([.30, .29, .26]), A([.040, .050, .056]), ss(-.55, .35, l)); q = mix(q, A([.085, .092, .09]), .6 * ss(.52, .70, fbm(v * A([1, .35, 1]), 1.1, 12)) * ss(-.2, .4, N[:, 2]))
+        q = mix(q, A([.26, .25, .22]), .85 * ss(.64, .72, vnoise(v, 1.9, 4)) * ss(.2, .8, N[:, 2])); sc = np.minimum(np.abs(vnoise(v * A([1, .22, 1]), .9, 21) - .5), np.abs(vnoise(v * A([.4, .6, 1.4]), .8, 33) - .5)); q = mix(q, A([.22, .20, .185]), .7 * ss(.012, .002, sc) * (v[:, 1] < 3)); lip = ss(-.35, -.62, v[:, 2]) * ss(-1.05, -.8, v[:, 2]) * ss(-5.2, -5.9, v[:, 1]); return mix(q, A([.20, .055, .045]), .8 * lip) * (.7 + .55 * fbm(v, 2.6, 3))[:, None]
     b.paint = paint; h = Hard('being_hide'); fw = lambda k: {'fin.L': 1} if k > .15 else {'body': .5, 'fin.L': .5}
     fin(h, [((1.35, -4.2, -.85), (1.35, -1.6, -.95)), ((3.2, -3.1, -1.55), (2.9, -1.2, -1.5)), ((5.0, -1.3, -2.15), (4.4, -.35, -2.0)), ((6.1, .3, -2.5), (5.8, .5, -2.4))], .24, fw, paint, ragged=.14, seed=2, ns=12)
     fin(h, [((0, -3.0, 1.7), (0, .4, 1.45)), ((0, -1.6, 3.1), (0, .55, 2.6)), ((0, -.1, 4.3), (0, .95, 3.9)), ((0, .9, 4.9), (0, 1.2, 4.7))], .22, lambda k: {'body': 1}, paint, False, ragged=.55, seed=9, ns=15)
@@ -104,14 +83,14 @@ def megalodon():
         for i in range(12):
             a = (i + .5 * (row % 2)) / 11.5 * 1.5; k = 1 - .12 * row; x, y = 1.28 * k * math.sin(a), -6.55 - 1.85 * k * math.cos(a); l = (.46 - .12 * row) * (1 - .45 * (a / 1.5) ** 2); w = l * .30
             t.tube('gum', [(x, y, -.52), (x * .99, y + .06, -.52 - l * .55), (x * .94, y + .22, -.52 - l)], [w, w * .7, .008], TEETH, (.7, .66, .55), sides=5, sq=.45, up=(math.cos(a), math.sin(a), 0)); t.tube('jaw', [(x * .93, y + .20, -.96), (x * .92, y + .24, -.96 + l * .5), (x * .88, y + .36, -.96 + l * .85)], [w * .8, w * .55, .008], TEETH, (.7, .66, .55), sides=5, sq=.45, up=(math.cos(a), math.sin(a), 0))
-    g = Hard('being_slick'); [g.tube('gum', [(1.24 * math.sin(a), -6.5 - 1.8 * math.cos(a), -.50) for a in np.linspace(-1.5, 1.5, 15)], [.17] * 15, (.17, .035, .03), mirror=False, sides=6)]
+    g = Hard('being_slick'); [g.tube('gum', [(1.20 * math.sin(a), -6.5 - 1.74 * math.cos(a), -.46) for a in np.linspace(-1.5, 1.5, 15)], [.12] * 15, (.075, .022, .020), mirror=False, sides=6)]
     e = Hard('being_eye').ball('head', (1.50, -6.75, .52), .20, (.01, .01, .012), seg=14, fn=lambda v, n: np.where((np.hypot(v[:, 1] + 6.75, v[:, 2] - .52) > .15)[:, None], A([.20, .17, .08]), A(BLACK)))
     m = Hard('p_metal'); r = Hard('p_leather')
     for (x, y, z), d in (((.75, -2.6, 1.75), (.35, .9, 1.5)), ((-1.1, -.6, 1.5), (-.7, .6, 1.4)), ((.55, 2.4, 1.35), (.1, 1.2, .9))):
         bn = 'body' if y < .6 else 't1'; p = V((x, y, z)); d = V(d); m.tube(bn, [p - d * .15, p + d * .55], [.045, .04], (.09, .06, .045), mirror=False, sides=6); r.tube(bn, [p + d * .5, p + d * 1.25], [.065, .055], (.13, .09, .055), mirror=False, sides=6); q = p + d * .6; r.tube(bn, [q, q + V((.1, .7, -.3)), q + V((.05, 1.7, -.45)), q + V((.2, 2.7, -.2))], [.03, .03, .028, .02], (.16, .12, .07), mirror=False, sides=4)
     fins = lambda P, u, a=.05: (P.rot('fin.L', 0, a * s2(u, 1, .2)), P.rot('fin.R', 0, a * s2(u, 1, .2)))
     s.clip('swim_420', 4.0, lambda P, u: (s.wave(P, u, .17, .11, .12, .3), fins(P, u), P.rot('jaw', .05 + .03 * s2(u)))); s.clip('dash_1400', 1.35, lambda P, u: (s.wave(P, u, .25, .11, .14, .3), fins(P, u, .08), P.rot('jaw', .1))); s.clip('idle', 6.0, lambda P, u: (s.wave(P, u, .09, .11, .12, .3), fins(P, u, .03), P.rot('jaw', .04)))
-    def bite(P, u): j = curve([(0, dict(a=0., f=0.)), (.42, dict(a=1., f=.2)), (.52, dict(a=1., f=1.)), (.60, dict(a=-.05, f=1.)), (1, dict(a=0., f=0.))], u); a, f = j['a'], j['f']; s.wave(P, u * 2 % 1, .2, .11, .12, .3, turn=.22 * s2(u, 2) * bump(.6, .68, .85, 1, u)); P.add('head', -.34 * a); P.rot('jaw', .82 * a); P.rot('gum', .16 * max(a, 0)); P.move('gum', 0, -.55 * f * max(a, .4), -.18 * f); P.move('body', 0, -1.2 * f, 0); fins(P, u, .1)
+    def bite(P, u): j = curve([(0, dict(a=0., f=0.)), (.42, dict(a=1., f=.2)), (.52, dict(a=1., f=1.)), (.60, dict(a=-.05, f=1.)), (1, dict(a=0., f=0.))], u); a, f = j['a'], j['f']; s.wave(P, u * 2 % 1, .2, .11, .12, .3, turn=.22 * s2(u, 2) * bump(.6, .68, .85, 1, u)); P.add('head', -.34 * a); P.rot('jaw', .82 * a); P.rot('gum', .16 * max(a, 0)); P.move('gum', 0, -.22 * f * max(a, .4), -.10 * f); P.move('body', 0, -1.2 * f, 0); fins(P, u, .1)
     s.clip('attack', 1.9, bite); s.clip('gape', 3.0, lambda P, u: (lambda k: (s.wave(P, u, .12, .11, .12, .3), P.add('head', -.2 * k), P.rot('jaw', .6 * k), P.move('gum', 0, -.25 * k, -.1 * k)))(bump(0, .3, .7, 1, u)))
     s.clip('hurt', .9, lambda P, u: s.wave(P, u, .3, turn=.3 * math.sin(pi * u))); s.clip('die', 6.0, lambda P, u: (P.rot('root', -.15 * u, 2.9 * float(ss(.15, .9, u))), s.wave(P, u, .14 * (1 - u), turn=.2 * u), P.rot('jaw', .5 * u))); save(s.r, 'megalodon', [b, h, t, g, e, m, r])
 
@@ -175,17 +154,16 @@ def whale():
     s.clip('hurt', 1., lambda P, u: s.wave(P, u, .3)); s.clip('die', 5., lambda P, u: (P.rot('root', 0, 2.8 * float(ss(.1, .8, u))), s.wave(P, u, .05, .1), P.rot('jaw', .2 * u))); save(s.r, 'whale', [b, h, e])
 
 # ------------------------------------------------------------------ the kraken
-KP = lambda dark, pale: (lambda v, N, c: mix(mix(A(dark), A(pale), ss(.45, .68, fbm(v, .55, 3))), A([.30, .10, .07]), .55 * ss(.60, .70, vnoise(v, 1.3, 7))) * (.65 + .6 * fbm(v, 1.8, 2))[:, None])
+KP = lambda dark, pale: (lambda v, N, c: mix(mix(A(dark), A(pale), ss(.45, .68, fbm(v, .55, 3))), A([.15, .05, .038]), .55 * ss(.60, .70, vnoise(v, 1.3, 7))) * (.65 + .6 * fbm(v, 1.8, 2))[:, None])
 def kraken():
     """Mantle, fins, head and beak. +Y is the tip of the mantle; the arms grow from sockets around the mouth at -Y."""
     r = Rig(); r.bone('root', (0, 0, 0), (0, 0, .3)); r.bone('head', (0, .5, 0), (0, -3.0, 0), 'root'); r.chain(['m1', 'm2', 'm3'], [(0, .5, 0), (0, 5., .2), (0, 9., .3), (0, 14., .2)], 'root'); r.bone('fin.L', (1.6, 8.5, .3), (5.6, 10., .3), 'm3'); r.bone('beak', (0, -2.8, .0), (0, -4.0, .2), 'head'); r.make()
-    for i in range(8): pass
     b = Body(r, 'being_slick', .14, 14000, .9); b.ao = 1.; b.disp = lambda P: .16 * (fbm(P, .7, 1) - .5) + .16 * ss(.62, .80, vnoise(P, 1.0, 4)) * ss(-.2, .5, P[..., 2])
     b.ball('m1', (0, 3.6, .1), (2.7, 3.6, 2.5)).ball('m2', (0, 7.2, .3), (2.3, 3.6, 2.1)).cone('m3', (0, 9., .3), (0, 14.2, .1), 1.7, .25); b.ball('head', (0, -.6, 0), (2.05, 2.1, 1.85)).ball('head', (1.5, -.7, .45), (.95, 1.1, 1.0), k=.4).cone('head', (1.4, -.3, 1.3), (2.4, .5, 2.6), .5, .10, k=.4).cone('head', (.6, .3, 1.7), (1.0, 1.4, 2.7), .4, .08, k=.4); b.ball('m1', (0, .5, -1.5), (.9, 1.6, .7), k=.4)
     for i in range(8): a = (i + .5) * pi / 4; b.cone('head', (1.1 * math.cos(a), -1.6, 1.1 * math.sin(a)), (1.7 * math.cos(a), -3.1, 1.7 * math.sin(a)), .95, .80, k=.5, mirror=False)
-    b.ball('head', (0, -3.6, 0), (.8, 1.2, .8), k=.3, sub=True); P0 = KP((.085, .022, .020), (.17, .075, .055)); b.paint = lambda v, N, c: mix(P0(v, N, c), A([.33, .24, .19]), .7 * ss(-.2, -.9, N[:, 2]))
+    b.ball('head', (0, -3.6, 0), (.8, 1.2, .8), k=.3, sub=True); P0 = KP((.030, .010, .012), (.085, .036, .032)); b.paint = lambda v, N, c: mix(P0(v, N, c), A([.33, .24, .19]), .7 * ss(-.2, -.9, N[:, 2]))
     h = Hard('being_slick'); fin(h, [((1.0, 7.4, .3), (.6, 13.2, .2)), ((3.4, 8.7, .35), (2.6, 12.4, .3)), ((5.8, 10.4, .3), (5.0, 11.8, .3))], .3, lambda k: {'fin.L': float(ss(0, .3, k)), 'm3': 1 - float(ss(0, .3, k))} if k < .3 else {'fin.L': 1}, b.paint, ragged=.2, nc=8, ns=10)
-    e = Hard('being_kraken_eye').ball('head', (2.02, -.85, .55), (.50, .62, .62), (.6, .4, .05), seg=20, fn=lambda v, n: np.where(((np.abs(v[:, 2] - .55) < .13 + .05 * np.cos((v[:, 1] + .85) * 9)) & (np.abs(v[:, 1] + .85) < .46))[:, None], A(BLACK), A([.75, .50, .07])))
+    e = Hard('being_kraken_eye').ball('head', (1.98, -.85, .55), (.62, .85, .80), (.6, .4, .05), seg=20, fn=lambda v, n: np.where(((np.abs(v[:, 2] - .55) < .17 + .06 * np.cos((v[:, 1] + .85) * 7)) & (np.abs(v[:, 1] + .85) < .60))[:, None], A(BLACK), A([.75, .50, .07])))
     k = Hard('being_horn'); k.tube('beak', [(0, -2.7, .35), (0, -3.5, .42), (0, -4.1, .0)], [.55, .42, .03], (.05, .035, .03), (.02, .015, .015), mirror=False, sides=10); k.tube('head', [(0, -2.7, -.3), (0, -3.4, -.36), (0, -3.85, -.05)], [.5, .34, .03], (.05, .035, .03), (.02, .015, .015), mirror=False, sides=10)
     def mant(P, u, a, f): sq = s2(u); P.rot('m1', .02 * a * sq); P.rot('m2', .04 * a * s2(u, 1, -.1)); P.rot('m3', .08 * a * s2(u, 1, -.2)); [P.rot('fin' + S, 0, sd * f * s2(u, 1, -.1), 0) for S, sd in (('.L', 1), ('.R', -1))]
     bake(r, 'idle', 5., lambda P, u: (mant(P, u, .6, .35), P.rot('beak', -.06 * (1 + s2(u, 2))))); bake(r, 'swim_300', 2.8, lambda P, u: mant(P, u, 1.2, .6)); bake(r, 'dash_900', 1.3, lambda P, u: mant(P, u, 1.6, .8)); bake(r, 'attack', 1.4, lambda P, u: (mant(P, u, 1, .4), P.rot('beak', -.7 * abs(s2(u, 1.5)))))
@@ -193,7 +171,7 @@ def kraken():
 
 def kraken_arm(low=False):
     """One arm, 20 m long, straight up. Bones b0..b15; suckers on the -Y side. The game bends it."""
-    N, L = 16, 20.; r = Rig(); r.bone('root', (0, 0, -.01), (0, 0, 0)); r.chain(['b%d' % i for i in range(N)], [(0, 0, L * i / N) for i in range(N + 1)], 'root'); r.make(); paint = KP((.085, .022, .020), (.17, .075, .055)); rad = lambda t: .82 * (1 - t) ** .8 + .035 + .10 * math.exp(-((t - .86) / .05) ** 2)
+    N, L = 16, 20.; r = Rig(); r.bone('root', (0, 0, -.01), (0, 0, 0)); r.chain(['b%d' % i for i in range(N)], [(0, 0, L * i / N) for i in range(N + 1)], 'root'); r.make(); paint = KP((.030, .010, .012), (.085, .036, .032)); rad = lambda t: .82 * (1 - t) ** .8 + .035 + .10 * math.exp(-((t - .86) / .05) ** 2)
     R, S = (34, 7) if low else (76, 16); p = Part('being_slick'); vs, ns, ws = [], [], []
     def wt(z):
         x = z / L * N - .5; i = int(max(0, min(N - 1, math.floor(x)))); f = min(1, max(0, x - i)); f = f * f * (3 - 2 * f); j = min(N - 1, i + 1); return {'b%d' % i: 1 - f, 'b%d' % j: f} if j != i and f > 0 else {'b%d' % i: 1}
