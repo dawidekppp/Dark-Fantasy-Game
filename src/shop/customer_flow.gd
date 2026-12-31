@@ -85,7 +85,12 @@ func advance(delta: float, dh: float, near: bool) -> void:
 	if _next <= 0.0:
 		_next = interval() * rng.randf_range(0.6, 1.4)
 		if has_room():
-			shop.game.world.townsfolk.send("buy", CustomerTypes.pick(rng, fame()))
+			var g := shop.game.book.guest_for_today(rng) if rng.randf() < 0.3 else {}
+			if g.is_empty():
+				shop.game.world.townsfolk.send("buy", CustomerTypes.pick(rng, fame()))
+			else:
+				g.last = int(shop.game.book.now.x)   # One visit a day.
+				shop.game.world.townsfolk.send("buy", g.type, Townsfolk.FAR, int(g.seed))
 
 
 ## A traveller has reached the path to the door. `after` runs when they are outside again.
@@ -98,9 +103,9 @@ func receive(body: Villager, kind: String, after: Callable) -> Customer:
 
 
 ## For tests and pictures: somebody who stands at the end of the path already.
-func send(kind := "") -> Customer:
+func send(kind := "", face := -1) -> Customer:
 	var type := kind if kind != "" else CustomerTypes.pick(rng, fame())
-	var body := Villager.create(rng.randi(), StringName(CustomerTypes.all()[type].role))
+	var body := Villager.create(face if face >= 0 else rng.randi(), StringName(CustomerTypes.all()[type].role))
 	add_child(body)
 	var p := shop.to_global(Vector3(0, 0, 9.5))
 	p.y = ground_height(p)
@@ -118,14 +123,14 @@ func clear() -> void:
 
 
 ## Shelves worth visiting, best first: at most three places.
-func plan_for(type: String, coins: int) -> Array[Array]:
+func plan_for(type: String, coins: int, temper := "") -> Array[Array]:
 	var list: Array[Array] = []
 	for f in shop.fixtures:
 		if not f.enabled:
 			continue
 		for i in f.slots.size():
 			if f.slots[i]:
-				var a := shop.game.book.appeal(f.slots[i], type)
+				var a := shop.game.book.appeal(f.slots[i], type, temper) * f.allure(f.slots[i])
 				if shop.game.book.asking(f.slots[i]) > coins:
 					a *= 0.12   # They look at things they can pay for first.
 				if a > 0.05:
@@ -135,17 +140,17 @@ func plan_for(type: String, coins: int) -> Array[Array]:
 
 
 ## Whether and how much somebody buys. {n, price, say, mood}
-func judge(type: String, s: ItemStack, coins: int, r: RandomNumberGenerator) -> Dictionary:
+func judge(type: String, s: ItemStack, coins: int, r: RandomNumberGenerator, temper := "", allure := 1.0) -> Dictionary:
 	var book := shop.game.book
 	var price := book.asking(s)
 	if s.fresh < 0.25:
 		return {n = 0, price = price, say = "That has seen better days.", mood = -0.2}
 	if price > coins:
 		return {n = 0, price = price, say = "Too rich for my purse.", mood = -0.04}
-	var ok := book.acceptance(s, type)
+	var ok := book.acceptance(s, type, temper, allure)
 	if r.randf() > ok:
-		return {n = 0, price = price, say = "Too dear.", mood = -0.14}
-	var want := clampf(book.appeal(s, type) / 4.0, 0.2, 1.2)
+		return {n = 0, price = price, say = "I can get that cheaper." if temper == "thrifty" else "Too dear.", mood = -0.14}
+	var want := clampf(book.appeal(s, type, temper) * allure / 4.0, 0.2, 1.2)
 	if r.randf() > want:
 		return {n = 0, price = price, say = "", mood = 0.0}
 	var n := 1
@@ -154,22 +159,42 @@ func judge(type: String, s: ItemStack, coins: int, r: RandomNumberGenerator) -> 
 	return {n = n, price = price, say = "", mood = lerpf(-0.05, 0.16, ok) + (s.quality - 0.4) * 0.35}
 
 
+static func word_for(k: StringName) -> String:
+	if Items.has(k):
+		return Items.of(k).title.to_lower()
+	return {dish = "warm meals", drink = "drinks", plant = "herbs", herb = "herbs", mushroom = "mushrooms", berry = "berries", medicine = "remedies", material = "raw materials", mineral = "ore or stone", animal = "hides or horn", tool = "tools", trade = "household goods", monster = "monster goods", artifact = "curiosities", vegetable = "vegetables", spice = "spices", dairy = "milk or butter", fruit = "fruit", sweetener = "honey"}.get(String(k), String(k))
+
+
+## What somebody would have liked most, when the shelves had nothing of it.
+func missed(type: String, temper: String) -> StringName:
+	var wants: Dictionary = CustomerTypes.all()[type].wants
+	var love: Dictionary = CustomerTypes.temper(temper).love
+	var from := love if not love.is_empty() else wants
+	var keys := from.keys()
+	keys.sort_custom(func(a: String, b: String) -> bool: return from[a] > from[b])
+	return StringName(String(keys[mini(rng.randi() % 3, keys.size() - 1)]).trim_prefix("#"))
+
+
 func quick_visit() -> void:
 	var type := CustomerTypes.pick(rng, fame())
-	var t: Dictionary = CustomerTypes.all()[type]
-	var coins := rng.randi_range(int(t.purse[0]), int(t.purse[1]))
+	var temper := CustomerTypes.pick_temper(rng)
+	var purse := CustomerTypes.purse_of(type, temper)
+	var coins := rng.randi_range(int(purse.x), int(purse.y))
+	var who := CustomerTypes.random_name(rng)
 	var bought := false
 	var mood := 0.42
-	for step in plan_for(type, coins):
+	for step in plan_for(type, coins, temper):
 		var s: ItemStack = step[0].slots[step[1]]
 		if s == null:
 			continue
-		var res := judge(type, s, coins, rng)
+		var res := judge(type, s, coins, rng, temper, step[0].allure(s))
 		mood += res.mood
+		if res.say != "":
+			shop.game.book.turned[res.say] = shop.game.book.turned.get(res.say, 0) + 1
 		if res.n > 0:
 			var got: ItemStack = step[0].take(step[1], res.n)
 			coins -= res.price * got.count
-			shop.game.book.record_sale(got, res.price * got.count)
+			shop.game.book.record_sale(got, res.price * got.count, 0, who, type)
 			bought = true
 	shop.game.book.record_visit(clampf(mood, 0.0, 1.0), bought)
 

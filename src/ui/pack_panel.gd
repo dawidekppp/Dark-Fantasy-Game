@@ -2,7 +2,7 @@ class_name PackPanel
 extends GamePanel
 ## The pack: what is in it, how heavy it is, and what can be done with each thing.
 
-var _grid := GamePanel.grid(8)
+var _list: StackList
 var _actions := HBoxContainer.new()
 var _load := UiKit.label("", 20, UiKit.DIM)
 var _picked: ItemStack
@@ -15,7 +15,15 @@ func fill() -> void:
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 10)
 	h.add_child(left)
-	left.add_child(GamePanel.scroll(_grid, 560, 770))
+	sub.text = "Drag to sort, or out of the window to drop"
+	_list = StackList.new(self, 8, 500, true)
+	_list.inv = game.pack
+	_list.min_slots = 32
+	_list.picked.connect(_on_click)
+	_list.dropped.connect(func(d: Dictionary, onto: ItemSlot) -> void:
+		StackList.carry(game, d, game.pack, onto)
+		refresh())
+	left.add_child(_list)
 	left.add_child(_load)
 	card = ItemCard.new()
 	var right := VBoxContainer.new()
@@ -27,7 +35,7 @@ func fill() -> void:
 
 
 func refresh() -> void:
-	show_stacks(_grid, game.pack, _on_click, 32)
+	_list.refresh()
 	_mark()
 	var easy: float = Gameplay.EASY_LOAD[game._pack_level()]
 	var w := game.pack.weight()
@@ -43,7 +51,7 @@ func _on_click(slot: ItemSlot, _b: int, _s: bool) -> void:
 func _mark() -> void:
 	if _picked not in game.pack.stacks:
 		_picked = null
-	for c: ItemSlot in _grid.get_children():
+	for c: ItemSlot in _list.slots():
 		c.selected = c.stack != null and c.stack == _picked
 		c.queue_redraw()
 	GamePanel.clear(_actions)
@@ -57,6 +65,9 @@ func _mark() -> void:
 			refresh()))
 	_actions.add_child(GamePanel.small_button("Drop one", _drop.bind(1)))
 	if _picked.count > 1:
+		_actions.add_child(GamePanel.small_button("Split", func() -> void:
+			game.pack.split(_picked)
+			refresh()))
 		_actions.add_child(GamePanel.small_button("Drop all", _drop.bind(_picked.count)))
 
 

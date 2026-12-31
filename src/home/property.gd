@@ -83,7 +83,7 @@ func _show_pile() -> void:
 # ---------------------------------------------------------------- materials
 
 func _stores() -> Array[Inventory]:
-	return [yard, game.shop.storage, game.shop.delivery, game.pack]
+	return ([yard, game.shop.storage] as Array[Inventory]) + (game.shop.stores.values() as Array[Inventory]) + ([game.shop.delivery, game.pack] as Array[Inventory])
 
 
 func count(id: StringName) -> int:

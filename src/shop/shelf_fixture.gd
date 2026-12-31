@@ -12,6 +12,8 @@ var slots: Array[ItemStack] = []
 var focus := 0                    ## Place the player looks at.
 var enabled := true
 var stand := Vector3.ZERO         ## Where a customer stands to look at it, in shop coordinates.
+var kind := "shelf"               ## shelf, table or showcase: the furniture it is.
+var wish: Array[StringName] = []  ## What the player last sold from each place, for filling up again.
 var _game: Gameplay
 var _spots: Array[Vector3] = []
 var _space := Vector3(0.58, 0.42, 0.38)
@@ -19,12 +21,15 @@ var _shown: Array[Node3D] = []
 var _tags: Array[Label3D] = []
 
 
-static func create(game: Gameplay, name_id: String, label: String, table: bool) -> ShelfFixture:
+static func create(game: Gameplay, name_id: String, label: String, piece: String) -> ShelfFixture:
 	var s := ShelfFixture.new()
 	s._game = game
 	s.id = name_id
 	s.title = label
-	var m: Node3D = (load("res://assets/models/shop/%s.glb" % ("table_display" if table else "shelf")) as PackedScene).instantiate()
+	s.kind = piece
+	var table := piece == "table"
+	var glass := piece == "showcase"
+	var m: Node3D = (load("res://assets/models/shop/%s.glb" % ("table_display" if table else ("showcase" if glass else "shelf"))) as PackedScene).instantiate()
 	MaterialLibrary.apply(m)
 	s.add_child(m)
 	if table:
@@ -32,12 +37,18 @@ static func create(game: Gameplay, name_id: String, label: String, table: bool) 
 		for z: float in [-0.24, 0.24]:
 			for x: float in [-0.55, 0.0, 0.55]:
 				s._spots.append(Vector3(x, 0.789, z))
+	elif glass:
+		s._space = Vector3(0.5, 0.34, 0.36)
+		for y: float in [0.96, 0.60]:
+			for x: float in [-0.31, 0.31]:
+				s._spots.append(Vector3(x, y, 0.0))
 	else:
 		for y: float in [1.568, 1.068, 0.568]:
 			for x: float in [-0.65, 0.0, 0.65]:
 				s._spots.append(Vector3(x, y, 0.02))
 	s.slots.resize(s._spots.size())
 	s._shown.resize(s._spots.size())
+	s.wish.resize(s._spots.size())
 	for i in s._spots.size():
 		var t := Label3D.new()
 		t.font = UiKit.body_font()
@@ -51,17 +62,23 @@ static func create(game: Gameplay, name_id: String, label: String, table: bool) 
 			t.position = s._spots[i] + Vector3(0, 0.004, 0.2)
 			t.rotation.x = -PI / 2
 			t.modulate = Color(0.85, 0.75, 0.52)
+		elif glass:
+			t.position = Vector3(s._spots[i].x, s._spots[i].y - 0.035, 0.318)
+			t.modulate = Color(0.92, 0.82, 0.58)
 		else:
 			t.position = Vector3(s._spots[i].x, s._spots[i].y + 0.012, 0.242)
 		s.add_child(t)
 		s._tags.append(t)
-	var h := Hotspot.new(Vector3(2.0, 1.7, 0.6) if not table else Vector3(1.75, 0.9, 1.05), Vector3(0, 1.1, 0.05) if not table else Vector3(0, 0.75, 0))
+	var h := Hotspot.new({shelf = Vector3(2.0, 1.7, 0.6), table = Vector3(1.75, 0.9, 1.05), showcase = Vector3(1.35, 1.0, 0.7)}[piece], {shelf = Vector3(0, 1.1, 0.05), table = Vector3(0, 0.75, 0), showcase = Vector3(0, 0.85, 0)}[piece])
 	h.visual = null
 	h.aim = s._aim
 	h.prompt = s._prompt
 	h.action = func() -> void: game.ui.open_shelf(s)
-	h.alt_prompt = func() -> String: return "Take back" if s.slots[s.focus] else ""
-	h.alt_action = func() -> void: s.take_back(s.focus)
+	h.alt_prompt = func() -> String: return "Fill up from the stores" if s.refill(true) > 0 else ""
+	h.alt_action = func() -> void:
+		var n := s.refill()
+		game.sound(&"place", s.global_position)
+		game.ui.notice("%d pieces put out on the %s" % [n, s.title.to_lower()])
 	s.add_child(h)
 	return s
 
@@ -93,6 +110,32 @@ static func capacity(id_: StringName) -> int:
 	return clampi(int(SLOT_LITRES / Items.of(id_).bulk), 1, Items.of(id_).stack)
 
 
+## Puts out more of what each place had before, from the stores of the shop and the pack. Returns the pieces moved.
+func refill(only_look := false) -> int:
+	var moved := 0
+	for i in slots.size():
+		var id := slots[i].id if slots[i] else wish[i]
+		if id == &"" or (slots[i] and slots[i].count >= capacity(id)):
+			continue
+		for inv: Inventory in _game.shop.all_stores() + ([_game.pack] as Array[Inventory]):
+			for s: ItemStack in inv.stacks.duplicate():
+				if s.id != id or s.fresh <= 0.3 or s.prep != &"" or (slots[i] and not slots[i].can_merge(s)):
+					continue
+				if only_look:
+					return 1
+				var part := s.copy()
+				var n := put(i, part)
+				if n > 0:
+					inv.take(s, n)
+					moved += n
+	return moved
+
+
+## Behind glass, and with a lock on it, a dear thing looks worth its price.
+func allure(s: ItemStack) -> float:
+	return 1.0 + 0.12 * s.def().rarity if kind == "showcase" else 1.0
+
+
 ## Adds goods to a place. Returns how many went in.
 func put(i: int, src: ItemStack, n := 9999) -> int:
 	if not src.def().sellable or src.prep != &"":
@@ -109,6 +152,7 @@ func put(i: int, src: ItemStack, n := 9999) -> int:
 		if slots[i].can_merge(src):
 			moved = slots[i].absorb(src, mini(n, room))
 	if moved > 0:
+		wish[i] = slots[i].id
 		_show(i)
 		changed.emit()
 	return moved
@@ -131,6 +175,7 @@ func take_back(i: int) -> void:
 	var s := slots[i]
 	if s == null:
 		return
+	wish[i] = &""   # Taken off by hand: this place is free for something else.
 	if s.def().two_handed:
 		if _game.lift(s) and s.count <= 0:
 			slots[i] = null
@@ -210,11 +255,17 @@ func to_dict() -> Dictionary:
 	for i in slots.size():
 		if slots[i]:
 			d[str(i)] = slots[i].to_dict()
+		elif wish[i] != &"":
+			d[str(i)] = {wish = String(wish[i])}
 	return d
 
 
 func from_dict(d: Dictionary) -> void:
 	for k: String in d:
 		if int(k) < slots.size():
+			if d[k].has("wish"):
+				wish[int(k)] = StringName(d[k].wish) if Items.has(StringName(d[k].wish)) else &""
+				continue
 			slots[int(k)] = ItemStack.from_dict(d[k])
+			wish[int(k)] = slots[int(k)].id if slots[int(k)] else &""
 	refresh()

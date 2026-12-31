@@ -101,7 +101,7 @@ func _next_trip(w: Worker) -> Dictionary:
 	var urgent := 0.0
 	var stock: Inventory = game.shop.storage
 	for p: Workplace in prod.works.values():
-		if not p.owned or p.id == "kitchen":
+		if not p.owned or p.shared():
 			continue
 		var fill := p.output.bulk() / p.output.max_bulk
 		if not p.output.stacks.is_empty() and stock.max_bulk - stock.bulk() > 5.0 and not taken.has("out:%s>storage[]" % p.id) and 0.3 + fill * 2.0 > urgent:

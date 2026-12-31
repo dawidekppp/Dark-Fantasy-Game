@@ -71,6 +71,7 @@ func under_glass(p: Vector3) -> bool:
 func frame(place: String) -> Transform3D:
 	match place:
 		"shop": return game.shop.global_transform
+		"bench": return game.shop.bench_node.global_transform if is_instance_valid(game.shop.bench_node) else game.shop.global_transform
 		"kitchen": return game.shop.kitchen.global_transform
 	for id: String in game.production.works:
 		if game.production.works[id].def.place == place:

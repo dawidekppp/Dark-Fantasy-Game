@@ -26,6 +26,8 @@ static func _row(page: Control) -> HBoxContainer:
 static func works(page: VBoxContainer, game: Gameplay) -> void:
 	page.add_child(UiKit.label("Upkeep of all places: %d coins a day. The notice board at each building shows the same page." % game.production.upkeep(), 20, UiKit.DIM))
 	for p: Workplace in game.production.works.values():
+		if p.id == "bench":
+			continue
 		var h := _row(page)
 		_text(h, p.def.title, 270, UiKit.GOLD if p.owned else UiKit.DIM, 23)
 		if not p.owned:

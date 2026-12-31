@@ -21,9 +21,18 @@ static func of(id: StringName) -> RecipeDef:
 static func for_vessel(v: StringName) -> Array[RecipeDef]:
 	var out: Array[RecipeDef] = []
 	for r in all().values():
-		if r.vessel == v:
+		if r.vessel == v or String(v) in r.also:
 			out.append(r)
 	return out
+
+
+## Whether a recipe for this vessel asks for the item by name, like bones in a soup or frost crystal in a custard.
+static func names(vessel: StringName, id: StringName) -> bool:
+	for r in for_vessel(vessel):
+		for p: Dictionary in r.need + r.extra:
+			if String(id) in p.any:
+				return true
+	return false
 
 
 ## The most demanding recipe whose needs are all met, or null.
@@ -50,7 +59,7 @@ static func timing(t: float) -> float:
 
 
 ## Final dish. care: 0..1 for stirring or turning. Returns {stack, recipe, notes}.
-static func finish(vessel: StringName, contents: Array[ItemStack], t: float, care: float) -> Dictionary:
+static func finish(vessel: StringName, contents: Array[ItemStack], t: float, care: float, heat := -1.0) -> Dictionary:
 	var notes := PackedStringArray()
 	var r := find(vessel, contents)
 	var food := 0
@@ -78,6 +87,11 @@ static func finish(vessel: StringName, contents: Array[ItemStack], t: float, car
 	for i in r.extra.size():
 		if m.extras[i]:
 			score += r.extra[i].bonus * 0.9
+	if heat >= 0.0 and r.time > 0.0:   # A fire a good way off costs a little. Sleeping embers or a blaze cost more.
+		var off := maxf(absf(heat - r.heat) - 0.2, 0.0)
+		score -= minf(off * 0.45, 0.14)
+		if off > 0.08:
+			notes.append("The fire was too fierce for this." if heat > r.heat else "It wanted a stronger fire.")
 	score -= minf(float(m.strays) * 0.07, 0.4)
 	if time_score < 0.35:
 		score = minf(score, 0.19)

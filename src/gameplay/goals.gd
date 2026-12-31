@@ -77,7 +77,7 @@ func value(id: String) -> int:
 		"upgrades": return game.book.upgrades.size()
 		"hire": return maxi(game.production.staff().size(), t.get("hired", 0))
 		"masterwork": return 1 if game.best.values().any(func(q: float) -> bool: return ItemStack.tier_of(q) == 4) else 0
-		"works": return game.production.works.values().filter(func(w: Workplace) -> bool: return w.owned and w.id != "kitchen").size()
+		"works": return game.production.works.values().filter(func(w: Workplace) -> bool: return w.owned and not w.shared()).size()
 		"monsters": return ["fenmaw", "ashback", "hollow", "hoarback"].reduce(func(a: int, k: String) -> int: return a + int(game.beasts.get(k, 0)), 0)
 	return 0
 

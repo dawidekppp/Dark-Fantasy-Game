@@ -33,7 +33,7 @@ static func crafts() -> Dictionary[String, CraftDef]:
 	var list := _read("crafts")
 	for k: String in list:
 		var d: Dictionary = list[k]
-		var c := _craft(k, d.works, int(d.makes), d.work, int(d.get("level", 1)), d.hint)
+		var c := _craft(k.get_slice(":", 1) if k.contains(":") else k, d.works, int(d.makes), d.work, int(d.get("level", 1)), d.hint)
 		for ids: String in d["in"]:
 			c.parts.append(CraftDef.part(ids, int(d["in"][ids])))
 	var crops := _read("crops")

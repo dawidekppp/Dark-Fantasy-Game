@@ -8,6 +8,7 @@ var title := ""
 var max_bulk := 40.0
 var max_stacks := 60
 var spoil_rate := 1.0
+var keeps := ""                    ## What may go in: "" = anything, "food", "ingredient".
 var stacks: Array[ItemStack] = []
 
 
@@ -43,8 +44,23 @@ func count(id: StringName) -> int:
 	return n
 
 
+## Whether this kind of thing belongs in here at all.
+func takes(id: StringName) -> bool:
+	var d := Items.of(id)
+	match keeps:
+		"food": return d.food != &"" or d.category in [&"plant", &"medicine"]
+		"ingredient": return (d.category in [&"ingredient", &"plant"] or id in RAW) and d.food != &"water"
+	return true
+
+
+const RAW: Array[StringName] = [&"bone", &"tallow", &"resin", &"quartz", &"sulphur", &"venom_gland", &"slime_gland", &"spirit", &"dried_herbs"]
+const WANTS := {food = "Only food goes in here", ingredient = "Only ingredients go in here"}
+
+
 ## Moves pieces out of `src` into this inventory. Returns how many fit; `src.count` is reduced by that.
 func add(src: ItemStack, limit := 9999) -> int:
+	if keeps != "" and not takes(src.id):
+		return 0
 	var want := mini(mini(src.count, limit), room_for(src.id))
 	var moved := 0
 	for s in stacks:
@@ -76,6 +92,38 @@ func move_to(other: Inventory, s: ItemStack, n: int) -> int:
 	var moved := other.add(part)
 	if moved > 0:
 		take(s, moved)
+	return moved
+
+
+## Changes the order by hand, or joins two stacks of the same kind.
+func arrange(s: ItemStack, onto: ItemStack) -> void:
+	if s == onto or s not in stacks:
+		return
+	if onto and onto.can_merge(s):
+		onto.absorb(s)
+		if s.count <= 0:
+			stacks.erase(s)
+	else:
+		stacks.erase(s)
+		stacks.insert(stacks.find(onto) if onto else stacks.size(), s)
+	changed.emit()
+
+
+## Halves a stack into two.
+func split(s: ItemStack) -> void:
+	if s in stacks and s.count > 1 and stacks.size() < max_stacks:
+		var part := s.copy(s.count / 2)
+		s.count -= part.count
+		stacks.insert(stacks.find(s) + 1, part)
+		changed.emit()
+
+
+## Adds to the stacks that are already here. Returns how many pieces moved.
+func top_up_from(other: Inventory) -> int:
+	var moved := 0
+	for s: ItemStack in other.stacks.duplicate():
+		if count(s.id) > 0:
+			moved += other.move_to(self, s, s.count)
 	return moved
 
 

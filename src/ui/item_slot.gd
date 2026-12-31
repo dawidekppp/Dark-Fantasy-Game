@@ -1,8 +1,10 @@
 class_name ItemSlot
 extends Control
-## One square with an item: icon, count, rarity edge, quality marks, freshness bar. Emits clicks and hover.
+## One square with an item: icon, count, rarity edge, quality marks, freshness bar. Emits clicks and hover, and can be
+## dragged onto other slots, lists, shelves, stations or out of the window.
 
 signal clicked(slot: ItemSlot, button: int, shift: bool)
+signal dropped(data: Dictionary, onto: ItemSlot)
 signal hovered(slot: ItemSlot, on: bool)
 
 var stack: ItemStack
@@ -11,7 +13,11 @@ var price := -1
 var selected := false
 var dimmed := false
 var tag: Variant                      ## Whatever the owner wants to remember.
+var home: Inventory                   ## Where the stack lies. Without one it cannot be dragged.
+var fixture: ShelfFixture             ## Or the shelf, with `place`.
+var place := -1
 var _over := false
+var _pressed := 0
 var _font := UiKit.body_font()
 
 
@@ -30,9 +36,42 @@ func _init(s: ItemStack = null, size_px := 88.0) -> void:
 
 
 func _gui_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
-		clicked.emit(self, e.button_index, e.shift_pressed)
+	if e is InputEventMouseButton and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 		accept_event()
+		if e.pressed:
+			_pressed = e.button_index
+		elif _pressed == e.button_index:   # On release, so that a drag is not taken for a click.
+			_pressed = 0
+			if Rect2(Vector2.ZERO, size).has_point(e.position):
+				clicked.emit(self, e.button_index, e.shift_pressed)
+
+
+func _get_drag_data(_p: Vector2) -> Variant:
+	if stack == null or (home == null and fixture == null):
+		return null
+	_pressed = 0
+	var n := ceili(stack.count * 0.5) if Input.is_key_pressed(KEY_SHIFT) else stack.count
+	var shown := ItemSlot.new(stack.copy(n), 76.0)
+	shown.modulate.a = 0.85
+	shown.mouse_filter = MOUSE_FILTER_IGNORE
+	var held := Control.new()
+	held.mouse_filter = MOUSE_FILTER_IGNORE
+	held.add_child(shown)
+	shown.position = Vector2(-38, -38)
+	set_drag_preview(held)
+	var d := {stack = stack, n = n, from = home}
+	if fixture:
+		d.fixture = fixture
+		d.place = place
+	return d
+
+
+func _can_drop_data(_p: Vector2, d: Variant) -> bool:
+	return d is Dictionary and d.has("stack") and not dropped.get_connections().is_empty()
+
+
+func _drop_data(_p: Vector2, d: Variant) -> void:
+	dropped.emit(d, self)
 
 
 func _draw() -> void:

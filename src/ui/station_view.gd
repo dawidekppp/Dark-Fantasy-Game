@@ -9,19 +9,21 @@ const EYES := {   ## [camera, target] in kitchen coordinates
 	pan = [Vector3(-3.35, 1.62, -3.25), Vector3(-4.2, 0.82, -3.46)], oven = [Vector3(-3.0, 1.55, -4.05), Vector3(-4.3, 1.14, -4.2)],
 }
 const CAMP_POT := [Vector3(-2.75, 2.15, -2.6), Vector3(-3.95, 0.95, -3.1)]
-const TITLES := {board = "Cutting board", bowl = "Mixing bowl", pot = "Cooking pot", pan = "Frying pan", oven = "Bread oven"}
+const TITLES := {board = "Cutting board", bowl = "Mixing bowl", pot = "Cooking pot", pan = "Frying pan", oven = "Bread oven", grill = "Fire grate", stove_pot = "Pot on the stove", stove_pan = "Pan on the stove"}
 const HELP := {
 	board = "Click food to lay it down. Move the blade over a mark and click to cut.",
 	bowl = "Click food to add it. Hold the left button and stir in circles.",
 	pot = "Click food to add it. Hold the left button and stir in circles. Keep the fire going.",
 	pan = "Click food to add it. Turn it halfway through.",
 	oven = "Click food to put it in. Take it out when it is done.",
+	grill = "Click food to lay it on the grate. Turn it halfway through. Embers burn hot, so watch it.",
 }
 
 var ui: GameUi
 var game: Gameplay
 var kitchen: Kitchen
-var kind := "pot"
+var kind := "pot"                  ## What kind of vessel it is.
+var spot := "pot"                  ## Which one: also "stove_pot" and "stove_pan".
 var vessel: KitchenVessel
 var chopping: Chopping
 var pinned: RecipeDef
@@ -34,6 +36,7 @@ var _buttons := HBoxContainer.new()
 var _gauge := CookGauge.new()
 var _state := UiKit.label("", 23, UiKit.BONE)
 var _fire_bar: ProgressBar
+var _heat := HeatMark.new()
 var _stir_bar: ProgressBar
 var _stirring := false
 var _last_angle := 0.0
@@ -45,7 +48,8 @@ func enter(u: GameUi, k: String) -> void:
 	ui = u
 	game = u.game
 	kitchen = game.shop.kitchen
-	kind = k
+	spot = k
+	kind = k.trim_prefix("stove_")
 	vessel = kitchen.vessels.get(k)
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_STOP
@@ -71,7 +75,14 @@ func _place_camera() -> void:
 	_cam.make_current()
 	game.world.player.visible = false
 	game.world.hud.visible = false
-	var e: Array = CAMP_POT if kind == "pot" and kitchen.stage == "camp" else EYES[kind]
+	var e: Array = EYES.get(spot, [])
+	if spot == "pot" and kitchen.stage == "camp":
+		e = CAMP_POT
+	elif e.is_empty():   # Seen from the front of the stove, or from the room side of the fire.
+		var at: Node3D = kitchen.stations[spot]
+		var base := kitchen.stove.global_transform if spot != kind else (kitchen.stations.fire as Node3D).global_transform
+		var out := base.basis.orthonormalized() * (Vector3(0, 1.0, 0.95) if kitchen.stage != "camp" or spot != kind else Vector3(-0.15, 1.35, 1.05))
+		e = [kitchen.to_local(at.global_position + out), kitchen.to_local(at.global_position + Vector3(0, 0.08, 0))]
 	var goal := Transform3D(Basis.IDENTITY, e[0]).looking_at(e[1], Vector3.UP)
 	var t := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	t.tween_property(_cam, "transform", goal, 0.55)
@@ -97,7 +108,7 @@ func keeps_key(_e: InputEvent) -> bool:
 func _build_ui() -> void:
 	var top := VBoxContainer.new()
 	top.set_anchors_and_offsets_preset(PRESET_TOP_LEFT, PRESET_MODE_MINSIZE, 34)
-	top.add_child(UiKit.shadowed(UiKit.label(TITLES[kind], 36, UiKit.GOLD, true)))
+	top.add_child(UiKit.shadowed(UiKit.label(TITLES[spot], 36, UiKit.GOLD, true)))
 	var help := UiKit.shadowed(UiKit.label(HELP[kind], 21, UiKit.BONE))
 	top.add_child(help)
 	add_child(top)
@@ -124,9 +135,11 @@ func _build_ui() -> void:
 	_side.add_theme_constant_override("separation", 9)
 	side.add_child(_side)
 	_side.add_child(_state)
-	if kind in ["pot", "pan", "oven"]:
+	if kind in ["pot", "pan", "oven", "grill"]:
 		_side.add_child(_gauge)
 		_fire_bar = GamePanel.bar(0.5, Color(0.80, 0.36, 0.12), 250)
+		_heat.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_fire_bar.add_child(_heat)
 		_side.add_child(_labelled("Fire", _fire_bar))
 	if kind in ["pot", "bowl"]:
 		_stir_bar = GamePanel.bar(0.0, UiKit.TIDE, 250)
@@ -149,7 +162,7 @@ func refresh() -> void:
 	for inv in kitchen.larders():
 		for s in inv.stacks:
 			var ok: bool = &"chop" in s.def().prep and s.prep == &"" if kind == "board" else vessel.accepts(s)
-			if not ok or (kind != "board" and s.def().food == &"" and s.id != &"bone"):
+			if not ok:
 				continue
 			var sl := ItemSlot.new(s)
 			sl.tooltip_text = "%s\n%s quality\n%s" % [s.title(), ItemStack.TIERS[s.tier()], inv.title]
@@ -163,10 +176,10 @@ func refresh() -> void:
 			chopping.give_back()
 			refresh()))
 	else:
-		var take := GamePanel.small_button({pot = "Ladle it out", pan = "Take it off", oven = "Take it out", bowl = "Turn it out"}[kind], _serve, 170)
+		var take := GamePanel.small_button({pot = "Ladle it out", pan = "Take it off", oven = "Take it out", grill = "Take it off", bowl = "Turn it out"}[kind], _serve, 170)
 		take.disabled = vessel.contents.is_empty()
 		_buttons.add_child(take)
-		if kind == "pan":
+		if kind in ["pan", "grill"]:
 			var turn := GamePanel.small_button("Turn it over", func() -> void:
 				vessel.turn()
 				game.sound(&"sizzle")
@@ -177,12 +190,23 @@ func refresh() -> void:
 			for id: StringName in [&"branch", &"firewood", &"coal"]:
 				var n := kitchen.fuel_count(id)
 				var b := GamePanel.small_button("Burn %s (%d)" % [Items.of(id).title.to_lower(), n], func() -> void:
-					kitchen.add_fuel(id)
+					kitchen.add_fuel(id, spot != kind)
 					refresh())
-				b.disabled = n == 0 or kitchen.fire > 0.92
+				b.disabled = n == 0 or (kitchen.stove_fuel if spot != kind else kitchen.fire) > 0.92
 				_buttons.add_child(b)
-	for other: String in ["board", "bowl", "pot", "pan", "oven"]:
-		if other != kind:
+			if spot == kind:
+				_buttons.add_child(GamePanel.small_button("Rake the coals apart", func() -> void: kitchen.damp()))
+			else:
+				for e: Array in [["Low", 0.38], ["Medium", 0.6], ["High", 0.85]]:
+					var b := GamePanel.small_button(e[0], func() -> void:
+						kitchen.stove_dial = e[1]
+						game.sound(&"place")
+						refresh())
+					b.disabled = is_equal_approx(kitchen.stove_dial, e[1])
+					_buttons.add_child(b)
+	_buttons.add_child(GamePanel.small_button("Preparation table", func() -> void: ui.open_prep()))
+	for other: String in TITLES:
+		if other != spot and kitchen.has_station(other):
 			var b := GamePanel.small_button(TITLES[other], func() -> void: ui.open_station(other))
 			b.modulate = Color(0.8, 0.8, 0.8)
 			_buttons.add_child(b)
@@ -199,7 +223,7 @@ func _on_ingredient(slot: ItemSlot, _button: int, _shift: bool, inv: Inventory) 
 			game.sound(&"place")
 	elif vessel.accepts(s):
 		vessel.add(inv.take(s, 1))
-		game.sound(&"splash" if kind == "pot" else (&"sizzle" if kind == "pan" and kitchen.fire > 0.1 else &"place"))
+		game.sound(&"splash" if kind == "pot" else (&"sizzle" if kind in ["pan", "grill"] and kitchen.heat_of(spot) > 0.1 else &"place"))
 	refresh()
 
 
@@ -213,6 +237,8 @@ func _show_guide() -> void:
 		var names := vessel.contents.map(func(s: ItemStack) -> String: return "%d x %s" % [s.count, s.title().to_lower()])
 		_wrap("In it: " + ", ".join(names), UiKit.BONE)
 	var now := vessel.recipe()
+	if spot != kind and kitchen.stove_fuel <= 0.0:
+		_wrap("The stove is cold. Put wood or coal in.", UiKit.GOLD)
 	if now:
 		_wrap("This is becoming: %s" % (now.title if game.known.has(now.id) else "something new"), UiKit.MOSS)
 	var known: Array[RecipeDef] = []
@@ -248,7 +274,7 @@ func _wrap(t: String, c: Color) -> void:
 
 
 func _serve() -> void:
-	var res := kitchen.serve(kind)
+	var res := kitchen.serve(spot)
 	if res.get("kept", false):
 		game.world.hud.toast(res.notes[0])
 		return
@@ -319,7 +345,7 @@ func _gui_input(e: InputEvent) -> void:
 
 
 func _angle() -> float:
-	var at := kitchen.to_local(kitchen.stations[kind].global_position)
+	var at := kitchen.to_local(kitchen.stations[spot].global_position)
 	var p := _mouse_at(at.y + (0.25 if kind == "pot" else 0.1)) - at
 	return atan2(p.z, p.x)
 
@@ -336,14 +362,17 @@ func _process(delta: float) -> void:
 		stir_by(d)
 	_state.text = vessel.state_text()
 	if _fire_bar:
-		_fire_bar.value = kitchen.fire
+		_fire_bar.value = kitchen.heat_of(spot)
+		var want: RecipeDef = vessel.recipe() if vessel.recipe() else pinned
+		_heat.want = want.heat if want else -1.0
+		_heat.queue_redraw()
 		_gauge.t = vessel.t if not vessel.contents.is_empty() else 0.0
-		_gauge.turn = pinned != null and pinned.turn and kind == "pan"
+		_gauge.turn = pinned != null and pinned.turn and kind in ["pan", "grill"]
 		_gauge.turned = vessel.turned_at
 		_gauge.queue_redraw()
 	if _stir_bar:
 		_stir_bar.value = vessel.settle if kind == "pot" else clampf(vessel.stirs / 6.0, 0.0, 1.0)
-	var key := [vessel.count(), vessel.recipe(), kitchen.fire > 0.92]
+	var key := [vessel.count(), vessel.recipe(), kitchen.heat_of(spot) > 0.92, kitchen.stove_fuel > 0.0]
 	if key != _key:
 		_key = key
 		refresh()
@@ -352,6 +381,19 @@ func _process(delta: float) -> void:
 func stir_by(angle: float) -> void:
 	kitchen.stir_angle += angle
 	vessel.stir(absf(angle) / TAU)
+
+
+class HeatMark extends Control:
+	## Where the fire should be for this dish.
+	var want := -1.0
+
+	func _init() -> void:
+		mouse_filter = MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		if want >= 0.0:
+			for q: float in [want - 0.2, want + 0.2]:
+				draw_rect(Rect2(clampf(q, 0.0, 1.0) * size.x - 1, -3, 2, size.y + 6), UiKit.BONE)
 
 
 class CookGauge extends Control:

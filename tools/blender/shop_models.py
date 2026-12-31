@@ -501,6 +501,73 @@ def pantry():  # 1.5 wide cupboard with open shelves above
     for x in (-.5, .05): [g.lathe([(.05, 0, .6), (.09, .02), (.11, .05), (.105, .05)], CLAY, 16, (x, .905 + k * .022, .0)) for k in range(4)]
     g.blob((.5, .98, 0), (.14, .11, .13), c('a08c62', 95), 3, .2, 2, 3, flat_bottom=.8); return {'pantry': (g, (0, 0, 0))}
 @model
+def cabinet():  # 1.1 wide apothecary cabinet: drawers below, jars above, drying hooks on the side; back at z=-.22
+    g = Kit(61)
+    for x in (-.53, .53): g.box((x, .94, 0), (.045, 1.88, .44), 'planks_dark', None, .8, .008)
+    g.box((0, .94, -.21), (1.06, 1.84, .02), 'planks', None, .7, 0, .5); g.box((0, 1.89, 0), (1.18, .05, .5), 'planks_dark', None, .8, .012); g.box((0, .05, 0), (1.06, .1, .42), 'planks_dark'); g.box((0, .95, .01), (1.1, .045, .48), 'planks', None, .7, .01)
+    for r in range(4):
+        for k in range(4):
+            x, y = -.375 + k * .25, .2 + r * .19; g.box((x, y, .215), (.235, .175, .03), 'planks', None, .9, .006, random.uniform(.72, 1.0)); g.lathe([(.011, 0), (.017, .01), (0, .02)], BRASS, 8, (x, y - .02, .232)); g.box((x, y + .045, .232), (.11, .04, .004), c('c4b48c', 95), None, 1, 0)
+    for y in (1.27, 1.58): g.box((0, y, -.03), (1.02, .028, .34), 'planks', None, .7, .005)
+    cols = ('4b6f2c', '8a6a1c', '6a7448', 'b8a67c', '5a3a24', '7a1c1c', '3a4a54')
+    for q, y in enumerate((.975, 1.285, 1.595)):
+        for i in range(6): x = -.42 + i * .168; h = random.uniform(.12, .19); r = random.uniform(.045, .062); g.lathe([(r * .9, 0, .6), (r, .01), (r, h * .75), (r * .75, h * .85), (r * .8, h)], c(cols[(i + q * 2) % 7], 25), 12, (x, y, -.03)); g.lathe([(r * .85, h * .97), (r * .92, h * 1.1), (0, h * 1.12)], c('b8a67c', 95), 10, (x, y, -.03))
+    for i, z in enumerate((-.1, .08)):
+        for k in range(12): a = k * 2.4; g.leaf((.56, 1.62, z), (math.cos(a) * .3 + .1, -1, math.sin(a) * .3), random.uniform(.2, .32), .028, c(('6a7448', '7a6a48')[i], 95), up=(math.cos(a), 0, math.sin(a)), droop=0, shade=random.uniform(.7, 1))
+    return {'cabinet': (g, (0, 0, 0))}
+@model
+def showcase():  # 1.3 wide, .62 deep, 1.32 high; two glass floors at .60 and .96
+    g, gl = Kit(62), Kit(63)
+    g.box((0, .27, 0), (1.26, .46, .56), 'planks_dark', None, .8, .01); g.box((0, .03, 0), (1.32, .06, .62), 'planks_dark', None, .8, .01); g.box((0, .52, 0), (1.32, .05, .62), 'planks_dark', None, .8, .012)
+    for s in (-1, 1): g.box((s * .31, .28, .285), (.54, .33, .02), 'planks', None, .7, .008, .8); g.lathe([(.014, 0), (.02, .012), (0, .024)], BRASS, 10, (s * .07, .3, .3))
+    for x in (-.625, .625):
+        for z in (-.285, .285): g.beam((x, .54, z), (x, 1.29, z), .032, BRASS, bevel=.004)
+    for z in (-.285, .285): g.beam((-.63, 1.29, z), (.63, 1.29, z), .034, BRASS); g.beam((-.63, .91, z), (.63, .91, z), .018, BRASS)
+    for x in (-.625, .625): g.beam((x, 1.29, -.285), (x, 1.29, .285), .034, BRASS)
+    g.box((0, .555, 0), (1.22, .02, .54), 'cloth_red', None, 1.5); g.box((0, .945, 0), (1.2, .012, .5), 'cloth_red', None, 1.5)
+    g.box((0, .92, -.27), (1.22, .74, .012), 'planks_dark', None, .8, 0, .6)
+    gl.box((0, .92, .287), (1.22, .72, .005), 'glass'); gl.box((0, 1.297, 0), (1.22, .005, .55), 'glass'); [gl.box((x, .92, 0), (.005, .72, .55), 'glass') for x in (-.627, .627)]
+    return {'showcase': (g, (0, 0, 0)), 'glass': (gl, (0, 0, 0))}
+@model
+def stove():  # iron stove 1.1 x .7, plate at .84; two holes at x=-.27 and x=.27; pipe to the ceiling
+    g = Kit(65); PL = c('2e3034', 45, True)
+    for x in (-.46, .46):
+        for z in (-.26, .26): g.lathe([(.035, 0, .8), (.022, .04), (.03, .16)], IRON, 8, (x, 0, z))
+    g.box((0, .48, 0), (1.04, .64, .62), PL, None, 1, .015); g.box((0, .815, 0), (1.14, .05, .72), IRON, None, 1, .012); g.box((0, .17, 0), (1.1, .04, .68), IRON, None, 1, .008)
+    g.box((-.22, .52, .315), (.42, .36, .02), IRON, None, 1, .01); g.box((-.22, .52, .33), (.34, .28, .015), PL, None, 1, .008); [g.box((-.33 + i * .055, .44, .34), (.022, .06, .006), 'glow_ember') for i in range(5)]; g.lathe([(.012, 0), (.018, .02), (0, .03)], BRASS, 8, (-.04, .52, .33))
+    g.box((.28, .5, .315), (.36, .3, .02), IRON, None, 1, .01); g.box((.28, .27, .32), (.36, .08, .02), IRON, None, 1, .006); g.tube([(.14, .68, .36), (.42, .68, .36)], .009, BRASS, 6)
+    for x in (-.27, .27): g.lathe([(.15, .841), (.155, .846), (.13, .848), (.128, .842)], IRON, 24, (x, 0, .04), close=False); g.lathe([(.12, .842), (0, .842)], c('1a1412', 90), 20, (x, 0, .04), close=False)
+    g.lathe([(.07, .84), (.07, 2.75)], PL, 14, (0, 0, -.25), close=False); [g.lathe([(.071, y - .015), (.078, y), (.071, y + .015)], IRON, 14, (0, 0, -.25), close=False) for y in (.9, 1.5, 2.1)]
+    g.tube([(-.55, .74, .36), (.55, .74, .36)], .008, BRASS, 6); g.box((.2, .73, .375), (.16, .22, .008), 'cloth_red', None, 1.5)
+    return {'stove': (g, (0, 0, 0))}
+@model
+def grill_grate():  # grate on four short legs, top at .2, stands over embers
+    g = Kit(66)
+    for x in (-.21, .21):
+        for z in (-.16, .16): g.beam((x, 0, z), (x * .95, .2, z * .95), .014, IRON)
+        g.beam((x * .95, .2, -.16), (x * .95, .2, .16), .014, IRON)
+    for i in range(11): z = -.15 + i * .03; g.beam((-.2, .205, z), (.2, .205, z), .008, IRON)
+    g.tube([(.2, .2, 0), (.34, .23, 0), (.42, .24, 0)], .009, IRON, 6)
+    for i in range(10): a = i * 2.4; g.blob((math.cos(a) * .13 * (i % 3 + 1) / 3, .02, math.sin(a) * .1 * (i % 3 + 1) / 3), (.035, .02, .03), 'glow_ember' if i % 2 else c('1c1814', 95), 1, .3, 3, i)
+    return {'grill_grate': (g, (0, 0, 0))}
+@model
+def workbench():  # 1.6 x .72, top at .86, tool board on the back
+    g = Kit(64); g.box((0, .83, 0), (1.6, .07, .7), 'planks', None, .7, .012); g.box((0, .74, .31), (1.5, .12, .04), 'planks_dark', None, .8, .006)
+    for x in (-.7, .7):
+        for z in (-.27, .27): g.beam((x, 0, z), (x, .8, z), .095, 'planks_dark', bevel=.01)
+        g.beam((x, .2, -.27), (x, .2, .27), .06, 'planks_dark')
+    g.box((0, .24, 0), (1.42, .03, .56), 'planks', None, .7, .005, .8)
+    g.box((-.78, .72, .2), (.1, .2, .3), 'planks_dark', None, .8, .01); g.lathe([(.022, -.09), (.022, .09)], IRON, 10, (-.88, .72, .2)); g.beam((-.9, .72, .08), (-.9, .72, .32), .018, 'planks')   # vice
+    g.box((.5, .32, .05), (.42, .14, .34), 'planks', None, .8, .008, .75); g.blob((-.35, .36, .02), (.17, .12, .15), c('a08c62', 95), 3, .2, 2, 3, flat_bottom=.85)
+    # tools along the back edge
+    g.push((.56, .87, -.2), rotm('Y', .3)); g.beam((-.13, .02, 0), (.13, .02, 0), .022, 'planks'); g.box((.13, .025, 0), (.035, .035, .1), IRON, None, 1, .004); g.pop()
+    g.push((.25, .87, -.22), rotm('Y', -.2)); g.box((0, .012, 0), (.03, .02, .13), 'planks'); g.box((0, .012, .12), (.022, .006, .13), IRON); g.pop()
+    g.lathe([(.05, 0, .7), (.058, .01), (.055, .1), (.05, .1), (.05, .02)], CLAY, 14, (-.1, .865, -.24), close=False)
+    for i in range(6): a = i * 1.1; g.tube([(-.1 + .02 * math.cos(a), .88, -.24 + .02 * math.sin(a)), (-.1 + .045 * math.cos(a), 1.08 + .01 * i, -.24 + .045 * math.sin(a))], .006, 'planks' if i % 2 else IRON, 6)
+    [g.lathe([(.05, 0), (.052, .012), (.03, .014), (0, .013)], TWINE, 12, (-.42, .865 + k * .014, -.2)) for k in range(4)]
+    for i in range(16): g.leaf((random.uniform(-.6, .6), .87, random.uniform(-.1, .25)), (random.uniform(-1, 1), .05, random.uniform(-1, 1)), .04, .01, c('b89a68', 95), droop=.5)
+    return {'workbench': (g, (0, 0, 0))}
+@model
 def hanging_rack():  # hangs from the ceiling, origin at the bar height
     g = Kit(24); g.beam((-.9, 0, 0), (.9, 0, 0), .05, 'planks_dark'); [g.beam((x, 0, 0), (x, .8, 0), .012, IRON) for x in (-.8, .8)]
     def hook(x): g.tube([(x, .03, 0), (x, -.04, 0), (x + .015, -.06, 0), (x + .03, -.05, 0)], .004, IRON, 5)

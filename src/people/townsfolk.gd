@@ -136,13 +136,13 @@ func _road(dt: float) -> void:
 
 
 ## Puts a new person on the road. CustomerFlow asks for aim "buy".
-func send(aim: String, type := "", from := FAR) -> Traveller:
+func send(aim: String, type := "", from := FAR, face := -1) -> Traveller:
 	var flow := world.gameplay.shop.customers
 	var t := Traveller.new()
 	t.aim = aim
 	t.type = type if type != "" else CustomerTypes.pick(flow.rng, flow.fame())
 	t.side = 1.0 if randf() < 0.5 else -1.0
-	t.body = Villager.create(randi(), StringName(CustomerTypes.all()[t.type].role))
+	t.body = Villager.create(face if face >= 0 else randi(), StringName(CustomerTypes.all()[t.type].role))
 	t.body.data = data
 	t.body.on_talk = _talk_traveller.bind(t)
 	add_child(t.body)

@@ -27,9 +27,9 @@ static func create(g: Gameplay, key: String) -> Workplace:
 	w.game = g
 	w.id = key
 	w.def = WorksData.works()[key]
-	w.owned = key == "kitchen"
-	if key == "kitchen":
-		w.input = g.shop.pantry
+	w.owned = w.shared()
+	if w.shared():
+		w.input = g.shop.pantry if key == "kitchen" else g.shop.storage
 		w.output = g.shop.storage
 	else:
 		w.input = Inventory.new("%s: supplies" % w.def.title, w.def.space)
@@ -37,6 +37,11 @@ static func create(g: Gameplay, key: String) -> Workplace:
 	for i in w.def.get("beds", []).size():
 		w.beds.append(GardenBed.new())
 	return w
+
+
+## Works straight from the stores of the shop.
+func shared() -> bool:
+	return def.has("shared")
 
 
 func is_farm() -> bool:
@@ -61,14 +66,14 @@ func upkeep() -> int:
 
 func set_level(n: int) -> void:
 	level = clampi(n, 1, LEVELS)
-	if id != "kitchen":
+	if not shared():
 		for i: Inventory in [input, output]:
 			i.max_bulk = float(def.space) * (1.0 + 0.6 * (level - 1))
 
 
 func stores() -> Array[Inventory]:
-	if id == "kitchen":
-		return [game.shop.pantry, game.shop.cold, game.shop.storage]
+	if shared():
+		return game.shop.larders() + ([game.shop.storage] as Array[Inventory])
 	return [input, output]   # A smith may go on with the ingots just made.
 
 
@@ -260,7 +265,7 @@ func upgrade() -> bool:
 
 func to_dict() -> Dictionary:
 	var d := {level = level, paid = paid, fuel = fuel, made = made, queue = queue.map(func(o: Dictionary) -> Dictionary: return {id = String(o.id), left = o.left, made = o.made})}
-	if id != "kitchen":
+	if not shared():
 		d.input = input.to_dict()
 		d.output = output.to_dict()
 	if is_farm():
@@ -277,7 +282,7 @@ func from_dict(d: Dictionary) -> void:
 	for o: Dictionary in d.get("queue", []):
 		if WorksData.craft(id, StringName(o.id)):
 			queue.append({id = StringName(o.id), left = int(o.left), made = int(o.made)})
-	if id != "kitchen":
+	if not shared():
 		input.from_dict(d.get("input", {}))
 		output.from_dict(d.get("output", {}))
 	var list: Array = d.get("beds", [])

@@ -29,6 +29,11 @@ var sold: Dictionary[StringName, Dictionary] = {}  ## id -> {n, income}
 var orders: Array[Dictionary] = []               ## {id, name, type, item, n, tier, until, coins, rep}
 var next_order := 1
 var log_lines: Array[String] = []
+var sales: Array[Dictionary] = []                ## Newest last: {d, h, who, type, id, n, coins, tip, q}
+var guests: Array[Dictionary] = []               ## People who liked it here: {name, seed, type, temper, visits, spent, mood, last, likes}
+var asked: Dictionary[StringName, int] = {}      ## What people looked for and did not find, by food group or category.
+var turned: Dictionary[String, int] = {}         ## Why people left something on the shelf.
+var now := Vector2(1, 8)                         ## Day and hour, set by the shop.
 var fashion: StringName = &"dish"                ## Food group or category everybody asks for today.
 
 
@@ -112,23 +117,70 @@ func demand_of(id: StringName) -> float:
 
 
 ## Chance that a customer who wants this accepts the price. ratio 1 = fair.
-func acceptance(s: ItemStack, type: String) -> float:
+func acceptance(s: ItemStack, type: String, temper := "", allure := 1.0) -> float:
 	var t: Dictionary = CustomerTypes.all()[type]
-	var ratio := asking(s) / maxf(s.unit_value() * demand_of(s.id), 0.5)
-	var tol: float = t.tolerance + rank() * 0.05
+	var ratio := asking(s) / maxf(s.unit_value() * demand_of(s.id) * allure, 0.5)
+	var tol: float = (t.tolerance + rank() * 0.05) * float(CustomerTypes.temper(temper).tolerance)
 	return 1.0 - smoothstep(tol * 0.88, tol * 1.45, ratio)
 
 
 ## How much a customer wants this stack right now, 0 = not at all.
-func appeal(s: ItemStack, type: String) -> float:
-	var w := CustomerTypes.desire(type, s.def())
+func appeal(s: ItemStack, type: String, temper := "") -> float:
+	var w := CustomerTypes.desire(type, s.def(), temper)
 	if w <= 0.0 or s.fresh <= 0.12:
 		return 0.0
-	var taste: float = CustomerTypes.all()[type].taste
+	var taste: float = CustomerTypes.all()[type].taste + float(CustomerTypes.temper(temper).taste)
 	return w * smoothstep(taste - 0.35, taste + 0.25, s.quality) * demand_of(s.id)
 
 
-func record_sale(s: ItemStack, coins: int, tip := 0) -> void:
+## Of all who would like to have this, the share that pays the price on it. Weighted by who comes to a shop like this.
+func share_who_pay(s: ItemStack, allure := 1.0) -> float:
+	var sum := 0.0
+	var all := 0.0
+	for k: String in CustomerTypes.all():
+		var t: Dictionary = CustomerTypes.all()[k]
+		if t.rank > rank():
+			continue
+		for m: String in CustomerTypes.tempers():
+			var w := appeal(s, k, m) * float(t.share) * float(CustomerTypes.temper(m).share)
+			var purse := CustomerTypes.purse_of(k, m)
+			var can := clampf(inverse_lerp(purse.x, purse.y, float(asking(s))), 0.0, 1.0)
+			sum += w * acceptance(s, k, m, allure) * (1.0 - can)
+			all += w
+	return sum / all if all > 0.0 else 0.0
+
+
+## Somebody who left in a good mood is remembered and may come back.
+func remember(who: String, seed_: int, type: String, temper: String, mood: float, spent: int, likes: String) -> void:
+	for g in guests:
+		if int(g.seed) == seed_:
+			g.visits += 1
+			g.spent += spent
+			g.mood = lerpf(g.mood, mood, 0.5)
+			g.last = int(now.x)
+			if likes != "":
+				g.likes = likes
+			if g.mood < 0.35:
+				guests.erase(g)
+				note("%s will not come back." % who)
+			return
+	if mood > 0.62 and spent > 0:
+		guests.append({name = who, seed = seed_, type = type, temper = temper, visits = 1, spent = spent, mood = mood, last = int(now.x), likes = likes})
+		if guests.size() > 24:
+			guests.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.last > b.last)
+			guests.resize(24)
+
+
+## A known face who has not been here today, or an empty dictionary.
+func guest_for_today(rng: RandomNumberGenerator) -> Dictionary:
+	var free := guests.filter(func(g: Dictionary) -> bool: return int(g.last) < int(now.x))
+	return {} if free.is_empty() else free[rng.randi() % free.size()]
+
+
+func record_sale(s: ItemStack, coins: int, tip := 0, who := "", type := "") -> void:
+	sales.append({d = int(now.x), h = snappedf(now.y, 0.1), who = who, type = type, id = String(s.id), n = s.count, coins = coins, tip = tip, q = s.tier()})
+	if sales.size() > 240:
+		sales.pop_front()
 	money += coins + tip
 	var d := today()
 	d.income += coins + tip
@@ -168,6 +220,12 @@ func new_day(day: int, rng: RandomNumberGenerator) -> void:
 		days.pop_front()
 	for id: StringName in demand:
 		demand[id] = move_toward(demand[id], 1.0, 0.14)
+	for k: StringName in asked.keys():   # Old wishes fade.
+		asked[k] = int(asked[k] * 0.7)
+		if asked[k] == 0:
+			asked.erase(k)
+	for k: String in turned.keys():
+		turned[k] = int(turned[k] * 0.7)
 	var groups: Array[StringName] = [&"dish", &"dish", &"herb", &"medicine", &"material", &"mineral", &"animal", &"tool", &"trade", &"mushroom", &"berry"]
 	fashion = groups[rng.randi() % groups.size()]
 	for o: Dictionary in orders.duplicate():
@@ -226,7 +284,7 @@ func fulfil(o: Dictionary, inv: Inventory) -> bool:
 
 func to_dict() -> Dictionary:
 	return {money = money, tier = tier, rep = reputation, open = is_open, prices = prices.duplicate(), demand = demand.duplicate(), upgrades = upgrades.keys(), days = days.duplicate(true), sold = sold.duplicate(true),
-		orders = orders.duplicate(true), next_order = next_order, fashion = String(fashion), log = log_lines.duplicate()}
+		sales = sales.duplicate(true), guests = guests.duplicate(true), asked = asked.duplicate(), turned = turned.duplicate(), orders = orders.duplicate(true), next_order = next_order, fashion = String(fashion), log = log_lines.duplicate()}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -251,6 +309,17 @@ func from_dict(d: Dictionary) -> void:
 	for o: Dictionary in d.get("orders", []):
 		if Items.has(StringName(o.item)):
 			orders.append(o)
+	for e: Dictionary in d.get("sales", []):
+		if Items.has(StringName(e.id)):
+			sales.append(e)
+	for e: Dictionary in d.get("guests", []):
+		if CustomerTypes.all().has(e.type):
+			e.seed = int(e.seed)
+			guests.append(e)
+	for k: String in d.get("asked", {}):
+		asked[StringName(k)] = int(d.asked[k])
+	for k: String in d.get("turned", {}):
+		turned[k] = int(d.turned[k])
 	next_order = int(d.get("next_order", 1))
 	fashion = StringName(d.get("fashion", "dish"))
 	log_lines.assign(d.get("log", []))

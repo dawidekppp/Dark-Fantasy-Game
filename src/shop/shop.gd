@@ -15,6 +15,7 @@ var game: Gameplay
 var fixtures: Array[ShelfFixture] = []
 var storage := Inventory.new("Storeroom", 400.0)
 var pantry := Inventory.new("Pantry", 220.0)
+var stores: Dictionary[String, Inventory] = {}   ## Chests and cabinets with their own contents, by piece.
 var cold := Inventory.new("Cold chest", 150.0, 0.33)
 var delivery := Inventory.new("Delivery crate", 9999.0)
 var ordered: Dictionary[StringName, int] = {}
@@ -31,11 +32,14 @@ var _lamps: Array[OmniLight3D] = []
 var _house: Node3D                 ## Everything that belongs to the building; made anew when the shop grows.
 var _dressing: Node3D              ## Hidden when the player is far away.
 var _sleeping := false
+var bench_node: Node3D                 ## The workbench, when there is one.
 var _probes: Array[ReflectionProbe] = []
 
 
 func setup(g: Gameplay) -> void:
 	game = g
+	pantry.keeps = "food"
+	cold.keeps = "food"
 	var w := g.world.data
 	var v := Vector2(0, -19).rotated(-w.settlement_rot)
 	var x := w.settlement.x + v.x
@@ -89,7 +93,7 @@ func rebuild() -> void:
 			f.from_dict(goods[f.id])
 			goods.erase(f.id)
 	for left: Dictionary in goods.values():
-		var f := ShelfFixture.create(game, "", "", false)
+		var f := ShelfFixture.create(game, "", "", "shelf")
 		f.from_dict(left)
 		for s in f.slots:
 			if s:
@@ -228,6 +232,69 @@ func set_door(on: bool) -> void:
 		game.sound(&"door", to_global(ShopLayout.DOOR))
 
 
+## Every place inside the shop where things are kept.
+func all_stores() -> Array[Inventory]:
+	var out: Array[Inventory] = [storage, pantry]
+	if not furnishing.first("cold").is_empty():
+		out.append(cold)
+	out.append_array(stores.values())
+	return out
+
+
+## Where the cook looks for ingredients.
+func larders() -> Array[Inventory]:
+	var out: Array[Inventory] = [pantry, cold]
+	out.append_array(stores.values())
+	return out
+
+
+## Puts goods where they keep best: ingredients into a cabinet, food into the cold chest or pantry, the rest into the
+## storeroom. What helps in the wild stays in the pack. Returns how many pieces found a place.
+func put_away(from: Inventory) -> int:
+	var moved := 0
+	for s: ItemStack in from.stacks.duplicate():
+		if from == game.pack and (s.def().category == &"medicine" or Tonics.does(s.id) != ""):
+			continue
+		var tries: Array[Inventory] = all_stores().filter(func(i: Inventory) -> bool: return i.count(s.id) > 0 and i != storage)
+		if s.def().spoil_days > 0.0 and s.def().spoil_days <= 5.0 and not furnishing.first("cold").is_empty():
+			tries.append(cold)
+		for i in all_stores():
+			if i.keeps == "ingredient":
+				tries.append(i)
+		if s.def().food != &"":
+			tries.append(pantry)
+		tries.append(storage)
+		for i in tries:
+			if s.count > 0 and s in from.stacks:
+				moved += from.move_to(i, s, s.count)
+	return moved
+
+
+func _own_store(p: Dictionary, d: Dictionary) -> Inventory:
+	if not stores.has(p.id):
+		var i := Inventory.new(d.title, float(d.own), float(d.get("rate", 1.0)))
+		i.keeps = d.get("keeps", "")
+		stores[p.id] = i
+	return stores[p.id]
+
+
+## Chests of the same kind are told apart by number, and what was in one that is gone is carried to the storeroom.
+func _sort_stores() -> void:
+	var seen := {}
+	for p in furnishing.pieces:
+		if stores.has(p.id):
+			seen[p.kind] = seen.get(p.kind, 0) + 1
+			var plain: String = Furnishing.kinds()[p.kind].title
+			stores[p.id].title = plain if seen[p.kind] == 1 else "%s %d" % [plain, seen[p.kind]]
+	for id: String in stores.keys():
+		if furnishing.find(id).is_empty():
+			for s: ItemStack in stores[id].stacks.duplicate():
+				stores[id].move_to(storage, s, s.count)
+				if s.count > 0 and s in stores[id].stacks:
+					stores[id].move_to(delivery, s, s.count)
+			stores.erase(id)
+
+
 ## Everything that stands in the shop and can be moved: shelves, counter, stores, bed and decoration.
 func _build_pieces() -> void:
 	for p in furnishing.pieces:
@@ -235,7 +302,7 @@ func _build_pieces() -> void:
 		var size := Furnishing.size_of(p.kind)
 		var root: Node3D
 		if d.has("sells"):
-			root = ShelfFixture.create(game, p.id, d.title, p.kind == "table")
+			root = ShelfFixture.create(game, p.id, d.title, p.kind)
 			root.changed.connect(func() -> void: game.ui.refresh())
 			fixtures.append(root)
 		else:
@@ -267,6 +334,13 @@ func _build_pieces() -> void:
 			"cold": _store_spot(root, cold, whole + Vector3(0, 0.2, 0), "Open the cold chest")
 			"bed": Hotspot.make(root, size + Vector3(0, 0.25, 0), Vector3(0, 0.4, 0), func() -> String: return "Sleep until morning", sleep, root)
 			"counter", "counter_small": _desk(root, p.kind == "counter_small")
+			"stove": kitchen.attach_stove(root)
+			"workbench":
+				bench_node = root
+				Hotspot.make(root, whole + Vector3(0, 0.4, 0), Vector3(0, 0.7, 0), func() -> String: return "Work at the bench", func() -> void: game.ui.open_craft("bench"), root)
+		if d.has("own"):
+			_store_spot(root, _own_store(p, d), whole, "Open the %s" % String(d.title).to_lower())
+	_sort_stores()
 
 
 func _store_spot(root: Node3D, inv: Inventory, size: Vector3, verb: String) -> void:
@@ -390,6 +464,7 @@ func is_inside(p: Vector3) -> bool:
 
 ## Runs once per frame. `dh` is the in-game time that passed, also after sleeping.
 func advance(delta: float, dh: float) -> void:
+	game.book.now = Vector2(game.world.env.day, game.world.env.hour)
 	var p := game.world.player.global_position
 	var near := p.distance_to(global_position) < 90.0
 	_dressing.visible = near
@@ -407,7 +482,7 @@ func advance(delta: float, dh: float) -> void:
 
 
 func age(hours: float) -> void:
-	for i: Inventory in [storage, pantry, cold, delivery]:
+	for i: Inventory in ([storage, pantry, cold, delivery] as Array[Inventory]) + (stores.values() as Array[Inventory]):
 		i.age(hours)
 	for f in fixtures:
 		for s in f.slots:
@@ -477,11 +552,14 @@ func to_dict() -> Dictionary:
 	var fx := {}
 	for f in fixtures:
 		fx[f.id] = f.to_dict()
+	var kept := {}
+	for id in stores:
+		kept[id] = stores[id].to_dict()
 	# Goods in the arms of customers go back to the storeroom in the saved copy.
 	var held := []
 	for s in customers.goods_in_hand():
 		held.append(s.to_dict())
-	return {furnishing = furnishing.to_dict(), fixtures = fx, storage = storage.to_dict(), pantry = pantry.to_dict(), cold = cold.to_dict(), delivery = delivery.to_dict(), ordered = ordered.duplicate(), held = held, kitchen = kitchen.to_dict()}
+	return {furnishing = furnishing.to_dict(), fixtures = fx, storage = storage.to_dict(), pantry = pantry.to_dict(), cold = cold.to_dict(), stores = kept, delivery = delivery.to_dict(), ordered = ordered.duplicate(), held = held, kitchen = kitchen.to_dict()}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -492,6 +570,10 @@ func from_dict(d: Dictionary) -> void:
 	storage.from_dict(d.get("storage", {}))
 	pantry.from_dict(d.get("pantry", {}))
 	cold.from_dict(d.get("cold", {}))
+	for id in stores:
+		var room := stores[id].max_bulk
+		stores[id].from_dict(d.get("stores", {}).get(id, {}))
+		stores[id].max_bulk = room
 	delivery.from_dict(d.get("delivery", {}))
 	for k: String in d.get("ordered", {}):
 		if Items.has(StringName(k)):

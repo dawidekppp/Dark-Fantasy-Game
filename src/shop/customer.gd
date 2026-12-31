@@ -6,6 +6,8 @@ enum State { COMING, BROWSING, LOOKING, QUEUE, LEAVING, GONE }
 
 var flow: CustomerFlow
 var type := "villager"
+var temper := "plain"             ## Personality, see CustomerTypes.tempers().
+var guest := {}                    ## Set when this is somebody who was here before.
 var title := ""
 var purse := 50
 var patience := 30.0
@@ -34,8 +36,16 @@ func setup(f: CustomerFlow, kind: String, rng: RandomNumberGenerator, who: Villa
 	flow = f
 	type = kind
 	var t: Dictionary = CustomerTypes.all()[kind]
-	purse = rng.randi_range(int(t.purse[0]), int(t.purse[1]))
-	patience = t.patience * (1.25 if f.shop.game.book.has(&"fittings") else 1.0)
+	temper = CustomerTypes.pick_temper(rng)
+	for g in f.shop.game.book.guests:
+		if int(g.seed) == who.look_seed:
+			guest = g
+			temper = g.temper
+			who.person_name = g.name
+			mood += 0.08
+	var range_ := CustomerTypes.purse_of(kind, temper)
+	purse = roundi(rng.randf_range(range_.x, range_.y) * (1.2 if not guest.is_empty() else 1.0))
+	patience = t.patience * float(CustomerTypes.temper(temper).patience) * (1.25 if f.shop.game.book.has(&"fittings") else 1.0)
 	body = who
 	title = who.person_name
 	_after = after
@@ -106,12 +116,19 @@ func _arrived() -> void:
 	match state:
 		State.COMING:
 			state = State.BROWSING
-			_plan = flow.plan_for(type, purse)
+			_plan = flow.plan_for(type, purse, temper)
 			if _plan.is_empty():
 				# Look around at one shelf before giving up.
 				var f: ShelfFixture = flow.shop.fixtures.pick_random()
 				_plan = [[f, 4]]
-				remarks.append("Nothing here for me.")
+				var miss := flow.missed(type, temper)
+				var book := flow.shop.game.book
+				book.asked[miss] = book.asked.get(miss, 0) + 1
+				remarks.append("No %s here." % CustomerFlow.word_for(miss))
+			elif not guest.is_empty():
+				say("Good to be back.")
+			elif CustomerTypes.temper(temper).has("say") and flow.rng.randf() < 0.6:
+				say(CustomerTypes.temper(temper).say)
 			_look_next()
 		State.BROWSING:
 			state = State.LOOKING
@@ -150,7 +167,7 @@ func _decide() -> void:
 			mood -= 0.12
 		_look_next()
 		return
-	var res := flow.judge(type, s, purse - bill, flow.rng)
+	var res := flow.judge(type, s, purse - bill, flow.rng, temper, f.allure(s))
 	if res.n > 0:
 		var got := f.take(step[1], res.n)
 		bill += res.price * got.count
@@ -165,6 +182,7 @@ func _decide() -> void:
 		flow.shop.game.sound(&"pickup", body.global_position, -6.0)
 	elif res.say != "":
 		say(res.say)
+		flow.shop.game.book.turned[res.say] = flow.shop.game.book.turned.get(res.say, 0) + 1
 		remarks.append(res.say)
 		mood += res.mood
 	_look_next()
@@ -201,11 +219,12 @@ func pay(served: bool) -> void:
 		var s := basket[i]
 		var part := left if i == basket.size() - 1 else mini(book.asking(s) * s.count, left)
 		left -= part
-		book.record_sale(s, part, tip if i == 0 else 0)
+		book.record_sale(s, part, tip if i == 0 else 0, title, type)
 	purse -= bill + tip
 	book.record_visit(mood, true)
+	book.remember(title, body.look_seed, type, temper, mood, bill, String(basket[0].id))
 	var what := ", ".join(basket.map(func(s: ItemStack) -> String: return "%d x %s" % [s.count, s.title().to_lower()]))
-	book.note("%s (%s) bought %s for %d." % [title, CustomerTypes.all()[type].title.to_lower(), what, bill])
+	book.note("%s (%s) bought %s for %d." % [title, CustomerTypes.called(type, temper).to_lower(), what, bill])
 	flow.shop.game.sound(&"coins", flow.shop.to_global(flow.shop.layout.queue[0] + Vector3.UP))
 	flow.shop.game.ui.sale(bill + tip)
 	say("A fine shop!" if mood > 0.78 else ("Thank you." if mood > 0.45 else "Hm."))
@@ -220,9 +239,11 @@ func _leave(bought: bool) -> void:
 	if not bought:
 		flow.shop.game.book.record_visit(clampf(mood - 0.2, 0.0, 1.0), false)
 		var why := remarks[0] if not remarks.is_empty() else "Nothing suited."
+		if not guest.is_empty():
+			flow.shop.game.book.remember(title, body.look_seed, type, temper, clampf(mood - 0.2, 0.0, 1.0), 0, "")
 		if _say_time <= 0.0:
 			say(why)
-		flow.shop.game.book.note("%s (%s) left with nothing. \"%s\"" % [title, CustomerTypes.all()[type].title.to_lower(), why])
+		flow.shop.game.book.note("%s (%s) left with nothing. \"%s\"" % [title, CustomerTypes.called(type, temper).to_lower(), why])
 	flow.leave_queue(self)
 	state = State.LEAVING
 	_path = flow.shop.layout.path(at(), ShopLayout.DOOR + Vector3(0, 0, 1.4))

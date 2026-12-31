@@ -2,11 +2,14 @@ class_name RecipeDef
 extends RefCounted
 ## One dish: where it is made, what it needs, what improves it. Loaded from data/cooking/recipes.json by Recipes.
 
-const VESSEL_NAMES := {bowl = "Mixing bowl", pot = "Cooking pot", pan = "Frying pan", oven = "Bread oven"}
+const VESSEL_NAMES := {bowl = "Mixing bowl", pot = "Cooking pot", pan = "Frying pan", oven = "Bread oven", grill = "Fire grate"}
+const GOOD_HEAT := {pot = 0.55, pan = 0.7, oven = 0.6, grill = 0.75, bowl = 0.0}   ## Unless the recipe says otherwise.
 
 var id: StringName                 ## Also the id of the item it makes.
 var title := ""
 var vessel: StringName
+var also: Array = []               ## Other vessels it can be made in.
+var heat := 0.6                    ## How strong the fire should be, 0..1.
 var makes := 1
 var time := 0.0                    ## Seconds over a good fire.
 var stir := false
@@ -22,6 +25,8 @@ static func from_dict(key: String, d: Dictionary) -> RecipeDef:
 	r.id = StringName(key)
 	r.title = d.title
 	r.vessel = StringName(d.vessel)
+	r.also = d.get("also", [])
+	r.heat = d.get("heat", GOOD_HEAT[d.vessel])
 	r.makes = int(d.makes)
 	r.time = d.get("time", 0.0)
 	r.stir = d.get("stir", false)

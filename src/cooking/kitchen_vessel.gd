@@ -10,6 +10,7 @@ var contents: Array[ItemStack] = []
 var t := 0.0              ## Cooking progress, 1 = just done.
 var settle := 0.0         ## 0 = freshly stirred, 1 = sticking to the bottom.
 var stuck := 0.0          ## Progress spent sticking.
+var warmth := 0.0         ## Heat times progress, for the average.
 var stirs := 0.0          ## Turns of the spoon.
 var turned_at := -1.0
 var _told := false
@@ -31,17 +32,20 @@ func count() -> int:
 
 
 func capacity() -> int:
-	return {pot = 12, pan = 7, oven = 6, bowl = 8}[String(kind)]
+	return {pot = 12, pan = 7, grill = 7, oven = 6, bowl = 8}[String(kind)]
 
 
 func accepts(s: ItemStack) -> bool:
-	var d := s.def()
-	return count() < capacity() and d.food not in [&"", &"dish", &"drink"] or (s.id == &"bone" and kind == &"pot" and count() < capacity())
+	if count() >= capacity():
+		return false
+	return s.def().food not in [&"", &"dish", &"drink"] or Recipes.names(kind, s.id)
 
 
 func add(s: ItemStack) -> void:
 	if t > 0.0:   # Late ingredients hold the rest back.
-		t *= float(count()) / (count() + s.count)
+		var share := float(count()) / (count() + s.count)
+		t *= share
+		warmth *= share
 		_told = false
 	for c in contents:
 		if c.id == s.id and c.prep == s.prep:
@@ -58,6 +62,7 @@ func advance(seconds: float, heat: float) -> void:
 	var dry := kind == &"pot" and not contents.any(func(s: ItemStack) -> bool: return s.def().food in [&"water", &"dairy", &"berry", &"sweetener"])
 	var step := seconds * lerpf(0.35, 1.3, heat) / dur * (1.7 if dry else 1.0)
 	var before := t
+	warmth += step * heat
 	t += step
 	if kind == &"pot":
 		settle = minf(settle + seconds * lerpf(0.4, 1.4, heat) / 15.0, 1.0)
@@ -85,7 +90,7 @@ func care() -> float:
 	if kind == &"bowl":
 		return smoothstep(1.0, 6.0, stirs) * (1.0 - smoothstep(9.0, 14.0, stirs))
 	var r := recipe()
-	if kind == &"pan":
+	if kind in [&"pan", &"grill"]:
 		if r and not r.turn:
 			return 1.0
 		return 0.15 if turned_at < 0.0 else 1.0 - clampf(absf(turned_at - 0.5) - 0.12, 0.0, 0.45) * 1.8
@@ -94,9 +99,15 @@ func care() -> float:
 	return 1.0 - clampf(stuck / maxf(t * 0.6, 0.2), 0.0, 1.0) if kind == &"pot" else 1.0
 
 
+## Average heat so far, or -1.
+func heat() -> float:
+	return warmth / t if t > 0.05 else -1.0
+
+
 func empty() -> void:
 	contents.clear()
 	t = 0.0
+	warmth = 0.0
 	settle = 0.0
 	stuck = 0.0
 	stirs = 0.0
@@ -113,7 +124,7 @@ func state_text() -> String:
 
 
 func to_dict() -> Dictionary:
-	return {c = contents.map(func(s: ItemStack) -> Dictionary: return s.to_dict()), t = t, settle = settle, stuck = stuck, stirs = stirs, turned = turned_at}
+	return {c = contents.map(func(s: ItemStack) -> Dictionary: return s.to_dict()), t = t, settle = settle, stuck = stuck, stirs = stirs, warmth = warmth, turned = turned_at}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -126,5 +137,6 @@ func from_dict(d: Dictionary) -> void:
 	settle = d.get("settle", 0.0)
 	stuck = d.get("stuck", 0.0)
 	stirs = d.get("stirs", 0.0)
+	warmth = d.get("warmth", t * 0.6)
 	turned_at = d.get("turned", -1.0)
 	_told = t >= 1.0

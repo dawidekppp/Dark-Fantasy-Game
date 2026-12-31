@@ -161,6 +161,8 @@ func problem(kind: String) -> String:
 		return "You have it already"
 	if not d.has("coins"):
 		return "Not for sale"
+	if game.book.rank() < int(d.get("rank", 0)):
+		return "Needs %s" % ShopBook.RANKS[int(d.rank)].to_lower()
 	if game.book.money < int(d.coins):
 		return "Needs %d coins" % int(d.coins)
 	if game.property.count(&"plank") < int(d.get("planks", 0)):
@@ -209,12 +211,16 @@ func move(p: Dictionary, at: Vector2, turn: int, level: int) -> String:
 ## Why it has to stay, or "".
 func keep_reason(p: Dictionary) -> String:
 	var d: Dictionary = kinds()[p.kind]
-	if d.has("one") and p.kind != "cold":
+	if d.has("one") and not p.kind in ["cold", "workbench", "stove"]:
 		return "The shop needs it"
 	if d.has("sells") and pieces.filter(func(q: Dictionary) -> bool: return kinds()[q.kind].has("sells")).size() < 2:
 		return "The last shelf stays"
 	if p.kind == "rack" and game.shop.storage.bulk() > game.shop.storage.max_bulk - float(d.litres):
 		return "Too much is stored on it"
+	if d.has("own") and game.shop.stores.has(p.id) and not game.shop.stores[p.id].stacks.is_empty():
+		return "Empty it first"
+	if p.kind == "stove" and game.shop.kitchen.vessels.stove_pot.count() + game.shop.kitchen.vessels.stove_pan.count() > 0:
+		return "Something is cooking on it"
 	if p.kind == "cold" and not game.shop.cold.stacks.is_empty():
 		return "Empty it first"
 	return ""

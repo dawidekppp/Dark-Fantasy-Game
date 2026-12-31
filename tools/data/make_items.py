@@ -161,6 +161,28 @@ grave_perfume|Gravebloom perfume|trade||180|0.2|0.2|2|10|0||Sweet, dark, faintly
 frost_ink|Frost ink|trade||340|0.2|0.2|3|10|0||Writing that shows only when the page is cold.
 moon_elixir|Moon elixir|medicine||640|0.3|0.3|4|5|0||Silver light in a bottle. It mends what sleep cannot.
 murky_mixture|Murky mixture|medicine||3|0.3|0.3|0|10|0||It separates. Then it looks at you.
+fried_fish|Fried fish|food|dish|38|0.5|0.6|0|10|3||Crisp in its flour coat. Eaten with the fingers, burnt fingers and all.
+grilled_vegetables|Grilled vegetables|food|dish|18|0.4|0.5|0|10|4||Charred at the edges, sweet in the middle.
+meat_skewers|Meat skewers|food|dish|30|0.4|0.5|0|10|3||Meat and onion on a stick, straight off the embers.
+crab_boil|Crab boil|food|dish|64|0.7|0.8|1|10|2||Red shells in a salty broth. Messy, loud, worth it.
+cloudberry_cream|Cloudberry cream|food|dish|60|0.3|0.3|1|10|2||Marsh gold beaten into cold milk. Gone in four spoonfuls.
+grave_compote|Gravecurrant compote|food|dish|132|0.4|0.3|2|10|30||Black, sweet, and warm all the way down. Nobody asks where the berries grew.
+haunch_feast|Haunch of the old beast|food|dish|270|1.5|2|3|5|5||A whole table's worth of dark meat under a honey crust.
+frost_custard|Frost custard|food|dish|310|0.4|0.4|3|10|12||Cold enough to smoke. It never quite melts.
+dried_herbs|Dried herbs|ingredient|herb|7|0.02|0.1|0|40|0|grind|Hung until they rustle. They keep all winter and lose nothing but water.
+poultice|Herb poultice|medicine||24|0.1|0.2|0|20|0||Dried herbs in fat, wrapped in cloth. Draws the heat out of a wound.
+bone_charm|Bone charm|trade||21|0.1|0.1|0|20|0||A carved knuckle on a cord. People swear by it, quietly.
+claw_necklace|Claw necklace|trade||96|0.3|0.2|1|10|0||Three claws and a story. The story adds to the price.
+quill|Goose-grey quill|trade||9|0.01|0.05|0|40|0||Cut, hardened in warm sand and split.
+horn_cup|Horn cup|trade||42|0.3|0.6|0|10|0||Scraped so thin that ale glows through it.
+shell_beads|Shell beads|trade||40|0.1|0.1|0|20|0||The sea, on a string.
+quartz_pendant|Quartz pendant|trade||68|0.1|0.1|1|20|0||Clear stone bound in sinew and copper light.
+clay_jug|Clay jug|trade||17|1.2|1.8|0|10|0||Turned by hand and dried slowly by the fire. Slightly crooked.
+shell_shield|Crab-shell shield|tool||175|3.5|9|1|3|0||Lighter than oak and harder to split.
+bear_mantle|Bear mantle|trade||240|5|12|1|2|0||Heavy as a hand on the shoulder.
+eye_lantern|Watcher's lantern|monster||360|1.6|3|3|3|0||The eye still turns toward whatever moves in the dark.
+scale_amulet|Scale amulet|monster||690|0.5|0.3|4|5|0||An old scale set in silver. It is always a little warm.
+heartstone|Heartstone|monster||860|2|1.2|4|3|0||What is left of a troll's heart after three days in salt and silver. It ticks.
 formula_page|Alchemist's formula|artifact||30|0.01|0.05|1|10|0||Cramped notes and a burn mark. Read it from your pack to learn a mixture.
 '''
 o={}

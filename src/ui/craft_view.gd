@@ -43,7 +43,7 @@ func enter(u: GameUi, id: String) -> void:
 	side.add_child(_gauge)
 	_bar = GamePanel.bar(0.0, UiKit.MOSS, 390)
 	side.add_child(_bar)
-	var tool: StringName = {smithy = &"hammer", workshop = &"hammer", tannery = &"scraper", weaver = &"shuttle"}.get(id, &"")
+	var tool: StringName = {smithy = &"hammer", workshop = &"hammer", bench = &"hammer", tannery = &"scraper", weaver = &"shuttle"}.get(id, &"")
 	if tool != &"":
 		_tool = LabBench.model(tool)
 		game.add_child(_tool)
@@ -77,7 +77,7 @@ func _give_back() -> void:
 
 ## Material from the supplies, the rack and the pack.
 func sources() -> Array[Inventory]:
-	return [place.input, place.output, game.pack]
+	return place.stores() + ([game.pack] as Array[Inventory])
 
 
 func begin(c: CraftDef) -> bool:
@@ -155,7 +155,8 @@ func refresh() -> void:
 			game.world.hud.toast("Something is missing."), 260)
 	go.disabled = (hands != null and not hands.is_done()) or not place.knows(craft) or not place.missing(craft, sources()).is_empty() or not place.burn_fuel(false)
 	buttons.add_child(go)
-	buttons.add_child(GamePanel.small_button("Orders and people", func() -> void: ui.open_works(place.id)))
+	if not place.shared():
+		buttons.add_child(GamePanel.small_button("Orders and people", func() -> void: ui.open_works(place.id)))
 
 
 func _pick(c: CraftDef) -> void:
@@ -255,7 +256,7 @@ func _move_tool(delta: float) -> void:
 	_swing = move_toward(_swing, 0.0, delta * 5.0)
 	var live := hands != null and not hands.is_done()
 	match place.id:
-		"smithy", "workshop":
+		"smithy", "workshop", "bench":
 			var lift := 0.05 + (0.2 * absf(cos(hands.phase * 0.5)) if live else 0.16)
 			lift = lerpf(lift, 0.01, _swing)
 			_tool.global_transform = _at * Transform3D(Basis(Vector3.UP, -0.9) * Basis(Vector3.BACK, 0.45 * (1.0 - _swing)), Vector3(0.0, 0.03 + lift, 0.0))

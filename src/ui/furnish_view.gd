@@ -2,7 +2,7 @@ class_name FurnishView
 extends Control
 ## The shop from above with the ceiling lifted off: pick up furniture, turn it, set it down, buy more or put it away.
 
-const CATS: Array[String] = ["Selling", "Storage", "Living", "Decoration"]
+const CATS: Array[String] = ["Selling", "Storage", "Working", "Living", "Decoration"]
 const GRID := 0.05
 
 var ui: GameUi

@@ -7,7 +7,7 @@ var panel: GamePanel
 var station: Control                 ## StationView, CraftView or AlchemyView.
 
 var _root := Control.new()
-var _shade := ColorRect.new()
+var _shade := Floor.new()
 var _host := CenterContainer.new()
 var _prompt := HBoxContainer.new()
 var _ring := HoldRing.new()
@@ -53,6 +53,7 @@ func setup(g: Gameplay) -> void:
 	_shade.color = Color(0, 0, 0, 0.45)
 	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_shade.visible = false
+	_shade.ui = self
 	_root.add_child(_shade)
 	_host.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -301,14 +302,40 @@ func open_station(kind: String) -> void:
 	_take_mouse(true)
 
 
+## The preparation table: lay out ingredients, see what could come of them, try new things.
+func open_prep() -> void:
+	_open(PrepPanel.new(), "Preparation table")
+
+
 func _input(event: InputEvent) -> void:
 	if not is_busy() or event.is_echo() or not event is InputEventKey:
+		return
+	if get_viewport().gui_get_focus_owner() is LineEdit:   # Typing in a search field.
+		if event.is_action_pressed("pause"):
+			get_viewport().gui_release_focus()
+			get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("pause") or (event.is_action_pressed("inventory") and panel) or (event.is_action_pressed("recipes") and panel) or (event.is_action_pressed("journal") and panel) or (event.is_action_pressed("interact") and not (station and station.keeps_key(event))):
 		close()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("map"):
 		get_viewport().set_input_as_handled()
+
+
+class Floor extends ColorRect:
+	## Everything outside the window. Goods dragged here are put on the ground.
+	var ui: GameUi
+
+	func _can_drop_data(_p: Vector2, d: Variant) -> bool:
+		return d is Dictionary and d.get("from") is Inventory
+
+	func _drop_data(_p: Vector2, d: Variant) -> void:
+		var from: Inventory = d.from
+		if d.stack in from.stacks:
+			var g := ui.game
+			g.drop_stack(from.take(d.stack, int(d.n)), g.world.player.global_position + Basis(Vector3.UP, g.world.player.facing()) * Vector3(0, 0, 0.9))
+			g.sound(&"place")
+			ui.refresh()
 
 
 class HoldRing extends Control:

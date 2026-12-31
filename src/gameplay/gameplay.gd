@@ -13,6 +13,7 @@ var world: World
 var pack := Inventory.new("Pack", 60.0)
 var hands: ItemStack                    ## A heavy thing carried in both arms.
 var book := ShopBook.new()
+var clues: Dictionary[StringName, Array] = {}  ## Dish not known yet -> parts of its recipe that were worked out.
 var known: Dictionary[StringName, bool] = {}   ## Recipes in the book.
 var cooked: Dictionary[StringName, int] = {}   ## Dishes made, and best quality below.
 var best: Dictionary[StringName, float] = {}
@@ -158,7 +159,7 @@ func _tick_goods(hours: float) -> void:
 	if world.at_home:
 		shop.age(hours)
 	for p in production.works.values():
-		if p.id != "kitchen":
+		if not p.shared():
 			p.input.age(hours)
 			p.output.age(hours)
 	boats.age(hours)
@@ -381,6 +382,34 @@ func learn(id: StringName) -> void:
 	world.hud.announce(Recipes.of(id).title, "A new recipe for the book")
 
 
+## Tries ingredients together and notes what belongs in a dish that is not in the book. Returns what was found out.
+func taste(things: Array[ItemStack]) -> String:
+	var best_r: RecipeDef = null
+	var found: Array[int] = []
+	for r: RecipeDef in Recipes.all().values():
+		if known.has(r.id):
+			continue
+		var fits: Array[int] = []
+		for i in r.need.size():
+			if not i in clues.get(r.id, []) and things.any(func(s: ItemStack) -> bool: return s.id != &"water" and RecipeDef.fits(r.need[i], s.id)):
+				fits.append(i)
+		if fits.size() > found.size():
+			found = fits
+			best_r = r
+	if best_r == null:
+		return "Nothing you did not know. It belongs in dishes you can make already, or in none."
+	var have: Array = clues.get(best_r.id, [])
+	have.append_array(found)
+	clues[best_r.id] = have
+	var where := String(RecipeDef.VESSEL_NAMES[String(best_r.vessel)]).to_lower()
+	var left := best_r.need.filter(func(p: Dictionary) -> bool: return not best_r.need.find(p) in have and p.any != ["water"]).size()
+	if left == 0:
+		clues.erase(best_r.id)
+		learn(best_r.id)
+		return "That is it. You write down: %s." % best_r.title.to_lower()
+	return "There is a dish for the %s in this: %s. %d more to find." % [where, ", ".join(found.map(func(i: int) -> String: return RecipeDef.part_text(best_r.need[i]))), left]
+
+
 func note_cooked(id: StringName, n: int, quality: float) -> void:
 	cooked[id] = cooked.get(id, 0) + n
 	best[id] = maxf(best.get(id, 0.0), quality)
@@ -420,7 +449,7 @@ func sound(id: StringName, at := Vector3.INF, db := 0.0) -> void:
 
 ## What goes with the player, at home and away.
 func carried_to_dict() -> Dictionary:
-	var d := {pack = pack.to_dict(), book = book.to_dict(), known = known.keys(), cooked = cooked.duplicate(), best = best.duplicate(), alchemy = alchemy.to_dict(), tonics = tonics.to_dict(),
+	var d := {pack = pack.to_dict(), book = book.to_dict(), known = known.keys(), clues = clues.duplicate(true), cooked = cooked.duplicate(), best = best.duplicate(), alchemy = alchemy.to_dict(), tonics = tonics.to_dict(),
 		contracts = contracts.to_dict(), goals = goals.to_dict(), tally = tally.duplicate(), beasts = beasts.duplicate(), seen_beasts = seen_beasts.keys(), hours = _hours, journeys = journeys.to_dict()}
 	if hands:
 		d.hands = hands.to_dict()
@@ -435,6 +464,9 @@ func carried_from_dict(d: Dictionary) -> void:
 	for k: String in d.get("known", []):
 		if Recipes.of(StringName(k)):
 			known[StringName(k)] = true
+	for k: String in d.get("clues", {}):
+		if Recipes.of(StringName(k)):
+			clues[StringName(k)] = d.clues[k].map(func(i: Variant) -> int: return int(i))
 	for k: String in d.get("cooked", {}):
 		cooked[StringName(k)] = int(d.cooked[k])
 	for k: String in d.get("best", {}):
