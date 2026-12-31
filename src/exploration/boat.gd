@@ -179,7 +179,14 @@ func _physics_process(delta: float) -> void:
 	_rock = _rock.lerp(Vector3.ZERO, 1.0 - exp(-delta * 0.9))
 	var swell: float = game.world.env.state.storm * 0.09 * smoothstep(3.0, 14.0, -game.world.data.height_at(global_position.x, global_position.z))
 	_hull.rotation = tilt * (1.0 + swell * 30.0) + _rock * cos(_t * 4.2) - Vector3(clampf((60.0 - hull) / 60.0, 0.0, 1.0) * 0.05, 0, 0)
-	_hull.position.y = -0.16 + sin(_t * 1.1) * 0.025
+	var sea := game.world.below
+	var fwd := global_basis.z * 1.6
+	var side := global_basis.x * 0.7
+	var o := global_position
+	var lift := sea.wave_at(o.x, o.z)   # It rides the waves that the water draws.
+	_hull.position.y = -0.16 + sin(_t * 1.1) * 0.025 + lift - swell * 1.6
+	_hull.rotation.x += atan2(sea.wave_at(o.x - fwd.x, o.z - fwd.z) - sea.wave_at(o.x + fwd.x, o.z + fwd.z), 3.2) * 0.7
+	_hull.rotation.z += atan2(sea.wave_at(o.x + side.x, o.z + side.z) - sea.wave_at(o.x - side.x, o.z - side.z), 1.4) * 0.35
 	_row(delta, push, turn)
 
 

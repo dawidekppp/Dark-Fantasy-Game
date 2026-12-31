@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://krcvyl1vvcmp"
-path="res://.godot/imported/vent.glb-fa6de0969a2dc8893173602d8a23e062.scn"
+uid="uid://damk2v483ehjn"
+path="res://.godot/imported/smoker.glb-aa6486e4786761ee34845081748c50e9.scn"
 
 [deps]
 
-source_file="res://assets/models/sea/vent.glb"
-dest_files=["res://.godot/imported/vent.glb-fa6de0969a2dc8893173602d8a23e062.scn"]
+source_file="res://assets/models/sea/smoker.glb"
+dest_files=["res://.godot/imported/smoker.glb-aa6486e4786761ee34845081748c50e9.scn"]
 
 [params]
 

@@ -175,7 +175,7 @@ func _set_target(t: Node3D) -> void:
 	_held = 0.0
 	if t:
 		var v: Node3D = t.interact_visual() if t.has_method("interact_visual") else t
-		if v:
+		if v and _player.seat == null:   # No glow round the boat one sits in.
 			var meshes := v.find_children("*", "MeshInstance3D", true, false)
 			if v is MeshInstance3D:
 				meshes.append(v)

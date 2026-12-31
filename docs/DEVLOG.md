@@ -2,6 +2,40 @@
 
 Newest session first.
 
+## Session 8, 2026-12-31: the ocean and its legends
+
+How it is built: [OCEAN.md](OCEAN.md).
+
+### Implemented
+
+| Area | What is there |
+|---|---|
+| Swimming | Dive and rise, breath, cold, drowning; boats and swimmers ride the waves; the sword thrusts under water and from a boat |
+| Under water | Own view with shafts of light, light patterns on the floor, haze, bubbles and light that fades with depth |
+| Sea floor | Kelp forests, seagrass, corals, reefs, spires; eight kinds of places (sunken ship, drowned ruin, cave with air, pearl bed, ore, rock gate, hot vents, whale skeleton) |
+| Life | Four kinds of shoals, jellies, seal, shark, ray, eel, whale, each with its own behaviour |
+| Megalodon, kraken | One legend in 3 to 14 of 100 deeper sea expeditions. Clues first, then an encounter with a way out |
+| Goods | 41: ingredients, 5 dishes, 3 brews, gear for divers, jewellery, trophies, artifacts, and a harbour beacon to build |
+| Region | "The Open Deep", opens after six safe returns |
+| Sound | Two beds for under water, voices for seven animals |
+
+### Tested
+
+| Check | Result |
+|---|---|
+| `test_ocean`, parts dive, sites, life, megalodon, kraken, save, odds, goods, cost | 0 failures in the last run of each |
+| `test_ocean part=old`: an expedition saved by the code of 0.7.0 | opens, gets its sea, and the way home works |
+| `test_expedition part=trip` at the coast and in the open deep | 0 failures |
+| Game logic per frame, without drawing | 0.8 to 1.2 ms at sea, 0.8 ms on land |
+
+### Not done, not tested
+
+- Nobody has played it. Difficulty, the length of a breath and prices are guesses.
+- Frame rate on a real graphics card, the sounds by ear, a Windows build with the sea.
+- The body of the kraken is seen only by a diver. Its arms bend by code, they do not collide with each other.
+- Cooking and brewing the new recipes by hand was not tried in a test; the tables were checked.
+- The rower does not pull the oars with a body animation.
+
 ## Session 7, 2026-12-31: the complete gameplay loop (version 0.7.0)
 
 ### Implemented

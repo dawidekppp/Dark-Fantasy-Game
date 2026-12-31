@@ -26,6 +26,7 @@ var breath := 100.0
 var mode := Mode.GROUND
 var biome := 0
 var water_level := -INF
+var swell := 0.0                 ## Height of the wave at the player, set by World.
 var underwater := false
 var in_current := false
 var lantern_on := false
@@ -167,6 +168,8 @@ func _physics_process(delta: float) -> void:
 	var ground := data.height_at(p.x, p.z)
 	biome = data.biome_at(p.x, p.z, ground)
 	water_level = SeaAir.level_at(p, data.water_level_at(p.x, p.z, ground))
+	if water_level == WorldData.SEA_LEVEL:
+		water_level += swell
 	var depth := water_level - p.y
 	underwater = depth > 1.62
 	if seat:
@@ -199,6 +202,7 @@ func _physics_process(delta: float) -> void:
 	var lean := clampf(-atan2(velocity.y, maxf(flat.length(), 0.6)), -1.15, 1.15) if mode == Mode.SWIM and underwater and velocity.length() > 0.7 else 0.0
 	_lean = lerpf(_lean, lean, 1.0 - exp(-delta * 5.0))
 	_model.rotation.x = _lean
+	_model.rotation.z = 0.0
 	_model.position = Vector3(0, 1.1, 0) - _model.basis * Vector3(0, 1.1, 0) if absf(_lean) > 0.01 else Vector3.ZERO
 	move_and_slide()
 	_safety(ground)
@@ -224,6 +228,7 @@ func _ride(delta: float) -> void:
 	_fall_speed = 0.0
 	_wish = Vector3.ZERO
 	_yaw = atan2(t.basis.z.x, t.basis.z.z)
+	_model.rotation = t.basis.orthonormalized().get_euler()   # Leans with the boat.
 	_model.rotation.y = _yaw
 	_apply_vitals(delta, false)
 	if health > 0.0:
@@ -289,7 +294,7 @@ func _swim(delta: float, wish: Vector3, depth: float) -> void:
 		target.y += 0.35
 	in_current = false
 	var p := global_position
-	if data.river_at(p.x, p.z).x < 12.0 and p.y > -6.0 and data.lake_at(p.x, p.z) < 0 and water_level > 0.05:
+	if data.river_at(p.x, p.z).x < 12.0 and p.y > -6.0 and data.lake_at(p.x, p.z) < 0 and water_level - swell > 0.05:
 		target += _river_flow(p) * 1.4
 	var over := Vector3(clampf(absf(p.x) - EDGE, 0.0, 300.0) * -signf(p.x), 0, clampf(absf(p.z) - EDGE, 0.0, 300.0) * -signf(p.z))
 	if over != Vector3.ZERO:

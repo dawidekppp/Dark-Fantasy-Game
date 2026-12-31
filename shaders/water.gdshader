@@ -48,7 +48,7 @@ void fragment() {
 	}
 	float dist = length(VERTEX);
 	float str = (is_ocean ? 0.42 + storminess * 0.4 : 0.22) * (0.5 + 0.5 * wind_strength) / (1.0 + dist * 0.004);
-	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz * (FRONT_FACING ? 1.0 : -1.0) + vec3(n.x, 0.0, n.y) * str);
+	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz * (FRONT_FACING || under_tint.a < 0.5 ? 1.0 : -1.0) + vec3(n.x, 0.0, n.y) * str);
 	vec2 off = n.xy * 0.035 / (1.0 + dist * 0.06);
 	float d0 = texture(depth_tex, SCREEN_UV + off).r;
 	vec4 up = INV_PROJECTION_MATRIX * vec4((SCREEN_UV + off) * 2.0 - 1.0, d0, 1.0);
@@ -63,6 +63,10 @@ void fragment() {
 	vec3 absorb = mix(is_ocean ? vec3(0.42, 0.17, 0.13) : vec3(0.60, 0.32, 0.30), vec3(1.5, 1.35, 2.0), swamp);
 	vec3 deep = mix(is_ocean ? vec3(0.006, 0.020, 0.026) : vec3(0.010, 0.020, 0.018), vec3(0.018, 0.019, 0.008), swamp);
 	vec3 T = exp(-absorb * depth);
+	if (is_ocean) {   // What lies deep gets less light, however steeply one looks at it.
+		float under = wpos.y - (INV_VIEW_MATRIX * vec4(up.xyz / up.w, 1.0)).y;
+		T *= exp(-max(under, 0.0) * vec3(0.30, 0.17, 0.15));
+	}
 	vec3 behind = textureLod(screen_tex, SCREEN_UV + off, clamp(depth * 0.5, 0.0, 3.0)).rgb;
 	float fn = texture(noise_tex, wpos.xz * 0.22 + n.xy * 0.08).r * 0.6 + texture(noise_tex, wpos.xz * 0.07 - wind_time * 0.01).g * 0.4;
 	float foam = 0.0;
@@ -87,7 +91,7 @@ void fragment() {
 	EMISSION = behind * T * (1.0 - foam) * (1.0 - fres * 0.9);
 	ROUGHNESS = mix(1.0, mix(0.07 + dist * 0.00012, 0.7, foam), edge);
 	SPECULAR = 0.5 * edge;
-	if (!FRONT_FACING) {
+	if (!FRONT_FACING && under_tint.a > 0.5) {   // The backs of high waves are not the surface seen from below.
 		// From below: the sky only shows through a round window overhead, the rest mirrors the water.
 		float c = abs(dot(normalize((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz), wn));
 		vec3 sky = textureLod(screen_tex, clamp(SCREEN_UV + n.xy * 0.09, vec2(0.002), vec2(0.998)), 1.5).rgb;

@@ -122,6 +122,7 @@ func _legend(delta: float, p: Vector3) -> void:
 	_interest += delta
 	if _omen == 0 and _interest > NOTICE * 0.4:
 		_omen = 1
+		world.env.set_weather(&"mist" if legend == "megalodon" else &"cloudy")   # The sky knows it first.
 		world.hud.toast("The water has gone quiet. Not a fish anywhere.")
 	elif _omen == 1 and _interest > NOTICE * 0.75:
 		_omen = 2
@@ -160,6 +161,7 @@ func told(what: String) -> void:
 	_told[what] = true
 	match what:
 		"fin":
+			world.env.set_weather(&"cloudy")
 			world.hud.announce("The Drowner", "Older than the harbours. The shallows are your friend")
 		"bump":
 			world.hud.toast("It has felt how heavy you are. Row for the shallows, or turn hard when it charges.")
@@ -167,6 +169,7 @@ func told(what: String) -> void:
 			world.hud.announce("The Kraken", "The sea stands up around you")
 			get_tree().create_timer(4.0, false).timeout.connect(func() -> void: world.hud.toast("Hold still. It is looking at you."))
 		"angry":
+			world.env.set_weather(&"storm")
 			world.hud.toast("Watch which arm leans back. An arm that has struck lies still for a moment.")
 
 
@@ -176,6 +179,7 @@ func note_escape(dt: float) -> void:
 
 func _close(how: String) -> void:
 	fate = how
+	world.env.set_weather(&"cloudy")
 	_told.clear()
 	_omen = 0
 	game.count("legends")

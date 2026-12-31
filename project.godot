@@ -68,7 +68,7 @@ snow_cover={
 }
 under_tint={
 "type": "color",
-"value": Color(0.05, 0.14, 0.15, 1)
+"value": Color(0.05, 0.14, 0.15, 0)
 }
 storminess={
 "type": "float",

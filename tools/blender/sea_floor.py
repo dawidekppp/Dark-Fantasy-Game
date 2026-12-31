@@ -161,9 +161,9 @@ def reef():
     def f(P): return ell(P, (0, 0, -.6), (6.5, 4.5, 2.6)) + 3.0 * nz(P, .3, 5) + 1.5 * nz(P, .85, 2)
     rockmesh('reef', f, (-9, -7, -2), (9, 7, 4), .26, 3600)
 @model
-def vent():
+def smoker():
     def f(P): r = 1.5 * np.exp(-np.clip(P[..., 2], 0, 9) * .55) + .42; c = np.hypot(P[..., 0] - .35 * np.sin(P[..., 2] * .8), P[..., 1]); return np.maximum(np.maximum(c - r, P[..., 2] - 5.4), -(c - .24)) + .9 * nz(P, .7, 4) + .3 * nz(P, 2.2, 6)
-    rockmesh('vent', f, (-3, -3, -1), (3, 3, 6), .14, 2600, 'rock_red')
+    rockmesh('smoker', f, (-3, -3, -1), (3, 3, 6), .14, 2600, 'rock_red')
 
 # ------------------------------------------------------------------ the ship
 @model

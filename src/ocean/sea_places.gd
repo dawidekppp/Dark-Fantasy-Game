@@ -11,8 +11,8 @@ const KINDS := {
 	pearl_bed = [["Pearl bed", "The White Table", "Oyster ground"], [6.0, 22.0], 2, 3, 1, 0.92],
 	sea_vein = [["Drowned vein", "The Green Seam", "Ore reef"], [12.0, 46.0], 2, 3, 1, 0.86],
 	sea_gate = [["The Tide Gate", "The Arch of Teeth", "Door to Nowhere"], [18.0, 48.0], 1, 2, 1, 0.90],
-	vent_field = [["The Smoking Floor", "The Kettles", "Hell's Chimneys"], [40.0, 96.0], 1, 2, 0, 0.90],
-	whale_fall = [["The Old Whale", "The Long Ribs"], [30.0, 90.0], 1, 1, 0, 0.90],
+	vent_field = [["The Smoking Floor", "The Kettles", "Hell's Chimneys"], [30.0, 56.0], 1, 2, 0, 0.90],
+	whale_fall = [["The Old Whale", "The Long Ribs"], [26.0, 54.0], 1, 1, 0, 0.90],
 }
 ## type: [distance of the loose finds, how many, crates, common, rare]. Same tables as Loot.PLACES.
 const LOOT := {
@@ -92,7 +92,7 @@ static func build(b: PlaceBuilder, type: String) -> void:
 				var a := i * TAU / 5.0 + r.randf() * 0.6
 				var d := r.randf_range(3.0, 9.0)
 				var size := r.randf_range(0.6, 1.4)
-				b.put(&"vent", cos(a) * d, sin(a) * d, r.randf() * TAU, {size = size, sink = 0.3})
+				b.put(&"smoker", cos(a) * d, sin(a) * d, r.randf() * TAU, {size = size, sink = 0.3})
 				b.after(func() -> void: _smoke(b, b.ground(cos(a) * d, sin(a) * d) + Vector3(0, 5.2 * size, 0), size))
 		"whale_fall":
 			b.put(&"giant_ribs", 0, 0, 0.0, {sink = 0.5})
@@ -135,8 +135,8 @@ static func _air(b: PlaceBuilder) -> void:
 		cap.name = "glow%d" % i
 	var l := OmniLight3D.new()
 	l.light_color = Color(0.35, 0.85, 0.8)
-	l.light_energy = 1.5
-	l.omni_range = 13.0
+	l.light_energy = 3.2
+	l.omni_range = 16.0
 	l.position = Vector3(0, 6.6, -3.5)
 	holder.add_child(l)
 

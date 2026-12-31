@@ -231,6 +231,7 @@ func _focus_all() -> void:
 	places.set_focus(p)
 	var cam := rig.camera.global_position
 	var under := below.look(cam)
+	player.swell = below.wave_at(player.global_position.x, player.global_position.z)
 	env.sheltered = not Rooms.at(cam).is_empty() or (at_home and (gameplay.shop.is_inside(cam) or gameplay.sites.under_glass(cam)))
 	env.set_focus(cam, Biomes.of(maxi(_biome, 0)), under)
 	var room := Rooms.at(p + Vector3(0, 1.0, 0))

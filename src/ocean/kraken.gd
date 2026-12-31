@@ -20,6 +20,8 @@ var _next := 3.0
 var _busy: Tentacle
 var _held: Tentacle                ## The arm that has got the player.
 var _grip := 0.0
+var _calm := 0.0
+var _froth := 0.0
 var _spot := Vector3.ZERO
 var _ready_arms := false
 
@@ -66,6 +68,8 @@ func live(dt: float) -> void:
 	clock += dt
 	var p := eco.player
 	var safe := not (brain as LegendBrain).reachable() or SeaFloor.depth_at(data, p.global_position.x, p.global_position.z) < 16.0
+	_calm = _calm + dt if safe else 0.0   # A wave over the head is no escape.
+	safe = _calm > 2.5
 	brain.target = p if mood == Mood.FIGHT and not safe else null
 	match mood:
 		Mood.OMEN:
@@ -260,6 +264,12 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(_boil):
 		_boil.global_position = Vector3(_spot.x, 0.06, _spot.z)
 		_boil.emitting = mood in [Mood.OMEN, Mood.RISE]
+	_froth -= delta
+	if _froth < 0.0:   # Foam where the arms break the surface.
+		_froth = 0.45
+		for t in arms:
+			if t.is_up() or t.act == Tentacle.Act.RISE:
+				SeaFx.foam(eco, Vector3(t.post.x, 0, t.post.z), 1.5)
 	var dark := clampf(1.0 - eco.player.global_position.distance_to(_spot) / 40.0, 0.0, 1.0)
 	ocean.world.below.ink = maxf(ocean.world.below.ink, 0.10 * dark if mood != Mood.LEAVE else 0.0)
 

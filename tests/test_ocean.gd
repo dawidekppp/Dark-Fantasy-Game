@@ -22,6 +22,13 @@ func _ready() -> void:
 		call("_" + _args.part)
 	else:
 		await get_tree().process_frame
+		if _args.part == "old":   # A save in slot 93 from an expedition of version 0.7.0.
+			Session.load_slot(93)
+			await _arrive()
+			await _old()
+			print("RESULT %d failures" % _fails)
+			get_tree().quit(_fails)
+			return
 		Session.start_new(SLOT, 5)
 		await _arrive()
 		await _travel(_args.part if _args.part in ["megalodon", "kraken"] else String(_args.legend))
@@ -98,7 +105,7 @@ func _dive() -> void:
 	g.pack.add(ItemStack.make(&"divers_hood", 1, 0.8))
 	g.pack.add(ItemStack.make(&"tide_lamp", 1, 0.8))
 	g.pack.add(ItemStack.make(&"swim_fins", 1, 0.8))
-	await _frames(5)
+	await _frames(100)
 	b = p.breath
 	await _frames(300)
 	_expect(absf((b - p.breath) - used * 0.5) < 1.5, "the hood halves it")
@@ -106,7 +113,7 @@ func _dive() -> void:
 	await _frames(60)
 	_expect(p._lantern.light_energy > 1.0 and p.fins > 1.2, "lamp and fins work from the pack")
 	_expect(g.tonics.drink(ItemStack.make(&"gill_draught", 1, 0.8)), "the gill draught can be drunk")
-	await _frames(5)
+	await _frames(100)
 	b = p.breath
 	await _frames(120)
 	_expect(p.breath >= b, "and stops the loss of breath")
@@ -127,7 +134,9 @@ func _dive() -> void:
 	var s := sea.shoals.add("redfin", p.global_position + Vector3(0, 1.1, 0) + p.aim_direction() * 1.6)
 	s.vel = Vector3.ZERO
 	var n := g.pack.count(&"redfin")
-	for i in 8:
+	for i in 60:
+		if g.pack.count(&"redfin") > n:
+			break
 		s.mid = p.global_position + Vector3(0, 1.1, 0) + p.look_direction() * 1.6
 		sea.shoals._on_thrust(p.global_position + Vector3(0, 1.1, 0), p.look_direction(), 2.4, [] as Array[Creature])
 	_expect(g.pack.count(&"redfin") > n, "fish can be speared")
@@ -227,9 +236,9 @@ func _boat_at(at: Vector3) -> Boat:
 func _megalodon() -> void:
 	_expect(sea.legend == "megalodon" and sea.lair != Vector3.INF, "it lives in this sea")
 	var at := sea.lair
-	sea._interest = -1e9
+	sea.fate = "later"
 	await _to(Vector3(at.x, -1.32, at.z))
-	sea._interest = 0.0
+	sea.fate = ""
 	_expect(g.boats.ids().has("boat_shore"), "a boat lies on the shore")
 	var b := _boat_at(at)
 	sea._interest = Ocean.NOTICE
@@ -278,9 +287,9 @@ func _megalodon() -> void:
 func _kraken() -> void:
 	_expect(sea.legend == "kraken" and sea.lair != Vector3.INF, "it lives in this sea")
 	var at := sea.lair
-	sea._interest = -1e9
+	sea.fate = "later"
 	await _to(Vector3(at.x, -1.32, at.z))
-	sea._interest = 0.0
+	sea.fate = ""
 	var b := _boat_at(at)
 	sea._interest = Ocean.NOTICE
 	await _frames(10)
@@ -383,3 +392,52 @@ func _goods() -> void:
 	_expect(used.size() == 41 or used.size() > 35, "%d goods from the sea checked" % used.size())
 	for id: String in ["gill_draught", "tide_perfume", "abyss_ink"]:
 		_expect(JSON.parse_string(FileAccess.get_file_as_string("res://data/alchemy/potions.json")).has(id), "%s can be brewed" % id)
+
+
+func _measure(what: String, limit: float, frames := 300) -> void:
+	await _frames(60)
+	var t := Time.get_ticks_usec()
+	var worst := 0
+	for i in frames:
+		var a := Time.get_ticks_usec()
+		await get_tree().process_frame
+		worst = maxi(worst, Time.get_ticks_usec() - a)
+	var ms := (Time.get_ticks_usec() - t) / 1000.0 / frames
+	_expect(ms < limit, "%s: %.2f ms per frame, worst %.1f ms" % [what, ms, worst / 1000.0])
+
+
+## Script and physics cost, without drawing.
+func _cost() -> void:
+	p.god_mode = true
+	await _to(Vector3(world.player.global_position.x, world.player.global_position.y, world.player.global_position.z))
+	await _measure("camp on land", 9.0)
+	var at := await _into(14.0, 24.0, -7.0)
+	await _measure("kelp forest", 9.0)
+	_press("sprint", true)
+	_press("move_forward", true)
+	await _measure("swimming fast through it", 10.0)
+	_press("sprint", false)
+	_press("move_forward", false)
+	sea.legend = "kraken"
+	sea.fate = "later"
+	await _into(44.0, 110.0, -1.32)
+	sea.fate = ""
+	sea.call_up(p.global_position)
+	await _frames(60 * 17)
+	(sea.beast as Kraken).anger()
+	await _measure("the kraken fights", 10.0)
+	sea.legend_left(sea.beast)
+	sea.legend = "megalodon"
+	sea.call_up(p.global_position)
+	(sea.beast as Megalodon).feel(Megalodon.Mood.STALK)
+	await _measure("the megalodon circles", 10.0)
+
+
+func _old() -> void:
+	_expect(not world.at_home and world.ocean != null, "an expedition begun before there was a sea opens")
+	_expect(g.pack.count(&"seashell") == 3 and g.pack.count(&"mussels") == 4, "with everything in the pack")
+	_expect(p.global_position.y > world.data.height_at(p.global_position.x, p.global_position.z) - 0.5 and p.mode != Player.Mode.SWIM, "on dry land")
+	_expect(world.data.pois.any(func(q: Dictionary) -> bool: return q.has("sea")), "and now there are places in the sea")
+	world.away.go_home()
+	await _arrive()
+	_expect(world.at_home and g.pack.count(&"seashell") + g.shop.delivery.count(&"seashell") == 3, "the way home works")

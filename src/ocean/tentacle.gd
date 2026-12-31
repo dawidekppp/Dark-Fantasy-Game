@@ -158,6 +158,11 @@ func _shape(delta: float) -> void:
 			_want[i] = a.lerp(b, t / share) if t < share else _bezier(b, post, c, d, (t - share) / (1.0 - share))
 		else:
 			_want[i] = _bezier(a, b, c, d, t)
+	if act == Act.SWAY or act == Act.RISE or act == Act.RAISE:   # The tips curl.
+		var bend := 0.75 + 0.55 * sin(phase * 0.6 + out.x * 3.0)
+		for i in range(9, POINTS):
+			var u := (i - 8) / 8.0
+			_want[i] += (-out * 5.5 * u - up * 7.0 * u * u + side * s2 * 2.0 * u) * bend * (1.0 if act != Act.RAISE else 0.35)
 
 
 func advance(delta: float) -> void:
