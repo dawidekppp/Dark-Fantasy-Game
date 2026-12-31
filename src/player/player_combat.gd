@@ -24,9 +24,9 @@ var _dodge := 0.0
 var _dodge_dir := Vector3.ZERO
 var _rest := 0.0                    ## Pause until the next action.
 var _since := 0.0
+var edge := 1.0                    ## Better steel in the pack (Gear).
 var _stagger := 0.0
 var _sword: Node3D
-var edge := 1.0                     ## Better blades in the pack, set by Tonics.
 
 
 func setup(who: Player, sword: Node3D) -> void:

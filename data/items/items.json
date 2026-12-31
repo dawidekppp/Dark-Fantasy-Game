@@ -221,7 +221,7 @@
 	"tide_lamp": {"title": "Tide lamp", "category": "tool", "value": 215.0, "weight": 1.4, "bulk": 2.0, "rarity": 2, "stack": 2, "description": "A gland behind black glass. Carry it, and your lantern burns under water."},
 	"divers_hood": {"title": "Diver's hood", "category": "tool", "value": 195.0, "weight": 1.2, "bulk": 2.4, "rarity": 2, "stack": 2, "description": "Sealskin and oil, with a bladder of air. Carry it, and breath lasts twice as long."},
 	"swim_fins": {"title": "Tidewolf fins", "category": "tool", "value": 150.0, "weight": 0.8, "bulk": 2.0, "rarity": 1, "stack": 2, "description": "Hide stretched over bone. Carry them to swim a third faster."},
-	"leviathan_blade": {"title": "Leviathan blade", "category": "monster", "value": 2700.0, "weight": 2.2, "bulk": 3.4, "rarity": 5, "stack": 1, "description": "The Drowner's tooth in an iron grip. Carry it, and every blow lands half as hard again."},
+	"leviathan_blade": {"title": "Leviathan blade", "category": "monster", "value": 2700.0, "weight": 2.2, "bulk": 3.4, "rarity": 5, "stack": 1, "description": "The Drowner's tooth in an iron grip. Carry it, and every blow lands twice as hard."},
 	"black_mirror": {"title": "Black mirror", "category": "trade", "value": 410.0, "weight": 1.6, "bulk": 1.6, "rarity": 3, "stack": 2, "description": "Brimglass in silver. It shows the room as it was a moment ago."},
 	"beak_crown": {"title": "Crown of the deep", "category": "artifact", "value": 4600.0, "weight": 2.6, "bulk": 4.0, "rarity": 5, "stack": 1, "description": "A beak, silver, and one black pearl. Whoever wears it is not argued with."}
 }

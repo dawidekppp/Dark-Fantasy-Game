@@ -13,7 +13,13 @@ const KINDS := {
 	dust = {size = 0.028, amount = 190, life = 4.0, fall = 0.05, drift = 5.5, wander = 0.7, color = Color(0.66, 0.52, 0.38, 0.45), box = Vector3(14, 3, 14)},
 	drift_snow = {size = 0.03, amount = 260, life = 3.2, fall = 0.35, drift = 7.0, wander = 0.8, color = Color(0.95, 0.97, 1.0, 0.75), box = Vector3(14, 3, 14)},
 	spray = {size = 0.02, amount = 120, life = 3.0, fall = 0.4, drift = 4.0, wander = 0.5, color = Color(0.86, 0.92, 0.95, 0.4), box = Vector3(13, 2.5, 13)},
+	embers = {size = 0.03, amount = 220, life = 8.0, fall = 0.55, drift = 1.2, wander = 0.9, color = Color(1.0, 0.36, 0.08), glow = 4.0, box = Vector3(18, 7, 18)},
+	moths = {size = 0.05, amount = 26, life = 7.0, fall = -0.02, drift = 0.1, wander = 1.6, color = Color(0.16, 0.42, 0.62), spin = true, box = Vector3(12, 2.5, 12), when = "day"},
+	seeds = {size = 0.03, amount = 120, life = 9.0, fall = 0.02, drift = 2.6, wander = 0.7, color = Color(0.95, 0.93, 0.84, 0.7), box = Vector3(16, 4, 16), when = "day"},
+	glints = {size = 0.018, amount = 150, life = 5.0, fall = 0.12, drift = 0.6, wander = 0.5, color = Color(0.85, 0.94, 1.0), glow = 1.6, box = Vector3(12, 4, 12)},
 }
+## Regions with an air of their own.
+const BY_REGION := {jungle = ["spores", "moths", "fireflies", "green_leaves"], plains = ["seeds", "pollen", "fireflies"], peaks = ["drift_snow", "glints"]}
 const BY_BIOME := {
 	WorldData.Biome.GRASSLAND: ["pollen", "fireflies"], WorldData.Biome.TEMPERATE: ["leaves", "fireflies"], WorldData.Biome.ANCIENT: ["spores", "green_leaves"], WorldData.Biome.DARK: ["spores", "leaves"],
 	WorldData.Biome.SWAMP: ["swamp_gas", "fireflies"], WorldData.Biome.WASTELAND: ["dust"], WorldData.Biome.FROZEN: ["drift_snow"], WorldData.Biome.MOUNTAIN: ["dust"], WorldData.Biome.COAST: ["spray"],
@@ -24,10 +30,15 @@ var _emitters: Dictionary[String, GPUParticles3D] = {}
 
 func update(camera_pos: Vector3, biome: int, env: EnvironmentController) -> void:
 	global_position = camera_pos + Vector3(0, 1.0, 0)
-	var wanted: Array = BY_BIOME.get(biome, []) if not env.sheltered and env.state.rain < 0.3 else []
+	var land: Array = BY_REGION.get(Session.place.get("kind", ""), []) if biome != WorldData.Biome.COAST else []
+	var wanted: Array = (land if not land.is_empty() else BY_BIOME.get(biome, [])) if not env.sheltered and env.state.rain < 0.3 else []
 	for k: String in wanted:
 		if not _emitters.has(k):
 			_emitters[k] = _make(k)
+	if env.omen == &"embers" and not env.sheltered:
+		wanted = ["embers"]
+		if not _emitters.has("embers"):
+			_emitters["embers"] = _make("embers")
 	var night := env.is_night()
 	for k: String in _emitters:
 		var d: Dictionary = KINDS[k]

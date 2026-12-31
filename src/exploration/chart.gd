@@ -48,7 +48,7 @@ func hear(id: String) -> void:
 func unknown_near(from: Vector2, count: int, reach := 99999.0) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for p in game.world.data.pois:
-		if not knows(p.id) and Vector2(p.x, p.z).distance_to(from) < reach:
+		if not p.type in WildPlaces.SECRET and not knows(p.id) and Vector2(p.x, p.z).distance_to(from) < reach:
 			out.append(p)
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Vector2(a.x, a.z).distance_squared_to(from) < Vector2(b.x, b.z).distance_squared_to(from))
 	return out.slice(0, count)

@@ -1,0 +1,12 @@
+{
+	"amber_pendant": {"works": "bench", "makes": 1, "work": 36, "in": {"amber": 1, "sinew|flax": 1}, "hint": "Warm it in the hand before drilling."},
+	"obsidian_knife": {"works": "bench", "makes": 1, "work": 38, "in": {"obsidian": 2, "sinew": 1, "branch|plank": 1}, "hint": "Press the flakes off, never strike."},
+	"fossil_plaque": {"works": "bench", "makes": 1, "work": 30, "in": {"fossil": 1, "plank": 1, "resin": 1}, "hint": "Oil the stone, not the wood."},
+	"gold_ring": {"works": "smithy", "makes": 1, "work": 60, "in": {"gold_nugget": 2, "coal": 1}, "level": 2, "hint": "Gold forgives. Take your time."},
+	"ironwood_shield": {"works": "workshop", "makes": 1, "work": 92, "in": {"ironwood": 3, "leather": 1, "nails": 2}, "level": 2, "hint": "Soak the boards for the bend, dry them for the strength."},
+	"trail_boots": {"works": "tannery", "makes": 1, "work": 70, "in": {"leather": 3, "ironwood": 1, "nails": 1}, "level": 2, "hint": "Pegs in rows of three, heads down."},
+	"sunthread_robe": {"works": "weaver", "makes": 1, "work": 78, "in": {"linen": 2, "sunthread": 4}, "level": 2, "hint": "Dye the thread, not the cloth."},
+	"star_blade": {"works": "smithy", "makes": 1, "work": 130, "in": {"star_iron": 2, "ironwood": 1, "leather": 1, "coal": 3}, "level": 3, "hint": "It only softens at night. Do not look into the fire."},
+	"star_lantern": {"works": "smithy", "makes": 1, "work": 96, "in": {"star_iron": 1, "copper_ingot": 2, "quartz": 2}, "level": 3, "hint": "Keep the splinter from touching the cage."},
+	"royal_box": {"works": "workshop", "makes": 1, "work": 110, "in": {"ironwood": 2, "gold_nugget": 1, "royal_seal": 1}, "level": 3, "hint": "The seal goes into the lid last. It should not be pressed."}
+}

@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="BiomeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/biome_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = 5
+title = "The Ironspine"
+description = "Bare rock, thin air and ore. Three passes cross it and none of them are kind."
+ground_primary = 3
+ground_secondary = 8
+ground_accent = 9
+secondary_amount = 0.45
+ground_tint = Color(1.000, 1.000, 1.000, 1)
+tree_density = 0.17
+tree_clumping = 0.8
+trees = Dictionary[StringName, float]({
+&"pine_a": 2.0,
+&"pine_b": 4.0,
+&"pine_c": 1.4,
+&"birch_b": 1.0,
+&"dead_b": 0.6
+})
+edge_trees = Dictionary[StringName, float]({
+&"sapling_pine": 4.0,
+&"pine_b": 1.0
+})
+undergrowth = Dictionary[StringName, float]({
+&"tracks_paw": 0.35,
+&"rock_a": 6.0,
+&"rock_b": 5.0,
+&"rock_c": 7.0,
+&"boulder_a": 2.6,
+&"slabs_a": 2.2,
+&"crag_a": 0.6,
+&"crag_b": 0.55,
+&"pebbles_a": 6.0,
+&"bush_scrub": 2.5,
+&"log_a": 0.4,
+&"branches_a": 0.8,
+&"bones_a": 0.12
+})
+grass = Dictionary[StringName, float]({
+&"drygrass_a": 3.0,
+&"heather_a": 2.4,
+&"grass_a": 1.5,
+&"daisy_a": 0.4
+})
+tree_scale = Vector2(0.8, 1.2)
+grass_density = 0.3
+grass_tint = Color(1.000, 1.000, 1.000, 1)
+fog_color = Color(0.600, 0.639, 0.678, 1)
+fog_density = 0.0008
+height_fog = 0.0
+light_tint = Color(1.000, 1.000, 1.000, 1)
+light_energy = 1.0
+ambience = &"heights"
+temperature = -1.0
+move_factor = 1.0
+weather = Dictionary[StringName, float]({
+&"clear": 4.0,
+&"wind": 5.0,
+&"cloudy": 3.0,
+&"snow": 3.0,
+&"snowstorm": 1.6,
+&"mist": 1.5
+})

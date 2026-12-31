@@ -72,7 +72,7 @@ func _show_places() -> void:
 	var me := game.world.player.global_position
 	var at := Vector2(me.x, me.z)
 	var list := game.world.data.pois.filter(func(p: Dictionary) -> bool: return chart.knows(p.id))
-	sub.text = "%d of %d places visited, %d more known by name, %.1f%% of the map explored" % [game.world.places.found.size(), game.world.data.pois.size(), chart.heard.size(), game.world.world_map.explored_fraction() * 100.0]
+	sub.text = "%d of %d places visited, %d more known by name, %.1f%% of the map explored" % [game.world.places.found.size(), game.world.data.pois.size() - game.world.data.pois.filter(func(p: Dictionary) -> bool: return p.type in WildPlaces.SECRET and not chart.knows(p.id)).size(), chart.heard.size(), game.world.world_map.explored_fraction() * 100.0]
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return at.distance_squared_to(Vector2(a.x, a.z)) < at.distance_squared_to(Vector2(b.x, b.z)))
 	for p: Dictionary in list:
 		var h := StaffList._row(_list)

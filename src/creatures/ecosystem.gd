@@ -286,6 +286,10 @@ func butcher(c: Creature) -> Array[Dictionary]:
 		if randf() <= d.z:
 			out.append({id = id, count = randi_range(int(d.x), int(d.y))})
 	var world := get_parent()
+	if "gameplay" in world and world.get("gameplay") and Gear.carried(world.get("gameplay"), &"obsidian_knife"):   # A clean cut wastes nothing.
+		for o in out:
+			if Items.of(o.id) and Items.of(o.id).food == &"meat" or String(o.id).contains("hide") or String(o.id).contains("pelt"):
+				o.count += 1
 	if "gameplay" in world and world.get("gameplay") and world.get("gameplay").has_method("drop_item"):
 		var i := 0
 		for o in out:

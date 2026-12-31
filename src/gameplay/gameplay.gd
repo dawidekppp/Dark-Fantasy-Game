@@ -124,6 +124,7 @@ func _process(delta: float) -> void:
 	if _look <= 0.0:
 		_look = 1.5
 		_look_for_beasts()
+		Gear.apply(self)
 	if _age > 0.25:
 		_tick_goods(_age)
 		_age = 0.0

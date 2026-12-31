@@ -61,10 +61,12 @@ fog_density = 0.0034
 height_fog = 0.05
 light_tint = Color(0.902, 0.941, 0.855, 1)
 light_energy = 0.74
-ambience = &"forest"
+ambience = &"hoar"
 temperature = 10.0
 move_factor = 1.0
 weather = Dictionary[StringName, float]({
+&"drizzle": 2.0,
+&"mist": 3.0,
 &"fog": 5.0,
 &"cloudy": 4.0,
 &"rain": 3.0,

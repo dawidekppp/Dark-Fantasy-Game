@@ -4,8 +4,9 @@ extends Node
 
 const EFFECTS := {
 	&"stamina_potion": [&"vigour", 70.0], &"stoneskin_draught": [&"stoneskin", 120.0], &"ember_draught": [&"ember", 75.0], &"night_drops": [&"night_eyes", 200.0], &"antidote": [&"warded", 120.0], &"moon_elixir": [&"moon", 90.0], &"spirit": [&"dizzy", 25.0], &"gill_draught": [&"gills", 170.0],
+	&"veil_draught": [&"veil", 150.0], &"amber_tonic": [&"amber", 240.0], &"starlight": [&"starlight", 180.0],
 }
-const NAMES := {vigour = "Vigour", stoneskin = "Stoneskin", ember = "Inner ember", night_eyes = "Night eyes", warded = "Warded against venom", moon = "Moonblessed", dizzy = "Light-headed", venom = "Venom", gills = "Breathing water"}
+const NAMES := {vigour = "Vigour", stoneskin = "Stoneskin", ember = "Inner ember", night_eyes = "Night eyes", warded = "Warded against venom", moon = "Moonblessed", veil = "Unseen by beasts", amber = "Old summer", starlight = "Starlit", dizzy = "Light-headed", venom = "Venom", gills = "Breathing water"}
 
 var game: Gameplay
 var active: Dictionary[StringName, float] = {}
@@ -55,7 +56,8 @@ func drink(s: ItemStack) -> bool:
 
 static func does(id: StringName) -> String:
 	return {&"healing_potion": "Closes wounds at once.", &"stamina_potion": "Fills stamina and keeps it coming back faster.", &"antidote": "Ends poisoning and guards against venom for two minutes.", &"stoneskin_draught": "Halves the damage of blows for two minutes.",
-		&"ember_draught": "Heals slowly and keeps the cold away.", &"night_drops": "Lets the eyes see in the dark for a few minutes.", &"moon_elixir": "Heals everything and keeps healing.", &"fever_draught": "Heals and breaks a poisoning.", &"gill_draught": "Lets you breathe under water for about three minutes.", &"spirit": "Burns. A base for stronger mixtures."}.get(id, "")
+		&"ember_draught": "Heals slowly and keeps the cold away.", &"night_drops": "Lets the eyes see in the dark for a few minutes.", &"moon_elixir": "Heals everything and keeps healing.", &"fever_draught": "Heals and breaks a poisoning.", &"gill_draught": "Lets you breathe under water for about three minutes.", &"spirit": "Burns. A base for stronger mixtures.",
+		&"veil_draught": "Beasts notice you only when you almost touch them.", &"amber_tonic": "Four minutes without getting tired.", &"starlight": "Heals, halves every blow and lights the ground around you."}.get(id, "")
 
 
 func poison(strength: float) -> void:
@@ -75,27 +77,21 @@ func _process(delta: float) -> void:
 		active[k] -= delta
 		if active[k] <= 0.0:
 			active.erase(k)
-	_gear(p)
-	p.resist = 0.5 if has(&"stoneskin") else 1.0
+	p.resist = (0.5 if has(&"stoneskin") or has(&"starlight") else 1.0) * (0.75 if Gear.carried(game, &"ironwood_shield") else 1.0)
 	if p.health > 0.0:
 		if has(&"vigour"):
 			p.stamina = minf(p.stamina + delta * 14.0, 100.0)
+		if has(&"amber"):
+			p.stamina = minf(p.stamina + delta * 22.0, 100.0)
+		if has(&"starlight"):
+			p.health = minf(p.health + delta * 2.2, 100.0)
 		if has(&"ember"):
 			p.health = minf(p.health + delta * 1.6, 100.0)
 		if has(&"moon"):
 			p.health = minf(p.health + delta * 3.0, 100.0)
 		if has(&"venom"):
 			p.hurt(_bite * delta, "The venom reached your heart", false)
-	_light.light_energy = move_toward(_light.light_energy, 0.55 if has(&"night_eyes") and game.is_night() else 0.0, delta)
-
-
-## Things that work by being carried: blades, and what a diver needs.
-func _gear(p: Player) -> void:
-	var pack := game.pack
-	p.lungs = 0.0 if has(&"gills") else (0.5 if pack.count(&"divers_hood") > 0 else 1.0)
-	p.fins = 1.33 if pack.count(&"swim_fins") > 0 else 1.0
-	p.sea_lamp = pack.count(&"tide_lamp") > 0
-	p.combat.edge = 1.55 if pack.count(&"leviathan_blade") > 0 else (1.2 if pack.count(&"fang_blade") > 0 else 1.0)
+	_light.light_energy = move_toward(_light.light_energy, 1.6 if has(&"starlight") else (0.55 if has(&"night_eyes") and game.is_night() else 0.0), delta)
 
 
 func lines() -> PackedStringArray:
