@@ -1,0 +1,684 @@
+{
+	"shop_house": {
+		"title": "Timber-framed shop",
+		"cat": "Shop",
+		"model": "building",
+		"coins": 420,
+		"goods": {
+			"log": 24,
+			"plank": 16,
+			"nails": 4,
+			"clay": 10
+		},
+		"rank": 1,
+		"max": 1,
+		"work": 20,
+		"text": "Your hut makes way for a real house: a sales room three times the size, a display table, a counter, and a back room.",
+		"shop": 1
+	},
+	"shop_tall": {
+		"title": "Upper floor",
+		"cat": "Shop",
+		"model": "building_tall",
+		"coins": 1300,
+		"goods": {
+			"log": 30,
+			"plank": 50,
+			"nails": 12,
+			"clay": 16
+		},
+		"rank": 2,
+		"max": 1,
+		"work": 28,
+		"text": "A second storey with your own rooms and a store, reached by an outer stair. Beds for two people who work for you.",
+		"shop": 2
+	},
+	"room_north": {
+		"title": "Back room",
+		"cat": "Shop",
+		"room": "north",
+		"model": "",
+		"size": [
+			-2.6,
+			0.3,
+			5.2,
+			4.4
+		],
+		"high": 3.1,
+		"coins": 70,
+		"goods": {
+			"log": 8,
+			"plank": 6
+		},
+		"rank": 0,
+		"max": 1,
+		"work": 9,
+		"text": "A room of 5 by 4 metres behind the shop, with a doorway through the back wall. Furnish it as you like."
+	},
+	"room_west": {
+		"title": "Side room",
+		"cat": "Shop",
+		"room": "west",
+		"tier": 1,
+		"model": "",
+		"size": [
+			-2.6,
+			0.3,
+			5.2,
+			4.4
+		],
+		"high": 3.1,
+		"coins": 150,
+		"goods": {
+			"log": 10,
+			"plank": 10,
+			"nails": 2
+		},
+		"rank": 0,
+		"max": 1,
+		"work": 11,
+		"text": "A second sales room to the left of the shop, with a doorway between the shelves."
+	},
+	"field": {
+		"title": "Field",
+		"cat": "Production",
+		"model": "",
+		"coins": 35,
+		"goods": {
+			"log": 4
+		},
+		"rank": 0,
+		"max": 1,
+		"work": 6,
+		"text": "Twelve beds of black soil behind a rail fence. Sow, water, wait, harvest.",
+		"works": "field",
+		"size": [
+			-5.6,
+			-7.6,
+			11.2,
+			16.2
+		]
+	},
+	"cookhouse": {
+		"title": "Cookhouse",
+		"cat": "Production",
+		"model": "cookhouse",
+		"coins": 110,
+		"goods": {
+			"log": 12,
+			"clay": 8
+		},
+		"rank": 0,
+		"max": 1,
+		"work": 10,
+		"text": "A roof over a proper hearth: frying pan, bread oven and mixing bowl as well as the pot. The kitchen moves here."
+	},
+	"mill": {
+		"title": "Granary with a hand mill",
+		"cat": "Production",
+		"model": "granary",
+		"coins": 120,
+		"goods": {
+			"log": 14,
+			"nails": 2
+		},
+		"rank": 0,
+		"max": 1,
+		"work": 12,
+		"text": "Grinds barley into flour and presses apples.",
+		"works": "mill"
+	},
+	"sawmill": {
+		"title": "Sawmill",
+		"cat": "Production",
+		"model": "sawmill",
+		"coins": 140,
+		"goods": {
+			"log": 16,
+			"nails": 3
+		},
+		"rank": 0,
+		"max": 1,
+		"work": 12,
+		"text": "Turns logs into planks and firewood.",
+		"works": "sawmill"
+	},
+	"tannery": {
+		"title": "Tannery",
+		"cat": "Production",
+		"model": "tannery",
+		"coins": 190,
+		"goods": {
+			"log": 14,
+			"plank": 8,
+			"nails": 2
+		},
+		"rank": 0,
+		"max": 1,
+		"work": 12,
+		"text": "Hides become leather, boots and coats.",
+		"works": "tannery"
+	},
+	"weaver": {
+		"title": "Weaver's house",
+		"cat": "Production",
+		"model": "ell_house",
+		"coins": 220,
+		"goods": {
+			"log": 16,
+			"plank": 14,
+			"nails": 3,
+			"clay": 8
+		},
+		"rank": 0,
+		"max": 1,
+		"work": 14,
+		"text": "A loom by the window: linen, rope, bandages, clothes.",
+		"works": "weaver"
+	},
+	"workshop": {
+		"title": "Carpenter's workshop",
+		"cat": "Production",
+		"model": "workshop",
+		"coins": 240,
+		"goods": {
+			"log": 16,
+			"plank": 14,
+			"nails": 4
+		},
+		"rank": 0,
+		"max": 1,
+		"work": 14,
+		"text": "Furniture, baskets, candles and small goods.",
+		"works": "workshop"
+	},
+	"alchemy": {
+		"title": "Alchemist's tower",
+		"cat": "Production",
+		"model": "apothecary",
+		"coins": 280,
+		"goods": {
+			"log": 16,
+			"plank": 16,
+			"nails": 4,
+			"clay": 14
+		},
+		"rank": 0,
+		"max": 1,
+		"work": 16,
+		"text": "Mortar, furnace and glass for potions.",
+		"works": "alchemy"
+	},
+	"smithy": {
+		"title": "Smithy",
+		"cat": "Production",
+		"model": "smithy",
+		"coins": 380,
+		"goods": {
+			"log": 18,
+			"plank": 12,
+			"nails": 6,
+			"clay": 20
+		},
+		"rank": 1,
+		"max": 1,
+		"work": 16,
+		"text": "Smelts ore and forges tools, pots and blades.",
+		"works": "smithy"
+	},
+	"greenhouse": {
+		"title": "Greenhouse",
+		"cat": "Production",
+		"model": "greenhouse",
+		"coins": 420,
+		"goods": {
+			"log": 8,
+			"plank": 18,
+			"nails": 6
+		},
+		"rank": 1,
+		"max": 1,
+		"work": 14,
+		"text": "Rare herbs in every season.",
+		"works": "greenhouse"
+	},
+	"shed": {
+		"title": "Store shed",
+		"cat": "Storage and homes",
+		"model": "shed",
+		"coins": 45,
+		"goods": {
+			"log": 6
+		},
+		"rank": 0,
+		"max": 4,
+		"work": 5,
+		"text": "140 more litres for the storeroom.",
+		"storage": 140
+	},
+	"barn": {
+		"title": "Barn",
+		"cat": "Storage and homes",
+		"model": "barn",
+		"coins": 220,
+		"goods": {
+			"log": 22,
+			"nails": 4
+		},
+		"rank": 1,
+		"max": 2,
+		"work": 14,
+		"text": "450 more litres for the storeroom.",
+		"storage": 450
+	},
+	"warehouse": {
+		"title": "Warehouse",
+		"cat": "Storage and homes",
+		"model": "warehouse",
+		"coins": 520,
+		"goods": {
+			"log": 26,
+			"plank": 26,
+			"nails": 8
+		},
+		"rank": 2,
+		"max": 2,
+		"work": 18,
+		"text": "1100 more litres for the storeroom.",
+		"storage": 1100
+	},
+	"cottage_a": {
+		"title": "Worker's cottage",
+		"cat": "Storage and homes",
+		"model": "cottage_a",
+		"coins": 90,
+		"goods": {
+			"log": 14,
+			"reed_bundle": 5
+		},
+		"rank": 0,
+		"max": 4,
+		"work": 10,
+		"text": "Beds for two people who work for you.",
+		"beds": 2
+	},
+	"cottage_b": {
+		"title": "Thatched cottage",
+		"cat": "Storage and homes",
+		"model": "cottage_b",
+		"coins": 90,
+		"goods": {
+			"log": 14,
+			"reed_bundle": 5
+		},
+		"rank": 0,
+		"max": 4,
+		"work": 10,
+		"text": "Beds for two people who work for you.",
+		"beds": 2
+	},
+	"stone_house": {
+		"title": "Stone house",
+		"cat": "Storage and homes",
+		"model": "stone_house",
+		"coins": 260,
+		"goods": {
+			"log": 14,
+			"plank": 14,
+			"clay": 24,
+			"nails": 3
+		},
+		"rank": 1,
+		"max": 3,
+		"work": 14,
+		"text": "Beds for three people who work for you.",
+		"beds": 3,
+		"charm": 1
+	},
+	"townhouse": {
+		"title": "Tall house",
+		"cat": "Storage and homes",
+		"model": "townhouse_a",
+		"coins": 420,
+		"goods": {
+			"log": 20,
+			"plank": 28,
+			"clay": 20,
+			"nails": 6
+		},
+		"rank": 2,
+		"max": 3,
+		"work": 18,
+		"text": "Beds for five people who work for you.",
+		"beds": 5,
+		"charm": 2
+	},
+	"pavilion": {
+		"title": "Market pavilion",
+		"cat": "Trade",
+		"model": "pavilion",
+		"coins": 300,
+		"goods": {
+			"log": 12,
+			"plank": 12,
+			"nails": 3
+		},
+		"rank": 1,
+		"max": 1,
+		"work": 10,
+		"text": "A dry place to wait and look. Customers come a fifth more often, and rain no longer keeps them away.",
+		"effect": "market",
+		"charm": 4
+	},
+	"tavern": {
+		"title": "Inn",
+		"cat": "Trade",
+		"model": "tavern",
+		"coins": 900,
+		"goods": {
+			"log": 34,
+			"plank": 36,
+			"nails": 10,
+			"clay": 20
+		},
+		"rank": 2,
+		"max": 1,
+		"work": 24,
+		"text": "Travellers stay the night. They come more often, know more, and have more in their purses.",
+		"effect": "guests",
+		"charm": 5
+	},
+	"depot": {
+		"title": "Carrier's stop",
+		"cat": "Trade",
+		"model": "wagon",
+		"coins": 180,
+		"goods": {
+			"log": 6,
+			"plank": 8,
+			"nails": 2
+		},
+		"rank": 1,
+		"max": 1,
+		"work": 8,
+		"text": "The carrier comes with a full wagon. Supplies cost 16% less.",
+		"effect": "depot"
+	},
+	"infirmary": {
+		"title": "Healer's tent",
+		"cat": "Trade",
+		"model": "tent_a",
+		"coins": 150,
+		"goods": {
+			"log": 4,
+			"linen": 3
+		},
+		"rank": 1,
+		"max": 1,
+		"work": 6,
+		"text": "Wounds heal in half the time when you are carried home.",
+		"effect": "infirmary"
+	},
+	"watchtower": {
+		"title": "Watchtower",
+		"cat": "Trade",
+		"model": "watchtower",
+		"coins": 340,
+		"goods": {
+			"log": 24,
+			"plank": 10,
+			"nails": 4
+		},
+		"rank": 1,
+		"max": 1,
+		"work": 14,
+		"text": "Dangerous animals keep away from your land. Climb it for the view.",
+		"effect": "watch",
+		"charm": 2
+	},
+	"lamp_post": {
+		"title": "Lamp post",
+		"cat": "Decoration",
+		"model": "lamp_post",
+		"coins": 22,
+		"goods": {
+			"log": 1
+		},
+		"rank": 0,
+		"max": 16,
+		"work": 2,
+		"text": "Light after dark. With four of them lit you can stay open until ten.",
+		"charm": 1,
+		"small": 1
+	},
+	"bench_a": {
+		"title": "Bench",
+		"cat": "Decoration",
+		"model": "bench_a",
+		"coins": 8,
+		"goods": {
+			"log": 1
+		},
+		"rank": 0,
+		"max": 12,
+		"work": 1,
+		"text": "Somewhere to sit and look at your shop.",
+		"charm": 1,
+		"small": 1
+	},
+	"planter": {
+		"title": "Flower bed",
+		"cat": "Decoration",
+		"model": "planter",
+		"coins": 14,
+		"goods": {
+			"log": 1
+		},
+		"rank": 0,
+		"max": 16,
+		"work": 1,
+		"text": "Flowers in a wooden box.",
+		"charm": 1.5,
+		"small": 1
+	},
+	"stall_veg": {
+		"title": "Market stall",
+		"cat": "Decoration",
+		"model": "stall_veg",
+		"coins": 70,
+		"goods": {
+			"log": 4,
+			"linen": 1
+		},
+		"rank": 0,
+		"max": 3,
+		"work": 4,
+		"text": "A bright awning that can be seen from the road.",
+		"charm": 4
+	},
+	"campfire": {
+		"title": "Fire pit",
+		"cat": "Decoration",
+		"model": "campfire",
+		"coins": 6,
+		"goods": {
+			"log": 1
+		},
+		"rank": 0,
+		"max": 3,
+		"work": 1,
+		"text": "People gather around it in the evening.",
+		"charm": 1,
+		"small": 1,
+		"social": 1
+	},
+	"fence_rail": {
+		"title": "Rail fence",
+		"cat": "Decoration",
+		"model": "fence_rail",
+		"coins": 2,
+		"goods": {
+			"log": 1
+		},
+		"rank": 0,
+		"max": 80,
+		"work": 1,
+		"text": "Three metres of fence.",
+		"charm": 0.15,
+		"small": 1,
+		"line": 3.1
+	},
+	"fence_wattle": {
+		"title": "Wattle fence",
+		"cat": "Decoration",
+		"model": "fence_wattle",
+		"coins": 3,
+		"goods": {
+			"reed_bundle": 1
+		},
+		"rank": 0,
+		"max": 80,
+		"work": 1,
+		"text": "Woven willow, three metres.",
+		"charm": 0.2,
+		"small": 1,
+		"line": 3.05
+	},
+	"fence_gate": {
+		"title": "Fence gate",
+		"cat": "Decoration",
+		"model": "fence_gate",
+		"coins": 8,
+		"goods": {
+			"log": 1
+		},
+		"rank": 0,
+		"max": 8,
+		"work": 1,
+		"text": "An open gate for a fence.",
+		"charm": 0.3,
+		"small": 1
+	},
+	"wall_stone": {
+		"title": "Stone wall",
+		"cat": "Decoration",
+		"model": "wall_stone",
+		"coins": 6,
+		"goods": {
+			"clay": 2
+		},
+		"rank": 0,
+		"max": 80,
+		"work": 1,
+		"text": "Nearly four metres of low wall.",
+		"charm": 0.3,
+		"small": 1,
+		"line": 3.7
+	},
+	"signpost": {
+		"title": "Signpost",
+		"cat": "Decoration",
+		"model": "signpost",
+		"coins": 12,
+		"goods": {
+			"log": 1
+		},
+		"rank": 0,
+		"max": 4,
+		"work": 1,
+		"text": "Tells people on the road that there is a shop.",
+		"charm": 2,
+		"small": 1
+	},
+	"scarecrow": {
+		"title": "Scarecrow",
+		"cat": "Decoration",
+		"model": "scarecrow",
+		"coins": 5,
+		"goods": {
+			"log": 1
+		},
+		"rank": 0,
+		"max": 4,
+		"work": 1,
+		"text": "Birds are not impressed. Children are.",
+		"charm": 0.5,
+		"small": 1
+	},
+	"beehive": {
+		"title": "Beehive",
+		"cat": "Decoration",
+		"model": "beehive",
+		"coins": 60,
+		"goods": {
+			"plank": 2,
+			"reed_bundle": 2
+		},
+		"rank": 0,
+		"max": 4,
+		"work": 2,
+		"text": "A comb of honey on most mornings.",
+		"charm": 1,
+		"small": 1,
+		"honey": 1
+	},
+	"hayrick": {
+		"title": "Hayrick",
+		"cat": "Decoration",
+		"model": "hayrick",
+		"coins": 6,
+		"goods": {},
+		"rank": 0,
+		"max": 6,
+		"work": 1,
+		"text": "It smells of summer.",
+		"charm": 0.5
+	},
+	"oak": {
+		"title": "Oak tree",
+		"cat": "Decoration",
+		"model": "oak_b",
+		"coins": 30,
+		"goods": {},
+		"rank": 0,
+		"max": 10,
+		"work": 2,
+		"text": "Carted here with its roots, and planted.",
+		"charm": 2,
+		"small": 1,
+		"scale": 0.7,
+		"trunk": 0.8
+	},
+	"birch": {
+		"title": "Birch tree",
+		"cat": "Decoration",
+		"model": "birch_a",
+		"coins": 25,
+		"goods": {},
+		"rank": 0,
+		"max": 10,
+		"work": 2,
+		"text": "White bark, light shade.",
+		"charm": 2,
+		"small": 1,
+		"scale": 0.7,
+		"trunk": 0.7
+	},
+	"chapel": {
+		"title": "Chapel",
+		"cat": "Decoration",
+		"model": "chapel",
+		"coins": 1400,
+		"goods": {
+			"log": 30,
+			"plank": 30,
+			"clay": 60,
+			"nails": 10
+		},
+		"rank": 3,
+		"max": 1,
+		"work": 26,
+		"text": "Nobody asked for it. Everybody will talk about it.",
+		"charm": 14
+	}
+}

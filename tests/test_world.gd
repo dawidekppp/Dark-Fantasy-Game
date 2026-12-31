@@ -135,9 +135,9 @@ func _flood(w: WorldData) -> void:
 	var lost: Array[String] = []
 	for place in w.pois:
 		var p := place.duplicate()
-		if p.type.begins_with("cave"):   # The ground in front of the mouth; tests/test_places walks inside.
-			p.x += sin(p.rot) * 18.0
-			p.z += cos(p.rot) * 18.0
+		if p.type.begins_with("cave") or p.type == "mine":   # The ground in front of the mouth; tests/test_places walks inside.
+			p.x += sin(p.rot) * (18.0 if p.type != "mine" else 24.0)
+			p.z += cos(p.rot) * (18.0 if p.type != "mine" else 24.0)
 		if seen[int((p.z + 4096.0) / STEP) * n + int((p.x + 4096.0) / STEP)] == 0:
 			var near := 999.0
 			for dz in range(-12, 13):

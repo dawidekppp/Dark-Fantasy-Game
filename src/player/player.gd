@@ -4,6 +4,7 @@ extends CharacterBody3D
 
 signal died(reason: String)
 signal footstep(surface: StringName, loudness: float)
+signal struck(amount: float, from: Vector3)
 
 enum Mode { GROUND, SWIM }
 
@@ -15,6 +16,7 @@ const SWIM_FAST := 3.5
 const JUMP := 5.4
 const GRAVITY := 17.0
 const SWIM_DEPTH := 1.32         ## Water above the feet before the player floats.
+const PROPS: Array[String] = ["Prop_sword", "Prop_knife", "Prop_ladle", "Prop_hammer", "Prop_broom"]
 const EDGE := 3640.0             ## Open-sea currents push back beyond this distance from the centre.
 
 var data: WorldData
@@ -29,9 +31,14 @@ var in_current := false
 var lantern_on := false
 var controls_enabled := true
 var god_mode := false
+var animator: PlayerAnimator
+var combat := PlayerCombat.new()
+var load_factor := 1.0           ## Set by Gameplay: heavy packs, full arms and carts slow the player.
+var arms_full := false
+var seat: Node3D                 ## A Boat while the player sits in one.
+var resist := 1.0                ## Share of a blow that comes through. Set by Tonics.
 
 var _rig: CameraRig
-var _animator: CharacterAnimator
 var _model: Node3D
 var _lantern := OmniLight3D.new()
 var _coyote := 0.0
@@ -41,6 +48,9 @@ var _exhausted := false
 var _step := 0.0
 var _hurt_pause := 0.0
 var _yaw := 0.0
+var _wish := Vector3.ZERO
+var _tools: Array[Node] = []
+var _push := Vector3.ZERO         ## Knock-back from heavy hits.
 
 
 func setup(world: WorldData, rig: CameraRig) -> void:
@@ -60,13 +70,17 @@ func _ready() -> void:
 	cs.shape = shape
 	cs.position.y = 0.89
 	add_child(cs)
-	_model = (load("res://assets/models/player.glb") as PackedScene).instantiate()
-	MaterialLibrary.apply(_model)
+	_model = PersonLook.build(PersonLook.player(), PROPS)
 	add_child(_model)
 	for mi: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
 		mi.layers = 2
 	_lantern.shadow_caster_mask = 0xFFFFFFFF & ~2   # The lantern does not throw the player's own shadow.
-	_animator = CharacterAnimator.new(_model)
+	animator = PlayerAnimator.new(_model)
+	for n: Node3D in _model.find_children("Prop_*", "MeshInstance3D", true, false):
+		n.visible = false
+		_tools.append(n)
+	combat.setup(self, _model.find_child("Prop_sword", true, false))
+	add_child(combat)
 	_lantern.position = Vector3(-0.25, 0.9, 0.25)
 	_lantern.light_color = Color(1.0, 0.66, 0.34)
 	_lantern.omni_range = 15.0
@@ -81,17 +95,52 @@ func teleport(p: Vector3, yaw := 0.0) -> void:
 	velocity = Vector3.ZERO
 	_fall_speed = 0.0
 	_yaw = yaw
+	_push = Vector3.ZERO
 	_model.rotation.y = yaw
 	reset_physics_interpolation()
+
+
+## Node that turns with the body, for things carried in the arms.
+func hold_model() -> Node3D:
+	return _model
 
 
 func facing() -> float:
 	return _yaw
 
 
+func turn_to(yaw: float) -> void:
+	_yaw = yaw
+
+
+## Where the player wants to go, in world space, and where the camera points.
+func wish_direction() -> Vector3:
+	return _wish
+
+
+func aim_direction() -> Vector3:
+	return Vector3(-sin(_rig.yaw), 0, -cos(_rig.yaw))
+
+
+## Plays a clip once, or for `seconds` when it loops: reach, pickup, chop, stir, hammer, sweep, talk, ...
+func play_action(clip: String, seconds := 0.0) -> float:
+	if combat.is_busy() or mode == Mode.SWIM or health <= 0.0:
+		return 0.0
+	var tool: String = {chop = "Prop_knife", stir = "Prop_ladle", hammer = "Prop_hammer", sweep = "Prop_broom"}.get(clip, "")
+	combat.draw(false)
+	for n: Node3D in _tools:
+		n.visible = n.name == tool
+	return animator.action(clip, seconds)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not controls_enabled:
 		return
+	if seat:
+		if event.is_action_pressed("lantern"):
+			set_lantern(not lantern_on)
+		return
+	combat.handle(event)
 	if event.is_action_pressed("jump"):
 		_jump_buffer = 0.14
 	elif event.is_action_pressed("lantern"):
@@ -111,11 +160,17 @@ func _physics_process(delta: float) -> void:
 	water_level = data.water_level_at(p.x, p.z, ground)
 	var depth := water_level - p.y
 	underwater = depth > 1.62
+	if seat:
+		_ride(delta)
+		return
 	var wish := Vector3.ZERO
 	var input := Vector2.ZERO
 	if controls_enabled:
 		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 		wish = (Basis(Vector3.UP, _rig.yaw) * Vector3(input.x, 0, input.y)).limit_length(1.0)
+	_wish = wish
+	if wish.length() > 0.1 and animator.current_action() != "" and not combat.is_busy():
+		animator.cancel()   # Walking away ends work and gestures.
 	if mode == Mode.GROUND and depth > SWIM_DEPTH + 0.12:
 		mode = Mode.SWIM
 		_fall_speed = 0.0
@@ -128,23 +183,47 @@ func _physics_process(delta: float) -> void:
 		_walk(delta, wish, depth)
 	_apply_vitals(delta, wish.length() > 0.1)
 	var flat := Vector2(velocity.x, velocity.z)
-	if wish.length() > 0.1:
+	if wish.length() > 0.1 and not combat.is_busy():
 		_yaw = lerp_angle(_yaw, atan2(wish.x, wish.z), 1.0 - exp(-delta * 11.0))
-	_model.rotation.y = _yaw
+	_model.rotation.y = lerp_angle(_model.rotation.y, _yaw, 1.0 - exp(-delta * 22.0))
 	move_and_slide()
 	_safety(ground)
-	_animator.update(delta, flat.length(), velocity.y, is_on_floor(), mode == Mode.SWIM, underwater, _model)
+	if health > 0.0:
+		animator.update(delta, flat.length(), -velocity.y, is_on_floor(), mode == Mode.SWIM, _yaw, _stance())
+	if animator.current_action() == "" and not combat.drawn:
+		for n: Node3D in _tools:
+			n.visible = false
 	_footsteps(delta, flat.length(), depth)
 	_lantern.light_energy = lerpf(_lantern.light_energy, 2.2 if lantern_on and not underwater else 0.0, delta * 8.0)
 	_lantern.visible = _lantern.light_energy > 0.02
 	(MaterialLibrary.get_material("lantern_glow") as StandardMaterial3D).emission_energy_multiplier = _lantern.light_energy * 2.5
 
 
+## The seat moves the player; walking, falling and swimming wait.
+func _ride(delta: float) -> void:
+	var t: Transform3D = seat.call("seat_transform")
+	global_position = t.origin
+	velocity = Vector3.ZERO
+	mode = Mode.GROUND
+	underwater = false
+	_fall_speed = 0.0
+	_wish = Vector3.ZERO
+	_yaw = atan2(t.basis.z.x, t.basis.z.z)
+	_model.rotation.y = _yaw
+	_apply_vitals(delta, false)
+	if health > 0.0:
+		animator.update(delta, 0.0, 0.0, true, false, _yaw, "sit")
+	for n: Node3D in _tools:
+		n.visible = false
+	_lantern.light_energy = lerpf(_lantern.light_energy, 2.2 if lantern_on else 0.0, delta * 8.0)
+	_lantern.visible = _lantern.light_energy > 0.02
+
+
 func _walk(delta: float, wish: Vector3, depth: float) -> void:
 	var on_floor := is_on_floor()
-	var sprinting := controls_enabled and Input.is_action_pressed("sprint") and not _exhausted and wish.length() > 0.5
+	var sprinting := controls_enabled and Input.is_action_pressed("sprint") and not _exhausted and not arms_full and wish.length() > 0.5
 	var speed := SPRINT if sprinting else (WALK if controls_enabled and Input.is_action_pressed("walk") else RUN)
-	speed *= surface_factor(depth)
+	speed *= surface_factor(depth) * combat.move_factor() * load_factor
 	if sprinting and on_floor:
 		stamina -= delta * 9.0
 	if on_floor:
@@ -171,8 +250,11 @@ func _walk(delta: float, wish: Vector3, depth: float) -> void:
 	var accel := (13.0 if wish.length() > 0.1 else 16.0) if on_floor else 3.0
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	flat = flat.lerp(wish * speed, 1.0 - exp(-accel * delta)) if on_floor or wish.length() > 0.1 else flat
-	velocity.x = flat.x
-	velocity.z = flat.z
+	if combat.dodge_velocity() != Vector3.ZERO:
+		flat = combat.dodge_velocity()
+	_push = _push.lerp(Vector3.ZERO, 1.0 - exp(-7.0 * delta))
+	velocity.x = flat.x + _push.x * delta * 7.0
+	velocity.z = flat.z + _push.z * delta * 7.0
 
 
 func _swim(delta: float, wish: Vector3, depth: float) -> void:
@@ -249,7 +331,7 @@ func _apply_vitals(delta: float, moving: bool) -> void:
 		hurt(11.0 * delta, "You drowned", false)
 	_hurt_pause -= delta
 	if _hurt_pause <= 0.0:
-		health = minf(health + delta * 1.3, 100.0)
+		health = minf(health + delta * 1.3, 100.0) if health > 0.0 else 0.0
 
 
 func hurt(amount: float, reason: String, _impact := true) -> void:
@@ -259,7 +341,40 @@ func hurt(amount: float, reason: String, _impact := true) -> void:
 	_hurt_pause = 7.0
 	if health <= 0.0:
 		health = 0.0
+		combat.reset()
+		animator.action("die", 30.0)
 		died.emit(reason)
+
+
+## A blow from a creature. Dodging avoids it, heavy blows throw the player back.
+func take_hit(amount: float, from: Vector3, reason: String) -> bool:
+	if combat.is_safe() or health <= 0.0:
+		return false
+	hurt(amount * resist, reason)
+	var away := (global_position - from) * Vector3(1, 0, 1)
+	_push = away.normalized() * clampf(amount * 0.9, 4.0, 45.0)
+	if amount > 30.0 and is_on_floor():
+		velocity.y = 2.5
+	struck.emit(amount, from)
+	if health > 0.0:
+		combat.flinch(amount > 14.0)
+	return true
+
+
+## Puts the player back on their feet after a death.
+func revive(at_health: float) -> void:
+	health = at_health
+	stamina = 100.0
+	breath = 100.0
+	mode = Mode.GROUND
+	combat.reset()
+	animator.cancel()
+
+
+func _stance() -> String:
+	if arms_full:
+		return "carry_idle"
+	return "ready" if combat.drawn else "idle"
 
 
 ## Never let the player drop through a chunk that is still loading.

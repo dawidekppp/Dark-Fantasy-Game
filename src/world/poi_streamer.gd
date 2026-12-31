@@ -82,11 +82,16 @@ func _stream(id: String, d: float, reach: float, build: Callable) -> void:
 func _build(root: Node3D, p: Dictionary) -> void:
 	var b := PlaceBuilder.new(data, root, p.x, p.z, p.rot, hash([data.world_seed, p.id]))
 	if p.type == "settlement":
-		SettlementBuilder.new(b).build()
+		HomeYard.new(b).build()
 	else:
 		var l := PlaceLayouts.new(b)
 		b.layout = l
-		l.build(p.type)
+		if p.type == "arrival":
+			ExpeditionCamp.arrival(b)
+		elif p.type == "lode":
+			ExpeditionCamp.lode(b, p)
+		else:
+			l.build(p.type)
 	_work.append(b)
 
 
