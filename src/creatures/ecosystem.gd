@@ -32,6 +32,8 @@ var creatures: Array[Creature] = []
 var active := true
 var guarded := 0.0                  ## Predators keep this much further away from the village (road watch).
 
+var hushed: Array[Vector3] = []     ## x, z, radius of places where the animals have left. Set by Giants.
+var giants: Giants                  ## Only on expeditions.
 var boldness := 1.0                 ## Above 1 there are more dangerous animals and fewer empty places (deep expeditions).
 
 var _herds: Dictionary[String, Herd] = {}
@@ -131,7 +133,7 @@ func _spawn(key: String, cell: Vector2i, slot: int) -> bool:
 		return false
 	var h := data.height_at(x, z)
 	var def := _choose(rng, x, z, h, slot)
-	if def == null:
+	if def == null or is_hushed(x, z) and rng.randf() < 0.85:
 		return false
 	var home := Vector3(x, h, z)
 	if data.water_level_at(x, z, h) > h + 0.25 and not def.swims:
@@ -194,7 +196,7 @@ func _choose(rng: RandomNumberGenerator, x: float, z: float, h: float, slot: int
 	var total := 0.0
 	var fits: Array[Array] = []
 	for def: SpeciesDef in Species.all().values():
-		if (def.id in SMALL) != (slot == 1) or settle < def.settlement_distance + (guarded if def.damage > 0.0 else 0.0) or h < def.altitude.x or h > def.altitude.y:
+		if def.is_giant() or (def.id in SMALL) != (slot == 1) or settle < def.settlement_distance + (guarded if def.damage > 0.0 else 0.0) or h < def.altitude.x or h > def.altitude.y:
 			continue
 		if (def.hours == SpeciesDef.Hours.NIGHT and not night) or (def.hours == SpeciesDef.Hours.DAY and night) or rare > def.chance:
 			continue
@@ -217,6 +219,11 @@ func _choose(rng: RandomNumberGenerator, x: float, z: float, h: float, slot: int
 	return null
 
 
+## The hunting ground of something huge: hardly anything else lives there.
+func is_hushed(x: float, z: float) -> bool:
+	return hushed.any(func(c: Vector3) -> bool: return Vector2(c.x - x, c.y - z).length_squared() < c.z * c.z)
+
+
 func _on_died(c: Creature) -> void:
 	var key := c.herd.key
 	if not key.begins_with("x"):
@@ -226,12 +233,12 @@ func _on_died(c: Creature) -> void:
 
 
 ## True when a point is roughly in the middle of the player's view and nothing big hides it.
-func player_looks_at(p: Vector3) -> bool:
+func player_looks_at(p: Vector3, far := 60.0) -> bool:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return false
 	var to := p - cam.global_position
-	if to.length() > 60.0 or to.normalized().dot(-cam.global_basis.z) < 0.78:
+	if to.length() > far or to.normalized().dot(-cam.global_basis.z) < 0.78:
 		return false
 	var q := PhysicsRayQueryParameters3D.create(cam.global_position, p, 1)
 	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
@@ -241,13 +248,13 @@ func player_looks_at(p: Vector3) -> bool:
 func player_strike(from: Vector3, dir: Vector3, reach: float, damage: float) -> Array[Creature]:
 	var hits: Array[Creature] = []
 	for c in creatures:
-		if not is_instance_valid(c) or c.dead:
+		if not is_instance_valid(c) or c.dead or not c.can_be_hit():
 			continue
-		var to := c.global_position - from
+		var to := c.hit_point(from) - from
 		var flat := Vector3(to.x, 0, to.z)
-		if flat.length() - c.radius() > reach or absf(to.y) > c.def.height + 1.5 or (flat.length() > c.radius() + 0.3 and flat.normalized().dot(dir) < 0.35):
+		if flat.length() - c.hit_radius() > reach or absf(to.y) > c.def.height + 1.5 or (flat.length() > c.hit_radius() + 0.3 and flat.normalized().dot(dir) < 0.35):
 			continue
-		var back := flat.normalized().dot(c.forward()) > 0.5 and c.brain.target == null   # An unaware animal is hit harder.
+		var back := not c.def.is_giant() and flat.normalized().dot(c.forward()) > 0.5 and c.brain.target == null   # An unaware animal is hit harder.
 		hits.append(c)
 		c.take_hit(damage * (2.0 if back else 1.0), player)
 		creature_hit.emit(c)
@@ -286,8 +293,13 @@ func clear() -> void:
 
 
 func to_dict() -> Dictionary:
-	return {losses = _losses}
+	var d := {losses = _losses}
+	if giants:
+		d.giants = giants.to_dict()
+	return d
 
 
 func from_dict(d: Dictionary) -> void:
 	_losses = d.get("losses", {})
+	if giants and d.has("giants"):
+		giants.from_dict(d.giants)

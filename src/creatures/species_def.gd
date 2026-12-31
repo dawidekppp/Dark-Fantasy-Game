@@ -4,11 +4,18 @@ extends Resource
 
 enum Temper { TIMID, TERRITORIAL, PREDATOR, AMBUSHER, BIRD }
 enum Hours { ANY, DAY, NIGHT }
+## TINY insects and mice, SMALL up to a fox, MEDIUM up to a bear, LARGE up to 6 m, HUGE taller than trees, LEGENDARY one of a kind.
+## HUGE and LEGENDARY never come out of the ordinary spawning: Giants (land) or their own system places them.
+enum Size { TINY, SMALL, MEDIUM, LARGE, HUGE, LEGENDARY }
+
+const SIZE_NAMES: Array[String] = ["Tiny", "Small", "Medium", "Large", "Huge", "Legendary"]
 
 @export var id := &""
 @export var title := ""
 @export var models: Array[StringName] = []            ## Picked in turn for the members of a group.
 @export var temper := Temper.TIMID
+@export var size_class := Size.MEDIUM
+@export_multiline var note := ""                      ## What the journal says about it. Empty = made up from the numbers.
 
 @export_group("Where and when")
 @export var biomes: Dictionary[int, float] = {}       ## WorldData.Biome -> relative frequency.
@@ -29,6 +36,7 @@ enum Hours { ANY, DAY, NIGHT }
 @export var radius := 0.4
 @export var height := 1.0
 @export var health := 40.0
+@export var model_scale := 1.0                        ## Giants are modelled small and drawn this many times larger. All other numbers are real metres.
 @export var turn_rate := 5.0
 @export var walk_factor := 1.0
 @export var run_factor := 1.0
@@ -48,3 +56,7 @@ enum Hours { ANY, DAY, NIGHT }
 @export var drops: Dictionary[StringName, Vector3] = {}   ## Item id -> least, most, chance.
 @export var voice := &""                              ## Prefix of the sound files.
 @export var voice_pitch := 1.0
+
+
+func is_giant() -> bool:
+	return size_class >= Size.HUGE

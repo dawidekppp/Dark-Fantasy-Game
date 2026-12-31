@@ -72,6 +72,7 @@ func setup(w: World) -> void:
 	forage.setup(self)
 	loot.setup(self)
 	lumber.setup(self)
+	pack_changed.connect(_wear)
 	fishing.setup(self)
 	chart.setup(self)
 	boats.setup(self)
@@ -217,9 +218,16 @@ func _on_beast_died(c: Creature) -> void:
 		count("kills")
 
 
+## Blades and armour in the pack count by themselves.
+func _wear() -> void:
+	var g := Arms.best(pack.stacks)
+	world.player.combat.strength = g.x
+	world.player.cover = g.y
+
+
 func _look_for_beasts() -> void:
 	for c in world.creatures.creatures:
-		if is_instance_valid(c) and not seen_beasts.has(String(c.def.id)) and c.global_position.distance_to(world.player.global_position) < 38.0 and world.creatures.player_looks_at(c.global_position + Vector3(0, c.def.height * 0.6, 0)):
+		if is_instance_valid(c) and not seen_beasts.has(String(c.def.id)) and c.can_be_hit() and c.global_position.distance_to(world.player.global_position) < maxf(38.0, c.def.height * 13.0) and world.creatures.player_looks_at(c.global_position + Vector3(0, c.def.height * 0.6, 0), maxf(60.0, c.def.height * 13.0)):
 			seen_beasts[String(c.def.id)] = true
 			ui.notice("%s, noted in your journal" % c.def.title)
 	for h: Herd in world.creatures._herds.values():

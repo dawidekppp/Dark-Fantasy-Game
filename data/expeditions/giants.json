@@ -1,0 +1,63 @@
+{
+	"huge": [0.28, 0.42, 0.55],
+	"legendary": [0.04, 0.07, 0.12],
+	"second": 0.25,
+	"kinds": {
+		"elderhorn": {
+			"lands": {"temperate": 3, "ancient": 2, "jungle": 3, "plains": 3, "dark": 1},
+			"ranges": [110, 230], "print": "hoof", "print_size": 2.5, "stride": 7.0, "bends": 16,
+			"shed": {"elder_moss": 4, "shed_tine": 1}, "rests": ["graze", "graze", "graze", "idle", "alert"], "sleeps": "night",
+			"rumour": "\"Trees move on that ridge without wind. An Elderhorn, my father would have said.\"",
+			"call": "A long, low bell of a call, far to the %s. Nothing the size of a deer makes that sound.",
+			"track": "A cloven print, deep enough to stand in. It is fresh.",
+			"near": "Something as tall as the trees is feeding close by. It seems to mind nothing but its feet."
+		},
+		"fenstrider": {
+			"lands": {"swamp": 5, "coast": 2, "jungle": 1.5, "ancient": 0.5},
+			"ranges": [110, 240], "print": "claw", "print_size": 2.2, "stride": 8.0, "bends": 5,
+			"shed": {"strider_spine": 3}, "rests": ["graze", "graze", "idle", "alert"], "sleeps": "day",
+			"rumour": "\"You will hear it before you see it. Four legs like ships' masts, out in the fen.\"",
+			"call": "A hollow, booming cry rolls over the land from the %s, answered by nothing.",
+			"track": "Three toes, each as long as your leg. The water is still running back into the print.",
+			"near": "Four pale trunks stand in the water ahead. Then one of them takes a step."
+		},
+		"cragback": {
+			"lands": {"mountain": 4, "peaks": 4, "wasteland": 2, "coast": 1, "temperate": 0.6, "ancient": 0.6},
+			"ranges": [90, 190], "print": "round", "print_size": 3.4, "stride": 6.0, "bends": 14,
+			"shed": {"crag_plate": 2}, "rests": ["idle", "graze", "alert", "idle"], "sleeps": "often",
+			"rumour": "\"If an outcrop has grass on it and no path near it, go round. Some of them breathe.\"",
+			"call": "Stone grinds on stone somewhere to the %s, and the ground gives a short tremble.",
+			"track": "The ground is pressed flat here, in a circle wider than a cart. Whatever stood on it was very heavy.",
+			"near": "The rock ahead rises and falls, slowly, like something asleep."
+		},
+		"rimefang": {
+			"lands": {"frozen": 5, "peaks": 3, "mountain": 2, "dark": 1},
+			"ranges": [140, 280], "print": "paw", "print_size": 2.3, "stride": 7.0, "bends": 5,
+			"shed": {"bone": 3, "rime_pelt": 1}, "rests": ["idle", "alert", "alert"], "sleeps": "day", "hush": 330,
+			"rumour": "\"No birds. I do not like it when there are no birds. Keep your lantern lit.\"",
+			"call": "A rasping roar carries over the snow from the %s. Everything else falls silent.",
+			"track": "A cat's print. Your whole body would fit in it.",
+			"near": "You have the feeling of being looked at."
+		},
+		"shepherd": {
+			"legend": true,
+			"lands": {"dark": 4, "ancient": 2, "temperate": 1.5, "jungle": 1.5, "frozen": 1},
+			"ranges": [110, 210], "print": "long", "print_size": 2.2, "stride": 7.0, "bends": 3,
+			"shed": {}, "rests": ["idle", "alert"], "sleeps": "never",
+			"rumour": "\"They say the deer here follow something at night. Watch it if you must. Do not touch the deer.\"",
+			"call": "A clear, thin note hangs in the air to the %s, like a wet finger on glass. It lasts too long.",
+			"track": "A long, narrow footprint with hoof marks of many deer behind it.",
+			"near": "One of the dead trees ahead has eyes."
+		},
+		"cinderwyrm": {
+			"legend": true,
+			"lands": {"wasteland": 5, "plains": 1.5, "mountain": 1, "ancient": 0.7},
+			"ranges": [130, 260], "print": "", "print_size": 5.0, "stride": 24.0, "bends": 0,
+			"shed": {"wyrm_scale": 4}, "rests": ["idle"], "sleeps": "never",
+			"rumour": "\"Walk softly out there. Where the ground is burned in rings, do not walk at all.\"",
+			"call": "Deep under the ground something rumbles, over to the %s. Pebbles jump.",
+			"track": "A ring of burned, broken earth, as if something had come up here and gone down again.",
+			"near": "The dust ahead is moving in a line, against the wind."
+		}
+	}
+}

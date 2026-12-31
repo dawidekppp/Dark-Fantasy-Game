@@ -199,6 +199,15 @@ func _smoke_test() -> void:
 	g.ui.close()
 	var newer: bool = chest and g.shop.stores.size() == 1 and better and known
 	note.call("chest placed %s, shed improved %s, new creatures and goods %s" % [chest, better, known])
+	# The giants of 0.8: models, clips, voices and the goods they leave.
+	var tall: bool = Giants.all().kinds.size() == 6
+	for id: String in Giants.all().kinds:
+		var def := Species.of(StringName(id))
+		var model := (load("res://assets/models/creatures/%s.glb" % id) as PackedScene).instantiate()
+		tall = tall and model.find_child("Far*", true, false) != null and ResourceLoader.exists("res://assets/audio/beasts/%s_call.wav" % def.voice) and def.drops.keys().all(func(i: StringName) -> bool: return Items.icon(i) != null)
+		model.free()
+	newer = newer and tall and g.property != null and Arms.note(&"rime_blade") != ""
+	note.call("giants and their goods in the build: %s" % tall)
 	Input.action_press("move_forward")
 	var from := world.player.global_position
 	var t := Time.get_ticks_msec()

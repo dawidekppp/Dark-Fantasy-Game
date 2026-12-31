@@ -8,6 +8,7 @@ id = &"raven"
 title = "Raven"
 models = Array[StringName]([&"raven"])
 temper = 4
+size_class = 1
 biomes = Dictionary[int, float]({0: 1.20, 1: 0.80, 3: 1.80, 2: 0.70, 7: 1.40, 6: 0.60, 5: 0.60, 4: 1.00})
 hours = 1
 group = Vector2i(2, 6)

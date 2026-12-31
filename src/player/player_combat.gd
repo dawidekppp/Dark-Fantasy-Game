@@ -6,6 +6,7 @@ signal swung(hit: bool)
 
 const REACH := 1.75
 const DAMAGE := 17.0
+var strength := 1.0                ## Raised by a good blade in the pack, see Arms.
 const SWING_COST := 11.0
 const DODGE_COST := 20.0
 const DODGE_SPEED := 8.2
@@ -136,7 +137,7 @@ func _physics_process(delta: float) -> void:
 		_hit_in -= delta
 		if _hit_in < 0.0:
 			var dir := Vector3(sin(player.facing()), 0, cos(player.facing()))
-			var hits: Array = eco.player_strike(player.global_position, dir, REACH, DAMAGE * randf_range(0.9, 1.15)) if eco else []
+			var hits: Array = eco.player_strike(player.global_position, dir, REACH, DAMAGE * strength * randf_range(0.9, 1.15)) if eco else []
 			swung.emit(not hits.is_empty())
 	if _swing > 0.0:
 		_swing -= delta

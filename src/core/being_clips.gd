@@ -2,7 +2,7 @@ class_name BeingClips
 extends RefCounted
 ## Baked animations from Blender. Moving clips are exported with their natural speed in the name ("walk_140" = 1.4 m/s).
 
-const ONCE: Array[String] = ["reach", "pickup", "nod", "refuse", "wave", "attack", "attack1", "attack2", "dodge", "hurt", "die", "howl", "roar", "rise", "land"]
+const ONCE: Array[String] = ["reach", "pickup", "nod", "refuse", "wave", "attack", "attack1", "attack2", "dodge", "hurt", "die", "howl", "roar", "rise", "land", "dive", "wake"]
 
 
 ## Renames clips to their plain names and sets looping. Clips are shared, so the work is done once per model.

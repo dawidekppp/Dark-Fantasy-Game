@@ -62,6 +62,9 @@ func _make(look: String, clip: String, t: float, prop: String) -> Node3D:
 	if look.begins_with("creature:"):
 		root = (load("res://assets/models/creatures/%s.glb" % look.get_slice(":", 1)) as PackedScene).instantiate()
 		MaterialLibrary.apply(root)
+		if root.find_child("Far", true, false):   # creature:<id>:far shows the light body for the distance.
+			(root.find_child("Far", true, false) as Node3D).visible = look.ends_with(":far")
+			(root.find_child("Body", true, false) as Node3D).visible = not look.ends_with(":far")
 		for n: Array in [["Wings", clip in ["fly", "glide"]], ["Folded", not clip in ["fly", "glide"]]]:
 			if root.find_child(n[0], true, false):
 				(root.find_child(n[0], true, false) as Node3D).visible = n[1]

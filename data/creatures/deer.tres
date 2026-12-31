@@ -8,6 +8,7 @@ id = &"deer"
 title = "Red deer"
 models = Array[StringName]([&"stag", &"doe", &"doe", &"doe", &"stag"])
 temper = 0
+size_class = 2
 biomes = Dictionary[int, float]({0: 1.00, 1: 2.20, 2: 0.90})
 group = Vector2i(2, 5)
 sight = 55.0
