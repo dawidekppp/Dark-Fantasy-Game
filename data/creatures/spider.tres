@@ -8,6 +8,7 @@ id = &"spider"
 models = Array[StringName]([&"spider"])
 title = "Gloomspinner"
 temper = 3
+size_class = 2
 biomes = Dictionary[int, float]({3: 1.90, 2: 0.60, 4: 0.50})
 chance = 0.55
 group = Vector2i(1, 3)

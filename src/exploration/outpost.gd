@@ -11,7 +11,7 @@ const KINDS := {
 	merchant_camp = {
 		purse = 800, people = 3,
 		sells = {pepper = 0.8, spirit = 0.85, flax = 0.8, iron_ore = 0.85, copper_ore = 0.85, sulphur = 0.85, quartz = 0.85, honeycomb = 0.8, copper_ingot = 0.9, tallow = 0.85, recipe_page = 3.0, formula_page = 2.6, lantern_oil = 0.8},
-		wants = ["wolf_pelt", "bear_pelt", "fur_cloak", "hoar_cloak", "antler", "tusk", "claw", "chitin_plate", "ancient_scale", "monster_eye", "silver_ring", "idol", "rune_tablet", "funeral_mask", "marble_bust", "old_kings_crown", "old_coin", "candlestick",
+		wants = ["wolf_pelt", "bear_pelt", "fur_cloak", "hoar_cloak", "antler", "tusk", "claw", "chitin_plate", "ancient_scale", "monster_eye", "silver_ring", "idol", "rune_tablet", "funeral_mask", "barrow_torc", "sun_disc", "abbey_chalice", "royal_seal", "gold_nugget", "amber", "star_iron", "ghost_orchid", "snow_lotus", "marble_bust", "old_kings_crown", "old_coin", "candlestick",
 			"grave_perfume", "frost_ink", "keepsake_chest", "healing_potion", "stamina_potion", "berry_venison", "honey_cake", "short_sword", "fang_blade", "strongbox"],
 	},
 }

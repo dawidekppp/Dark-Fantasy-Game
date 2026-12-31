@@ -18,6 +18,35 @@ func setup(g: Gameplay) -> void:
 			_find_spot(p, 0.0, 0.0, 4.6)
 		elif p.type == "hamlet":
 			_find_spot(p, 3.0, 16.0, 5.6)
+	if g.world.away and Session.place.kind in ["coast", "deep"]:
+		_beach_one()
+
+
+## Sea lands always have a boat: on the shore nearest to the camp, bow towards the water.
+func _beach_one() -> void:
+	var d := g_data()
+	var camp := Vector2(d.settlement.x, d.settlement.z)
+	var best := INF
+	for k in range(-10, 11):
+		var dir := d.sea_dir.rotated(k * 0.09)
+		for i in range(4, 420):
+			var q := camp + dir * i * 6.0
+			if absf(q.x) > 3900.0 or absf(q.y) > 3900.0 or i * 6.0 > best:
+				break
+			if d.height_at(q.x, q.y) < -0.75 and d.lake_at(q.x, q.y) < 0 and SeaFloor.depth_at(d, q.x + dir.x * 40.0, q.y + dir.y * 40.0) > 1.2:
+				best = i * 6.0
+				_spots["boat_shore"] = Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.y)), Vector3(q.x, WorldData.SEA_LEVEL, q.y))
+				break
+
+
+## A boat that went down. Somebody's other boat drifts ashore a day later.
+func lose(id: String) -> void:
+	_saved[id] = {gone = game.world.env.day}
+	var b := _live[id]
+	_live.erase(id)
+	get_tree().create_timer(9.0, false).timeout.connect(func() -> void:
+		if is_instance_valid(b):
+			b.queue_free())
 
 
 ## Follows the jetty's line out to where the water starts and lies alongside it.
@@ -50,6 +79,10 @@ func _process(delta: float) -> void:
 	var f := game.world.player.global_position
 	for id in _spots:
 		var at: Vector3 = _spots[id].origin
+		if _saved.has(id) and _saved[id].has("gone"):
+			if game.world.env.day <= int(_saved[id].gone):
+				continue
+			_saved.erase(id)
 		if _live.has(id):
 			at = _live[id].global_position
 		elif _saved.has(id):
@@ -107,5 +140,5 @@ func from_dict(d: Dictionary) -> void:
 	for id: String in d:
 		if _spots.has(id):
 			_saved[id] = d[id]
-			if _live.has(id):
+			if _live.has(id) and not d[id].has("gone"):
 				_live[id].from_dict(d[id])

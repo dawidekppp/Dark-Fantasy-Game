@@ -8,7 +8,7 @@ static var _all: Dictionary[StringName, RecipeDef] = {}
 
 static func all() -> Dictionary[StringName, RecipeDef]:
 	if _all.is_empty():
-		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+		var d: Dictionary = DataFiles.read(FILE)
 		for k: String in d:
 			_all[StringName(k)] = RecipeDef.from_dict(k, d[k])
 	return _all

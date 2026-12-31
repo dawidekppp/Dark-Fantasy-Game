@@ -26,6 +26,7 @@ var breath := 100.0
 var mode := Mode.GROUND
 var biome := 0
 var water_level := -INF
+var swell := 0.0                 ## Height of the wave at the player, set by World.
 var underwater := false
 var in_current := false
 var lantern_on := false
@@ -36,6 +37,9 @@ var combat := PlayerCombat.new()
 var load_factor := 1.0           ## Set by Gameplay: heavy packs, full arms and carts slow the player.
 var arms_full := false
 var seat: Node3D                 ## A Boat while the player sits in one.
+var lungs := 1.0                 ## Speed at which breath runs out. Set by Tonics: hoods and draughts.
+var fins := 1.0                  ## Swimming speed, set by Tonics.
+var sea_lamp := false            ## The lantern burns under water as well.
 var resist := 1.0                ## Share of a blow that comes through. Set by Tonics.
 
 var _rig: CameraRig
@@ -44,12 +48,16 @@ var _lantern := OmniLight3D.new()
 var _coyote := 0.0
 var _jump_buffer := 0.0
 var _fall_speed := 0.0
+var presence := 1.0                ## How far animals notice the player, 1 = as usual.
+var tread := 1.0                   ## Better boots (Gear).
+var lamp := 1.0                    ## Better lantern (Gear).
 var _exhausted := false
 var _step := 0.0
 var _hurt_pause := 0.0
 var _yaw := 0.0
 var _wish := Vector3.ZERO
 var _tools: Array[Node] = []
+var _lean := 0.0
 var _push := Vector3.ZERO         ## Knock-back from heavy hits.
 
 
@@ -139,6 +147,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if seat:
 		if event.is_action_pressed("lantern"):
 			set_lantern(not lantern_on)
+		else:
+			combat.handle(event)
 		return
 	combat.handle(event)
 	if event.is_action_pressed("jump"):
@@ -157,7 +167,9 @@ func _physics_process(delta: float) -> void:
 	var p := global_position
 	var ground := data.height_at(p.x, p.z)
 	biome = data.biome_at(p.x, p.z, ground)
-	water_level = data.water_level_at(p.x, p.z, ground)
+	water_level = SeaAir.level_at(p, data.water_level_at(p.x, p.z, ground))
+	if water_level == WorldData.SEA_LEVEL:
+		water_level += swell
 	var depth := water_level - p.y
 	underwater = depth > 1.62
 	if seat:
@@ -186,6 +198,12 @@ func _physics_process(delta: float) -> void:
 	if wish.length() > 0.1 and not combat.is_busy():
 		_yaw = lerp_angle(_yaw, atan2(wish.x, wish.z), 1.0 - exp(-delta * 11.0))
 	_model.rotation.y = lerp_angle(_model.rotation.y, _yaw, 1.0 - exp(-delta * 22.0))
+	# Divers point where they swim. The body turns about its middle.
+	var lean := clampf(-atan2(velocity.y, maxf(flat.length(), 0.6)), -1.15, 1.15) if mode == Mode.SWIM and underwater and velocity.length() > 0.7 else 0.0
+	_lean = lerpf(_lean, lean, 1.0 - exp(-delta * 5.0))
+	_model.rotation.x = _lean
+	_model.rotation.z = 0.0
+	_model.position = Vector3(0, 1.1, 0) - _model.basis * Vector3(0, 1.1, 0) if absf(_lean) > 0.01 else Vector3.ZERO
 	move_and_slide()
 	_safety(ground)
 	if health > 0.0:
@@ -194,7 +212,8 @@ func _physics_process(delta: float) -> void:
 		for n: Node3D in _tools:
 			n.visible = false
 	_footsteps(delta, flat.length(), depth)
-	_lantern.light_energy = lerpf(_lantern.light_energy, 2.2 if lantern_on and not underwater else 0.0, delta * 8.0)
+	_lantern.light_energy = lerpf(_lantern.light_energy, (2.2 if not underwater else 3.4) * lamp if lantern_on and (sea_lamp or not underwater) else 0.0, delta * 8.0)
+	_lantern.omni_range = 15.0 * lamp
 	_lantern.visible = _lantern.light_energy > 0.02
 	(MaterialLibrary.get_material("lantern_glow") as StandardMaterial3D).emission_energy_multiplier = _lantern.light_energy * 2.5
 
@@ -209,13 +228,14 @@ func _ride(delta: float) -> void:
 	_fall_speed = 0.0
 	_wish = Vector3.ZERO
 	_yaw = atan2(t.basis.z.x, t.basis.z.z)
+	_model.rotation = t.basis.orthonormalized().get_euler()   # Leans with the boat.
 	_model.rotation.y = _yaw
 	_apply_vitals(delta, false)
 	if health > 0.0:
 		animator.update(delta, 0.0, 0.0, true, false, _yaw, "sit")
 	for n: Node3D in _tools:
 		n.visible = false
-	_lantern.light_energy = lerpf(_lantern.light_energy, 2.2 if lantern_on else 0.0, delta * 8.0)
+	_lantern.light_energy = lerpf(_lantern.light_energy, 2.2 * lamp if lantern_on else 0.0, delta * 8.0)
 	_lantern.visible = _lantern.light_energy > 0.02
 
 
@@ -223,7 +243,7 @@ func _walk(delta: float, wish: Vector3, depth: float) -> void:
 	var on_floor := is_on_floor()
 	var sprinting := controls_enabled and Input.is_action_pressed("sprint") and not _exhausted and not arms_full and wish.length() > 0.5
 	var speed := SPRINT if sprinting else (WALK if controls_enabled and Input.is_action_pressed("walk") else RUN)
-	speed *= surface_factor(depth) * combat.move_factor() * load_factor
+	speed *= surface_factor(depth) * combat.move_factor() * load_factor * tread
 	if sprinting and on_floor:
 		stamina -= delta * 9.0
 	if on_floor:
@@ -265,8 +285,8 @@ func _swim(delta: float, wish: Vector3, depth: float) -> void:
 	var rise := 0.0
 	if controls_enabled:
 		rise = Input.get_action_strength("jump") - Input.get_action_strength("dive")
-	var target := dir * (SWIM_FAST if fast else SWIM)
-	target.y += rise * 2.0
+	var target := dir * (SWIM_FAST if fast else SWIM) * fins * (1.15 if underwater else 1.0)
+	target.y += rise * (3.0 if fast else 2.3) * fins
 	var float_y := water_level - SWIM_DEPTH
 	if not underwater and rise >= 0.0 and depth < SWIM_DEPTH + 0.5:
 		target.y = clampf((float_y - global_position.y) * 4.0, -2.0, 2.5)
@@ -274,14 +294,14 @@ func _swim(delta: float, wish: Vector3, depth: float) -> void:
 		target.y += 0.35
 	in_current = false
 	var p := global_position
-	if data.river_at(p.x, p.z).x < 12.0 and data.lake_at(p.x, p.z) < 0 and water_level > 0.05:
+	if data.river_at(p.x, p.z).x < 12.0 and p.y > -6.0 and data.lake_at(p.x, p.z) < 0 and water_level - swell > 0.05:
 		target += _river_flow(p) * 1.4
 	var over := Vector3(clampf(absf(p.x) - EDGE, 0.0, 300.0) * -signf(p.x), 0, clampf(absf(p.z) - EDGE, 0.0, 300.0) * -signf(p.z))
 	if over != Vector3.ZERO:
 		in_current = true
 		target += over.normalized() * minf(over.length() * 0.06, 9.0)
 	velocity = velocity.lerp(target, 1.0 - exp(-3.2 * delta))
-	stamina -= delta * (6.0 if fast and wish.length() > 0.1 else 1.5)
+	stamina += delta * (-5.0 if fast and wish.length() > 0.1 else (-0.9 if wish.length() > 0.1 else 1.5))
 	if stamina <= 0.0:
 		hurt(3.0 * delta, "The cold water took you", false)
 
@@ -326,7 +346,7 @@ func _apply_vitals(delta: float, moving: bool) -> void:
 		_exhausted = true
 	elif stamina > 22.0:
 		_exhausted = false
-	breath = clampf(breath + (delta * -4.2 if underwater else delta * 45.0), 0.0, 100.0)
+	breath = clampf(breath + (delta * -2.2 * lungs if underwater else delta * 45.0), 0.0, 100.0)
 	if breath <= 0.0:
 		hurt(11.0 * delta, "You drowned", false)
 	_hurt_pause -= delta
@@ -344,6 +364,11 @@ func hurt(amount: float, reason: String, _impact := true) -> void:
 		combat.reset()
 		animator.action("die", 30.0)
 		died.emit(reason)
+
+
+## Where the diver looks: blows under water go up and down as well.
+func look_direction() -> Vector3:
+	return Basis(Vector3.UP, _rig.yaw) * Basis(Vector3.RIGHT, _rig.pitch) * Vector3.FORWARD
 
 
 ## A blow from a creature. Dodging avoids it, heavy blows throw the player back.

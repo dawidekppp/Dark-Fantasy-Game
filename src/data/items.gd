@@ -11,7 +11,7 @@ static var _icons: Dictionary[StringName, Texture2D] = {}
 
 static func all() -> Dictionary[StringName, ItemDef]:
 	if _all.is_empty():
-		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+		var d: Dictionary = DataFiles.read(FILE)
 		for k: String in d:
 			_all[StringName(k)] = ItemDef.from_dict(k, d[k])
 	return _all

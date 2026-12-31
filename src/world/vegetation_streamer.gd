@@ -49,7 +49,7 @@ func setup(world: WorldData, world_changes: WorldChanges) -> void:
 	for i in VegetationLibrary.TREE_IDS.size():
 		_tree_index[VegetationLibrary.TREE_IDS[i]] = i
 	for p in world.pois:
-		_clear.append(Vector3(p.x, p.z, PoiPlacer.CLEARING.get(p.type, 9.0)))
+		_clear.append(Vector3(p.x, p.z, WildPlaces.clearing(p.type)))
 	_atlas_mat = ShaderMaterial.new()
 	_atlas_mat.shader = load("res://shaders/impostor.gdshader")
 	_atlas_mat.set_shader_parameter("atlas", load("res://assets/textures/tree_atlas.png"))
@@ -197,6 +197,7 @@ func trees_in_chunk(k: Vector2i) -> PackedFloat32Array:
 	var oz := k.y * CHUNK
 	var removed := changes.removed_in(k)
 	var near_clear := _clear_near(ox + 32.0, oz + 32.0, 110.0)
+	var glades := data.glades.filter(func(g: Vector3) -> bool: return absf(g.x - ox - 32.0) < 90.0 + g.z and absf(g.y - oz - 32.0) < 90.0 + g.z)
 	for slot in 100:
 		# Always draw the same amount of random numbers so one rejected tree never shifts the others.
 		var x := ox + (slot % 10 + rng.randf()) * SLOT
@@ -220,6 +221,8 @@ func trees_in_chunk(k: Vector2i) -> PackedFloat32Array:
 		if chance > full * 1.22 + (0.03 if young and grove > 0.05 else 0.0) or _blocked(near_clear, x, z) or data.road_distance_at(x, z) < 4.6:
 			continue
 		if data.rim_at(x, z) > 90.0:
+			continue
+		if not glades.is_empty() and _in_glade(glades, x, z):
 			continue
 		var y := data.height_at(x, z)
 		if y < (0.15 if b == WorldData.Biome.SWAMP else 3.4) or y > 430.0:
@@ -261,6 +264,14 @@ func _clear_near(x: float, z: float, r: float) -> Array[Vector3]:
 func _blocked(list: Array[Vector3], x: float, z: float) -> bool:
 	for c in list:
 		if (c.x - x) * (c.x - x) + (c.y - z) * (c.y - z) < c.z * c.z:
+			return true
+	return false
+
+
+## Glades have a wandering edge.
+func _in_glade(glades: Array[Vector3], x: float, z: float) -> bool:
+	for g in glades:
+		if Vector2(g.x - x, g.y - z).length() < g.z * (1.0 + 0.45 * _forest.get_noise_2d(x * 2.1, z * 2.1)):
 			return true
 	return false
 

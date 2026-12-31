@@ -16,7 +16,7 @@ static var _reagents: Dictionary[StringName, Vector3] = {}
 
 static func potions() -> Dictionary[StringName, PotionDef]:
 	if _potions.is_empty():
-		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PATH + "potions.json"))
+		var d: Dictionary = DataFiles.read(PATH + "potions.json")
 		for k: String in d:
 			_potions[StringName(k)] = PotionDef.from_dict(k, d[k])
 	return _potions
@@ -24,7 +24,7 @@ static func potions() -> Dictionary[StringName, PotionDef]:
 
 static func reagents() -> Dictionary[StringName, Vector3]:
 	if _reagents.is_empty():
-		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PATH + "reagents.json"))
+		var d: Dictionary = DataFiles.read(PATH + "reagents.json")
 		for k: String in d:
 			_reagents[StringName(k)] = Vector3(d[k][0], d[k][1], d[k][2])
 	return _reagents

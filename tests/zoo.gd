@@ -4,7 +4,7 @@ extends Node3D
 ## look: player, <role>:<seed>, or creature:<id>. Every look is repeated for every t.
 
 func _ready() -> void:
-	var a := {out = "/tmp/zoo.png", look = "player", clip = "idle", t = "0", yaw = "25", dist = "4.5", y = "0.95", gap = "1.3", fov = "35", prop = "", pitch = "-5", rows = "1"}
+	var a := {out = "/tmp/zoo.png", lift = "0", look = "player", clip = "idle", t = "0", yaw = "25", dist = "4.5", y = "0.95", gap = "1.3", fov = "35", prop = "", pitch = "-5", rows = "1"}
 	for s in OS.get_cmdline_user_args():
 		if s.contains("="):
 			a[s.get_slice("=", 0)] = s.get_slice("=", 1)
@@ -44,7 +44,7 @@ func _ready() -> void:
 	for i in items.size():
 		var n := _make(items[i][0], items[i][1], items[i][2], a.prop)
 		add_child(n)
-		n.position = Vector3((i % cols - (cols - 1) * 0.5) * gap, 0, -(i / cols) * gap * 1.4)
+		n.position = Vector3((i % cols - (cols - 1) * 0.5) * gap, float(a.lift), -(i / cols) * gap * 1.4)
 		n.rotation.y = deg_to_rad(float(a.yaw))
 	var cam := Camera3D.new()
 	add_child(cam)
@@ -62,6 +62,9 @@ func _make(look: String, clip: String, t: float, prop: String) -> Node3D:
 	if look.begins_with("creature:"):
 		root = (load("res://assets/models/creatures/%s.glb" % look.get_slice(":", 1)) as PackedScene).instantiate()
 		MaterialLibrary.apply(root)
+		if root.find_child("Far", true, false):   # creature:<id>:far shows the light body for the distance.
+			(root.find_child("Far", true, false) as Node3D).visible = look.ends_with(":far")
+			(root.find_child("Body", true, false) as Node3D).visible = not look.ends_with(":far")
 		for n: Array in [["Wings", clip in ["fly", "glide"]], ["Folded", not clip in ["fly", "glide"]]]:
 			if root.find_child(n[0], true, false):
 				(root.find_child(n[0], true, false) as Node3D).visible = n[1]

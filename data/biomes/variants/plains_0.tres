@@ -1,0 +1,69 @@
+[gd_resource type="Resource" script_class="BiomeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/biome_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = 0
+title = "The Barrow Downs"
+description = "Grass that moves like water, and hills that are too even to be hills."
+ground_primary = 0
+ground_secondary = 9
+ground_accent = 9
+secondary_amount = 0.42
+ground_tint = Color(0.860, 0.880, 0.820, 1)
+tree_density = 0.05
+tree_clumping = 0.95
+trees = Dictionary[StringName, float]({
+&"oak_a": 3.0,
+&"oak_b": 2.0,
+&"birch_a": 2.5,
+&"birch_b": 2.0,
+&"maple_a": 1.0,
+&"beech_a": 1.0
+})
+edge_trees = Dictionary[StringName, float]({
+&"sapling_a": 3.0,
+&"birch_b": 1.0
+})
+undergrowth = Dictionary[StringName, float]({
+&"heather_a": 16.0,
+&"poppy_a": 10.0,
+&"daisy_a": 12.0,
+&"tallgrass_a": 20.0,
+&"drygrass_a": 12.0,
+&"bush_scrub": 1.2,
+&"boulder_a": 0.8,
+&"monolith": 0.09,
+&"rock_c": 1.6,
+&"tracks_hoof": 0.9,
+&"stump_b": 0.1
+})
+grass = Dictionary[StringName, float]({
+&"grass_a": 4.5,
+&"tallgrass_a": 3.0,
+&"drygrass_a": 1.6,
+&"heather_a": 1.1,
+&"daisy_a": 0.7,
+&"poppy_a": 0.55,
+&"flower_a": 0.6
+})
+tree_scale = Vector2(0.8, 1.2)
+grass_density = 1.0
+grass_tint = Color(1.000, 1.000, 1.000, 1)
+fog_color = Color(0.66, 0.66, 0.60, 1)
+fog_density = 0.00045
+height_fog = 0.0
+light_tint = Color(1.0, 0.95, 0.82, 1)
+light_energy = 1.08
+ambience = &"downs"
+temperature = 12.0
+move_factor = 1.0
+weather = Dictionary[StringName, float]({
+&"clear": 6.0,
+&"wind": 5.0,
+&"cloudy": 4.0,
+&"mist": 1.6,
+&"rain": 1.5,
+&"storm": 0.6
+})

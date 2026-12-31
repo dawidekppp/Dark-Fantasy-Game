@@ -34,10 +34,10 @@ var _strike_at := -1.0
 var _strike_target: Node3D
 var _cooldown := 0.0
 var _flash := 0.0
-var _think := randf() * 0.2
 var _tilt := Vector3.UP
 var _near := false
-var _skip := 0.0
+var _seen := true                  ## On screen, so the animation is worth playing.
+var lod: CreatureLod
 var _step := 0.0
 var _winded := 0.0                 ## Seconds of running; prey slows down after a while.
 var _dead_time := 0.0
@@ -65,21 +65,23 @@ func setup(species: SpeciesDef, model: StringName, world: WorldData, ecosystem: 
 	add_child(cs)
 	_model = (load("res://assets/models/creatures/%s.glb" % model) as PackedScene).instantiate()
 	MaterialLibrary.apply(_model)
-	_model.scale = Vector3.ONE * size
+	_model.scale = Vector3.ONE * size * def.model_scale
 	add_child(_model)
+	lod = CreatureLod.new(def.height)
 	for mi: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
-		mi.visibility_range_end = clampf(def.height * 190.0, 70.0, 700.0)
+		mi.visibility_range_end = CreatureLod.draw_distance(def.height)
 		mi.extra_cull_margin = def.height
 		_meshes.append(mi)
 	_anim = _model.find_children("*", "AnimationPlayer", true, false)[0]
 	_anim.playback_default_blend_time = 0.22
+	CreatureLod.manual(_anim)
 	_speeds = BeingClips.prepare(_anim)
 	_anim.animation_finished.connect(_on_clip_done)
 	var seen := VisibleOnScreenNotifier3D.new()
 	var r := def.height * 1.3 * size
 	seen.aabb = AABB(Vector3(-r, -0.3, -r), Vector3(r * 2.0, r * 1.6, r * 2.0))
-	seen.screen_entered.connect(func() -> void: _anim.active = true)
-	seen.screen_exited.connect(func() -> void: _anim.active = dead)
+	seen.screen_entered.connect(func() -> void: _seen = true)
+	seen.screen_exited.connect(func() -> void: _seen = false)
 	add_child(seen)
 	if def.voice != &"":
 		_voice = AudioStreamPlayer3D.new()
@@ -98,11 +100,20 @@ func has_clip(clip: String) -> bool:
 
 
 func natural_speed(clip: String) -> float:
-	return _speeds.get(clip, 0.0) * size * (def.run_factor if clip == "run" else def.walk_factor)
+	return _speeds.get(clip, 0.0) * size * def.model_scale * (def.run_factor if clip == "run" else def.walk_factor)
 
 
 func radius() -> float:
 	return def.radius * size
+
+
+## Closest point of the body's middle line, and its half thickness there. Long sea creatures override both.
+func nearest_point(_p: Vector3) -> Vector3:
+	return global_position + Vector3(0, def.height * 0.5 * size, 0)
+
+
+func girth() -> float:
+	return radius()
 
 
 func forward() -> Vector3:
@@ -123,22 +134,19 @@ func place(p: Vector3, facing: float) -> void:
 # ---------------------------------------------------------------- movement
 
 func _physics_process(delta: float) -> void:
-	var cam_dist := global_position.distance_to(eco.focus)
-	_near = cam_dist < 70.0
-	if not _near:   # Far creatures move at a third of the rate.
-		_skip += delta
-		if _skip < 0.05:
-			return
-		delta = _skip
-		_skip = 0.0
+	delta = lod.step(delta, global_position.distance_to(eco.focus))
+	lod.animate(_anim, _seen or dead or _once != "")
+	if delta <= 0.0:
+		return
+	_near = lod.level == CreatureLod.Level.NEAR
 	if dead:
 		_rest(delta)
 		return
-	_think -= delta
-	if _think <= 0.0:
-		var dt := 0.14 if _near else 0.4
-		_think += dt
+	var dt := lod.thought()
+	if dt > 0.0:
 		brain.think(dt)
+	if lod.level == CreatureLod.Level.ASLEEP:
+		return
 	_cooldown -= delta
 	if _strike_at >= 0.0:
 		_strike_at -= delta
@@ -191,7 +199,7 @@ func _move(delta: float) -> void:
 		n = data.normal_at(p.x, p.z, maxf(def.radius * 1.6, 0.4))
 		n = n.lerp(Vector3.UP, 0.75 if def.id == &"hollow" else 0.1).normalized()
 	_tilt = _tilt.lerp(n, clampf(delta * 5.0, 0.0, 1.0)).normalized()
-	_model.basis = (Basis(Quaternion(Vector3.UP, _tilt)) * Basis(Vector3.UP, yaw)).scaled(Vector3.ONE * size)
+	_model.basis = (Basis(Quaternion(Vector3.UP, _tilt)) * Basis(Vector3.UP, yaw)).scaled(Vector3.ONE * size * def.model_scale)
 
 
 func _gait_clip() -> String:
@@ -243,7 +251,6 @@ func play_once(clip: String) -> void:
 	if dead or not has_clip(clip):
 		return
 	_once = clip
-	_anim.active = true
 	_anim.speed_scale = 1.0
 	_anim.play(clip, 0.12)
 	_anim.seek(0.0)
@@ -317,7 +324,6 @@ func _die() -> void:
 	dead = true
 	health = 0.0
 	_strike_at = -1.0
-	_anim.active = true
 	_anim.speed_scale = 1.0
 	_anim.play("die", 0.15)
 	say("hurt", -2.0)

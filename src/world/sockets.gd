@@ -97,6 +97,6 @@ static func _smoke(s: Node3D) -> void:
 static func _room(node: Node3D, s: Node3D, lived_in: bool) -> void:
 	var v := RoomVolume.new()
 	v.size = s.scale.abs() if s.scale != Vector3.ONE else Vector3.ONE
-	v.kind = &"cave" if String(node.name).begins_with("cave") or String(node.name).begins_with("mine") else (&"home" if lived_in else &"ruin")
+	v.kind = &"cave" if String(node.name).begins_with("cave") or String(node.name).begins_with("mine") or String(node.name).begins_with("barrow") else (&"home" if lived_in else &"ruin")
 	v.transform = Transform3D(Basis.from_euler(s.rotation), s.position)
 	s.get_parent().add_child(v)

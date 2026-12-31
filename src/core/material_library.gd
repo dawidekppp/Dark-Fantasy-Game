@@ -15,6 +15,7 @@ const WORLD_MATERIALS := {
 	soot = {tex = "masonry", color = Color(0.32, 0.30, 0.29)}, rust = {tex = "rust", rough = 0.7, metal = 0.35}, steel = {tex = "rust", color = Color(1.1, 1.1, 1.15), rough = 0.42, metal = 0.75}, copper = {color = Color(0.48, 0.25, 0.14), metal = 0.85, rough = 0.4}, gold = {color = Color(0.72, 0.52, 0.2), metal = 0.95, rough = 0.32},
 	fur = {tex = "fur"}, rug = {tex = "rug", cull = true}, canvas = {tex = "cloth", color = Color(0.62, 0.55, 0.42), cull = true}, canvas_red = {tex = "cloth", color = Color(0.42, 0.13, 0.10), cull = true}, canvas_green = {tex = "cloth", color = Color(0.22, 0.29, 0.18), cull = true}, canvas_blue = {tex = "cloth", color = Color(0.17, 0.23, 0.32), cull = true}, canvas_white = {tex = "cloth", color = Color(0.72, 0.69, 0.60), cull = true}, sack = {tex = "cloth", color = Color(0.46, 0.38, 0.26)},
 	clay = {color = Color(0.36, 0.20, 0.13), rough = 0.75}, clay_dark = {color = Color(0.16, 0.13, 0.11), rough = 0.6}, wax = {color = Color(0.68, 0.60, 0.44), rough = 0.5}, paper = {color = Color(0.60, 0.53, 0.40)}, straw = {tex = "thatch", color = Color(1.15, 1.05, 0.8)}, meat = {color = Color(0.36, 0.10, 0.08), rough = 0.5}, fish = {color = Color(0.40, 0.44, 0.46), rough = 0.3, metal = 0.2}, bread = {color = Color(0.50, 0.30, 0.13)}, cheese = {color = Color(0.66, 0.48, 0.18), rough = 0.6}, pumpkin = {color = Color(0.55, 0.24, 0.06), rough = 0.6}, turnip = {color = Color(0.58, 0.46, 0.50)}, apple = {color = Color(0.42, 0.09, 0.05), rough = 0.35},
+	water_pool = {color = Color(0.015, 0.05, 0.055), rough = 0.05, cull = true},
 	broth = {color = Color(0.20, 0.13, 0.06), rough = 0.15}, cabbage = {color = Color(0.32, 0.42, 0.24), rough = 0.6},
 	bottle_green = {color = Color(0.07, 0.17, 0.10), rough = 0.08}, bottle_red = {color = Color(0.26, 0.04, 0.05), rough = 0.08}, bottle_blue = {color = Color(0.06, 0.12, 0.24), rough = 0.08}, bottle_amber = {color = Color(0.30, 0.16, 0.04), rough = 0.08}, coal = {color = Color(0.03, 0.03, 0.03), rough = 0.5}, embers = {color = Color(0.10, 0.04, 0.02), glow = 3.2, glow_color = Color(1.0, 0.32, 0.07)}, lamp_lit = {color = Color(0.6, 0.45, 0.25), glow = 5.0, glow_color = Color(1.0, 0.6, 0.26)}, candle_flame = {color = Color(1, 0.8, 0.4), glow = 5.0, glow_color = Color(1.0, 0.62, 0.25)}, soil = {color = Color(0.15, 0.105, 0.07)}, rune = {color = Color(0.1, 0.2, 0.2), glow = 1.1, glow_color = Color(0.25, 0.8, 0.75)},
 }
@@ -37,6 +38,15 @@ static func _tex(file: String) -> Texture2D:
 static func _make(name: String, tree_height: float) -> Material:
 	if BeingMaterials.has(name):
 		return BeingMaterials.make(name)
+	if name.begins_with("sea_"):   # sea_fish, sea_jelly, sea_<colour>_<sway %>, see tools/blender/sea_floor.py
+		var m := ShaderMaterial.new()
+		var part := name.split("_")
+		m.shader = load("res://shaders/%s.gdshader" % (part[1] if part.size() == 2 else "sea_plant"))
+		if part.size() > 2:
+			m.set_shader_parameter("tint", Color.html(part[1]))
+			m.set_shader_parameter("sway", float(part[2]) / 100.0)
+			m.set_shader_parameter("noise_tex", _tex("noise_rgb"))
+		return m
 	if name.begins_with("leaf_"):
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shaders/foliage.gdshader")
@@ -59,6 +69,9 @@ static func _make(name: String, tree_height: float) -> Material:
 			m.set_shader_parameter("tint", Color(1.0, 0.80, 0.62))
 			m.set_shader_parameter("layer", 11.0)
 			m.set_shader_parameter("cover_layer", 6.0)
+		elif name == "rock_turf":   # Burial mounds: earth below, grass on top.
+			m.set_shader_parameter("layer", 1.0)
+			m.set_shader_parameter("cover_layer", 0.0)
 		elif name == "rock_snow":
 			m.set_shader_parameter("always_snow", 1.0)
 		return m
@@ -140,7 +153,7 @@ static func _make(name: String, tree_height: float) -> Material:
 ## Untextured materials of items and kitchenware. c_<hex>_<roughness %>[_m for metal], glow_<name> for things that shine.
 static func _plain(name: String) -> StandardMaterial3D:
 	const GLOW := {glow_blue = [Color(0.10, 0.22, 0.42), Color(0.18, 0.5, 1.0), 1.4], glow_pale = [Color(0.72, 0.76, 0.86), Color(0.5, 0.6, 0.95), 0.35], glow_ember = [Color(0.5, 0.1, 0.03), Color(1.0, 0.28, 0.05), 2.2],
-		glow_frost = [Color(0.62, 0.78, 0.86), Color(0.3, 0.65, 0.95), 0.5], glow_moss = [Color(0.2, 0.4, 0.1), Color(0.4, 0.9, 0.25), 1.2], glow_flame = [Color(1.0, 0.6, 0.2), Color(1.0, 0.55, 0.16), 5.0]}
+		glow_frost = [Color(0.62, 0.78, 0.86), Color(0.3, 0.65, 0.95), 0.5], glow_moon = [Color(0.55, 0.66, 0.85), Color(0.45, 0.6, 1.0), 1.5], glow_moss = [Color(0.2, 0.4, 0.1), Color(0.4, 0.9, 0.25), 1.2], glow_flame = [Color(1.0, 0.6, 0.2), Color(1.0, 0.55, 0.16), 5.0]}
 	var s := StandardMaterial3D.new()
 	s.vertex_color_use_as_albedo = true
 	if name.begins_with("glow_"):

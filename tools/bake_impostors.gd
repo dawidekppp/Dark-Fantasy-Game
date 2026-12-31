@@ -1,5 +1,6 @@
 extends SceneTree
 ## xvfb-run godot -s tools/bake_impostors.gd    Renders every tree into assets/textures/tree_atlas.png.
+## `-- only=kapok_a,palm_a` bakes just those columns and keeps the rest of the picture.
 ## Colours are unlit albedo; the impostor shader adds lighting.
 const W := 256
 const H := 512
@@ -10,6 +11,14 @@ func _init() -> void:
 func run() -> void:
 	var ids := VegetationLibrary.TREE_IDS
 	var atlas := Image.create_empty(W * ids.size(), H, false, Image.FORMAT_RGBA8)
+	var only := PackedStringArray()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("only="):
+			only = a.trim_prefix("only=").split(",")
+	if not only.is_empty():
+		var old := Image.load_from_file("res://assets/textures/tree_atlas.png")
+		old.convert(Image.FORMAT_RGBA8)
+		atlas.blit_rect(old, Rect2i(Vector2i.ZERO, old.get_size()), Vector2i.ZERO)
 	RenderingServer.global_shader_parameter_set("wind_strength", 0.0)
 	RenderingServer.global_shader_parameter_set("tree_mesh_distance", 1e6)
 	var vp := SubViewport.new()
@@ -24,6 +33,8 @@ func run() -> void:
 	cam.keep_aspect = Camera3D.KEEP_HEIGHT
 	vp.add_child(cam)
 	for i in ids.size():
+		if not only.is_empty() and not String(ids[i]) in only:
+			continue
 		var mi := MeshInstance3D.new()
 		mi.mesh = VegetationLibrary.mesh(ids[i])
 		vp.add_child(mi)

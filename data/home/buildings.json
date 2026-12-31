@@ -1,4 +1,5 @@
 {
+	"beacon": {"title": "Harbour beacon", "cat": "Trade", "model": "lighthouse", "coins": 2400, "goods": {"log": 20, "clay": 60, "whale_oil": 8, "brimglass": 4}, "rank": 2, "max": 1, "work": 26, "text": "A light that is seen from the sea. Sailors and pearl buyers find the way to your shop: customers come a sixth more often.", "effect": "beacon", "charm": 9},
 	"shop_house": {
 		"title": "Timber-framed shop",
 		"cat": "Shop",

@@ -12,6 +12,7 @@ const TREES := {
 	birch_a = {h = 17.0, w = 10.0, trunk = 0.24}, birch_b = {h = 13.0, w = 9.0, trunk = 0.24}, maple_a = {h = 17.5, w = 15.0, trunk = 0.4}, beech_a = {h = 22.0, w = 17.0, trunk = 0.52}, willow_a = {h = 11.5, w = 14.0, trunk = 0.62},
 	pine_snow_a = {h = 17.0, w = 9.0, trunk = 0.33}, pine_snow_b = {h = 11.0, w = 7.0, trunk = 0.24}, thorn_a = {h = 11.0, w = 11.0, trunk = 0.45}, scrub_a = {h = 6.2, w = 8.0, trunk = 0.3}, ancient_c = {h = 35.0, w = 32.0, trunk = 1.6},
 	sapling_a = {h = 5.6, w = 4.0, trunk = 0.0}, sapling_pine = {h = 3.4, w = 2.4, trunk = 0.0},
+	kapok_a = {h = 38.0, w = 28.0, trunk = 1.7}, jungle_a = {h = 21.0, w = 17.0, trunk = 0.45}, palm_a = {h = 14.0, w = 10.0, trunk = 0.26},
 }
 ## solid: gets collision; range: draw distance; align: tilts with the ground; sink: metres pushed into the ground;
 ## group: grows in clusters of this size; radius: spread of a cluster; water: floats on still water
@@ -30,10 +31,11 @@ const PROPS := {
 	boulder_a = {range = 380.0, scale = Vector2(0.5, 1.6), solid = true, align = true, sink = 0.4}, slabs_a = {range = 420.0, scale = Vector2(0.6, 1.5), solid = true, sink = 0.3}, crag_b = {range = 900.0, scale = Vector2(0.7, 1.7), solid = true, sink = 1.0},
 	hoodoo_a = {range = 900.0, scale = Vector2(0.6, 1.8), solid = true, sink = 0.4, group = 3, radius = 14.0}, arch_rock = {range = 1000.0, scale = Vector2(0.8, 1.8), solid = true, mesh_shape = true, sink = 0.6}, ice_a = {range = 260.0, scale = Vector2(0.6, 1.9), solid = true, group = 3, radius = 6.0}, rock_snow_a = {range = 260.0, scale = Vector2(0.5, 1.8), solid = true, align = true, sink = 0.25},
 	driftwood_a = {range = 110.0, scale = Vector2(0.6, 1.4), align = true}, shells_a = {range = 40.0, scale = Vector2(0.8, 1.4), align = true}, bones_a = {range = 70.0, scale = Vector2(0.8, 1.5), align = true},
+	bigleaf_a = {range = 120.0, scale = Vector2(0.7, 1.7), group = 4, radius = 5.0}, treefern_a = {range = 190.0, scale = Vector2(0.7, 1.4), group = 3, radius = 7.0},
 	log_a = {range = 180.0, scale = Vector2(0.7, 1.2), solid = true, align = true}, stump_a = {range = 130.0, scale = Vector2(0.7, 1.3), solid = true},
 }
 const TREE_IDS: Array[StringName] = [&"pine_a", &"pine_b", &"pine_c", &"oak_a", &"oak_b", &"ancient_a", &"ancient_b", &"dark_a", &"dead_a", &"dead_b", &"swamp_a",
-	&"birch_a", &"birch_b", &"maple_a", &"beech_a", &"willow_a", &"pine_snow_a", &"pine_snow_b", &"thorn_a", &"scrub_a", &"ancient_c", &"sapling_a", &"sapling_pine"]
+	&"birch_a", &"birch_b", &"maple_a", &"beech_a", &"willow_a", &"pine_snow_a", &"pine_snow_b", &"thorn_a", &"scrub_a", &"ancient_c", &"sapling_a", &"sapling_pine", &"kapok_a", &"jungle_a", &"palm_a"]
 
 static var _meshes: Dictionary[StringName, Mesh] = {}
 static var _shapes: Dictionary[StringName, Shape3D] = {}

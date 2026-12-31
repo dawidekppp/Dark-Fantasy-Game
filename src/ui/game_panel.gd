@@ -181,6 +181,8 @@ class ItemCard extends VBoxContainer:
 			f.append("Made from %s" % ", ".join(r.need.map(RecipeDef.part_text)))
 		elif Tonics.does(s.id) != "":
 			f.append(Tonics.does(s.id))
+		elif Gear.DOES.has(s.id):
+			f.append(Gear.DOES[s.id])
 		elif not d.prep.is_empty():
 			f.append("Can be " + " or ".join(d.prep.map(func(p: StringName) -> String: return "chopped" if p == &"chop" else "ground")))
 		if game.alchemy.lore.has(s.id):

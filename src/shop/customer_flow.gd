@@ -47,6 +47,8 @@ func interval() -> float:
 	var t := 92.0 / (1.0 + game.book.rank() * 0.65)
 	t *= lerpf(1.5, 0.75, clampf(shop.stock_kinds() / 12.0, 0.0, 1.0))
 	t *= lerpf(1.1, 0.65, game.property.charm())
+	if game.property.has("beacon"):   # The light brings people from the sea.
+		t /= 1.16
 	if game.property.has("market"):
 		t *= 0.8
 	elif game.world.env.state.rain > 0.3:

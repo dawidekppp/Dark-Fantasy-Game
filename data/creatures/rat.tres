@@ -8,6 +8,7 @@ id = &"rat"
 models = Array[StringName]([&"rat"])
 title = "Barrow rat"
 temper = 1
+size_class = 0
 biomes = Dictionary[int, float]({3: 2.60, 2: 1.10, 4: 1.20, 1: 0.45, 7: 0.80})
 group = Vector2i(2, 5)
 sight = 18.0

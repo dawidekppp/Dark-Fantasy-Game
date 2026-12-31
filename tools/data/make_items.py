@@ -189,6 +189,7 @@ scale_amulet|Scale amulet|monster||690|0.5|0.3|4|5|0||An old scale set in silver
 heartstone|Heartstone|monster||860|2|1.2|4|3|0||What is left of a troll's heart after three days in salt and silver. It ticks.
 formula_page|Alchemist's formula|artifact||30|0.01|0.05|1|10|0||Cramped notes and a burn mark. Read it from your pack to learn a mixture.
 '''
+T=T.strip()+'\n'+open('tools/data/sea_items.txt').read()   # The sea has its own list.
 o={}
 for l in T.strip().splitlines():
     p=l.split('|'); assert len(p)==12,l

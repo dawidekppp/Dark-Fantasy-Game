@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="SpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/creatures/species_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"eel"
+title = "Wreck eel"
+models = Array[StringName]([&"eel"])
+temper = 3
+size_class = 2
+note = "Moves into sunken ships and defends them. It opens its mouth first. That is the only warning."
+group = Vector2i(1, 1)
+swims = true
+sight = 14.0
+alarm = 8.5
+radius = 0.26
+height = 0.5
+health = 62.0
+turn_rate = 3.0
+damage = 16.0
+reach = 0.8
+strike_time = 0.45
+cooldown = 2.0
+flee_below = 0.2
+chase_time = 9.0
+voice = &"eel"
+drops = Dictionary[StringName, Vector3]({
+&"eel_meat": Vector3(2, 3, 1)
+})

@@ -6,6 +6,7 @@ extends Node3D
 signal heavy_step(at: Vector3, strength: float)
 signal creature_hit(creature: Creature)
 signal creature_died(creature: Creature)
+signal thrust(from: Vector3, dir: Vector3, reach: float, hits: Array[Creature])   ## Struck under water. Ocean adds the fish.
 
 const CELL := 150.0
 const RANGE := 215.0
@@ -32,6 +33,7 @@ var creatures: Array[Creature] = []
 var active := true
 var guarded := 0.0                  ## Predators keep this much further away from the village (road watch).
 
+var hushed: Array[Vector3] = []     ## x, z, radius of places where the animals have left. Set by Giants.
 var boldness := 1.0                 ## Above 1 there are more dangerous animals and fewer empty places (deep expeditions).
 
 var _herds: Dictionary[String, Herd] = {}
@@ -131,7 +133,7 @@ func _spawn(key: String, cell: Vector2i, slot: int) -> bool:
 		return false
 	var h := data.height_at(x, z)
 	var def := _choose(rng, x, z, h, slot)
-	if def == null:
+	if def == null or is_hushed(x, z) and rng.randf() < 0.85:
 		return false
 	var home := Vector3(x, h, z)
 	if data.water_level_at(x, z, h) > h + 0.25 and not def.swims:
@@ -194,7 +196,7 @@ func _choose(rng: RandomNumberGenerator, x: float, z: float, h: float, slot: int
 	var total := 0.0
 	var fits: Array[Array] = []
 	for def: SpeciesDef in Species.all().values():
-		if (def.id in SMALL) != (slot == 1) or settle < def.settlement_distance + (guarded if def.damage > 0.0 else 0.0) or h < def.altitude.x or h > def.altitude.y:
+		if def.is_giant() or (def.id in SMALL) != (slot == 1) or settle < def.settlement_distance + (guarded if def.damage > 0.0 else 0.0) or h < def.altitude.x or h > def.altitude.y:
 			continue
 		if (def.hours == SpeciesDef.Hours.NIGHT and not night) or (def.hours == SpeciesDef.Hours.DAY and night) or rare > def.chance:
 			continue
@@ -215,6 +217,11 @@ func _choose(rng: RandomNumberGenerator, x: float, z: float, h: float, slot: int
 		if roll < 0.0:
 			return f[0]
 	return null
+
+
+## The hunting ground of something huge: hardly anything else lives there.
+func is_hushed(x: float, z: float) -> bool:
+	return hushed.any(func(c: Vector3) -> bool: return Vector2(c.x - x, c.y - z).length_squared() < c.z * c.z)
 
 
 func _on_died(c: Creature) -> void:
@@ -254,6 +261,23 @@ func player_strike(from: Vector3, dir: Vector3, reach: float, damage: float) -> 
 	return hits
 
 
+## A thrust in the water: a cone along the view. Creatures long as a boat are hit anywhere along the body.
+func player_thrust(from: Vector3, dir: Vector3, reach: float, damage: float) -> Array[Creature]:
+	var hits: Array[Creature] = []
+	for c in creatures:
+		if not is_instance_valid(c) or c.dead:
+			continue
+		var to := c.nearest_point(from) - from
+		var gap := to.length() - c.girth()
+		if gap > reach or (gap > 0.4 and to.normalized().dot(dir) < 0.5):
+			continue
+		hits.append(c)
+		c.take_hit(damage, player)
+		creature_hit.emit(c)
+	thrust.emit(from, dir, reach, hits)
+	return hits
+
+
 ## Turns a carcass into goods on the ground. Uses the item system when it is part of the game.
 func butcher(c: Creature) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -262,6 +286,10 @@ func butcher(c: Creature) -> Array[Dictionary]:
 		if randf() <= d.z:
 			out.append({id = id, count = randi_range(int(d.x), int(d.y))})
 	var world := get_parent()
+	if "gameplay" in world and world.get("gameplay") and Gear.carried(world.get("gameplay"), &"obsidian_knife"):   # A clean cut wastes nothing.
+		for o in out:
+			if Items.of(o.id) and Items.of(o.id).food == &"meat" or String(o.id).contains("hide") or String(o.id).contains("pelt"):
+				o.count += 1
 	if "gameplay" in world and world.get("gameplay") and world.get("gameplay").has_method("drop_item"):
 		var i := 0
 		for o in out:

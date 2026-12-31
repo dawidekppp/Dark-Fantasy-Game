@@ -36,6 +36,7 @@ const RING := {temple = [11.0, 20.0], ruin_house = [5.5, 11.0], watchtower = [4.
 	castle = [9.0, 19.0], lost_village = [5.0, 23.0], lighthouse = [6.2, 11.0], mine = [21.0, 29.0], lab_ruin = [7.5, 12.0], great_tree = [8.0, 13.0], nest = [1.5, 8.0], crystals = [4.0, 13.0], aqueduct = [4.0, 18.0]}
 const ANYWHERE := [2, 1, {old_coin = 3, bone = 2, rope = 1.5, candle = 1.5, recipe_page = 1.2, formula_page = 1.2}, {idol = 2, silver_ring = 2, strongbox = 1}]
 
+const LANDS := "res://data/expeditions/place_loot.json"
 const ORE_HOLD := 1.3
 
 var luck := 0.0                     ## Added to the chance of a rare find (deep expeditions).
@@ -46,6 +47,7 @@ var data: WorldData
 var taken: Dictionary[String, bool] = {}
 var _live: Dictionary[String, Node3D] = {}
 var _timer := 0.0
+var _more: Dictionary = {}          ## Places of the expedition lands: {loose, crates, ring, common, rare, chests}
 
 
 static func wealth_of(danger: int) -> float:
@@ -55,6 +57,7 @@ static func wealth_of(danger: int) -> float:
 func setup(g: Gameplay) -> void:
 	game = g
 	data = g.world.data
+	_more = JSON.parse_string(FileAccess.get_file_as_string(LANDS))
 
 
 func _process(delta: float) -> void:
@@ -99,16 +102,23 @@ func _build(p: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([data.world_seed, p.id, "loot"])
-	if p.type == "lode":
+	if p.has("item"):
 		_deposit(root, p, rng)
+	if p.type == "lode":
+		return root
+	if p.has("sea"):
+		SeaPlaces.fill(self, root, p, rng)
 		return root
 	var t: Array = PLACES.get(p.type, ANYWHERE)
+	var more: Dictionary = _more.get(p.type, {})
+	if not more.is_empty():
+		t = [int(more.loose), int(more.crates), more.common, more.rare]
 	if p.has("extra"):   # The great place of an expedition holds more chests.
 		t = t.duplicate()
 		t[1] += int(p.extra)
 	for i in int(t[0]) + int(t[1]):
 		var a := rng.randf() * TAU
-		var ring: Array = RING.get(p.type, [2.6, 8.5])
+		var ring: Array = more.get("ring", RING.get(p.type, [2.6, 8.5]))
 		var r := rng.randf_range(ring[0], ring[1])
 		var pos := Vector3(p.x + cos(a) * r, 0, p.z + sin(a) * r)
 		pos.y = data.height_at(pos.x, pos.z)
@@ -124,6 +134,18 @@ func _build(p: Dictionary) -> Node3D:
 			var s := _roll(t, rng, 0.22)
 			if not taken.has(key) and data.water_level_at(pos.x, pos.z, pos.y) < pos.y + 0.3:
 				_lay(root, key, s, pos, rng.randf() * TAU)
+	var n := 0
+	for c: Array in more.get("chests", []):   # The good ones stand where somebody put them: [x, z, height above the ground, yaw].
+		var v := Vector2(p.x, p.z) + Vector2(c[0], c[1]).rotated(-float(p.rot))
+		var goods: Array[ItemStack] = []
+		if more.has("prize") and n == 0:
+			var prize := _pick(more.prize, rng)
+			if prize != &"nothing":
+				goods.append(ItemStack.make(prize, 1, clampf(rng.randfn(0.7, 0.15), 0.3, 1.0)))
+		while goods.size() < 3 + (1 if rng.randf() < 0.4 else 0):
+			goods.append(_roll(t, rng, 0.6))
+		_crate(root, "%s:c%d" % [p.id, n], Vector3(v.x, data.height_at(v.x, v.y) + float(c[2]), v.y), float(p.rot) + float(c[3]), goods)
+		n += 1
 	return root
 
 

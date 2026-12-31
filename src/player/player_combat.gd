@@ -24,6 +24,7 @@ var _dodge := 0.0
 var _dodge_dir := Vector3.ZERO
 var _rest := 0.0                    ## Pause until the next action.
 var _since := 0.0
+var edge := 1.0                    ## Better steel in the pack (Gear).
 var _stagger := 0.0
 var _sword: Node3D
 
@@ -44,7 +45,7 @@ func handle(event: InputEvent) -> void:
 
 
 func attack() -> void:
-	if player.mode != Player.Mode.GROUND or player.health <= 0.0 or _dodge > 0.0 or _stagger > 0.0 or player.get("arms_full") == true:
+	if player.health <= 0.0 or _dodge > 0.0 or _stagger > 0.0 or player.get("arms_full") == true:
 		return
 	if _swing > 0.0:
 		_buffered = _swing < 0.45
@@ -58,6 +59,10 @@ func attack() -> void:
 	_second = not _second
 	_buffered = false
 	var aim := player.aim_direction()
+	if player.mode == Player.Mode.SWIM or player.seat:   # A thrust, straight at what the eye is on.
+		if player.seat == null:
+			player.turn_to(atan2(aim.x, aim.z))
+		return
 	if eco:
 		var best := 3.6
 		for c in eco.creatures:   # Turn towards whatever is close and roughly ahead.
@@ -136,7 +141,7 @@ func _physics_process(delta: float) -> void:
 		_hit_in -= delta
 		if _hit_in < 0.0:
 			var dir := Vector3(sin(player.facing()), 0, cos(player.facing()))
-			var hits: Array = eco.player_strike(player.global_position, dir, REACH, DAMAGE * randf_range(0.9, 1.15)) if eco else []
+			var hits: Array = [] if eco == null else eco.player_thrust(player.global_position + Vector3(0, 1.1, 0), player.look_direction(), REACH + (2.4 if player.seat else 0.7), DAMAGE * edge * randf_range(0.9, 1.15)) if player.mode == Player.Mode.SWIM or player.seat else eco.player_strike(player.global_position, dir, REACH, DAMAGE * edge * randf_range(0.9, 1.15))
 			swung.emit(not hits.is_empty())
 	if _swing > 0.0:
 		_swing -= delta
@@ -149,6 +154,4 @@ func _physics_process(delta: float) -> void:
 	elif _since > 1.4:
 		_second = false
 	if drawn and _since > SHEATHE_AFTER and _swing <= 0.0:
-		draw(false)
-	if player.mode == Player.Mode.SWIM and drawn:
 		draw(false)

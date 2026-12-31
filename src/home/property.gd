@@ -26,7 +26,7 @@ var _pile: Node3D
 
 static func catalogue() -> Dictionary:
 	if _catalogue.is_empty():
-		_catalogue = JSON.parse_string(FileAccess.get_file_as_string("res://data/home/buildings.json"))
+		_catalogue = DataFiles.read("res://data/home/buildings.json")
 	return _catalogue
 
 

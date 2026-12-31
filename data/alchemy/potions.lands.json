@@ -1,0 +1,5 @@
+{
+	"veil_draught": {"base": "spirit", "aim": [-0.667, -0.667, -0.333], "power": 5.0, "band": [0.28, 0.46], "time": 46, "makes": 2, "usual": {"ghost_orchid": 2}, "hint": "The white orchid in spirit, over a shy flame. Animals have never learned to see it."},
+	"amber_tonic": {"base": "spirit", "aim": [0.33, 0.73, 0.6], "power": 6.0, "band": [0.6, 0.8], "time": 44, "makes": 2, "usual": {"amber": 3}, "hint": "Ground amber gives its summer back when the spirit is hot."},
+	"starlight": {"base": "spirit", "aim": [0.474, -0.688, 0.55], "power": 8.0, "band": [0.12, 0.26], "time": 80, "makes": 2, "usual": {"star_iron": 1, "snow_lotus": 2}, "hint": "What fell and what grows closest to where it fell from, almost cold."}
+}

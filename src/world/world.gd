@@ -18,11 +18,14 @@ var hud := Hud.new()
 var world_map := WorldMap.new()
 var pause_menu := PauseMenu.new()
 var ambience := Ambience.new()
+var soundscape := Soundscape.new()
 var creatures := Ecosystem.new()
 var townsfolk := Townsfolk.new()
 var combat_view := CombatView.new()
 var gameplay := Gameplay.new()
 var air := AirParticles.new()
+var below := UnderwaterView.new()
+var ocean: Ocean                   ## Only on an expedition: every such land has a sea.
 var away: ExpeditionRun            ## Only on an expedition.
 var at_home := true
 var ready_to_play := false
@@ -46,6 +49,7 @@ func _ready() -> void:
 	at_home = Session.place.is_empty()
 	var s := Session.world_seed
 	var to := Session.place
+	Biomes.use(String(to.get("kind", "")))
 	_thread.start(func() -> Array:
 		var tell := func(f: float, m: String) -> void: _loading.report.call_deferred(f * 0.55, m)
 		var w: WorldData = HomeGenerator.new().generate(s, tell) if to.is_empty() else (load("res://src/expedition/expedition_generator.gd") as GDScript).new().generate(to, tell)
@@ -67,7 +71,7 @@ func _build(map_image: Image) -> void:
 	var save := Session.save_data
 	var here: Dictionary = save.get("home" if at_home else "expedition", {})
 	changes.from_dict(here.get("changes", {}))
-	for n: Node in [env, terrain, vegetation, water, places, player, rig, hud, world_map, pause_menu, ambience, air, gameplay, creatures, combat_view]:
+	for n: Node in [env, terrain, vegetation, water, places, player, rig, hud, world_map, pause_menu, ambience, soundscape, air, below, gameplay, creatures, combat_view]:
 		add_child(n)
 	if at_home:
 		add_child(townsfolk)
@@ -76,6 +80,7 @@ func _build(map_image: Image) -> void:
 		add_child(away)
 		away.setup(self)
 	env.setup(data)
+	below.setup(self)
 	terrain.setup(data, _terrain_material(tex))
 	vegetation.setup(data, changes)
 	water.setup(data, tex[1])
@@ -91,8 +96,13 @@ func _build(map_image: Image) -> void:
 	if at_home:
 		townsfolk.setup(self)
 	combat_view.setup(self)
+	if not at_home:
+		ocean = Ocean.new()
+		add_child(ocean)
+		ocean.setup(self)
 	places.discovered.connect(_on_discovered)
 	player.died.connect(_on_died)
+	soundscape.setup(self)
 	player.footstep.connect(ambience.step)
 	env.thunder.connect(ambience.thunder)
 	pause_menu.resume_requested.connect(set_paused.bind(false))
@@ -220,7 +230,8 @@ func _focus_all() -> void:
 	water.set_focus(p)
 	places.set_focus(p)
 	var cam := rig.camera.global_position
-	var under := cam.y < data.water_level_at(cam.x, cam.z, data.height_at(cam.x, cam.z)) - 0.05
+	var under := below.look(cam)
+	player.swell = below.wave_at(player.global_position.x, player.global_position.z)
 	env.sheltered = not Rooms.at(cam).is_empty() or (at_home and (gameplay.shop.is_inside(cam) or gameplay.sites.under_glass(cam)))
 	env.set_focus(cam, Biomes.of(maxi(_biome, 0)), under)
 	var room := Rooms.at(p + Vector3(0, 1.0, 0))
@@ -251,7 +262,11 @@ func _process(delta: float) -> void:
 			hud.toast("The open sea drags you back towards land.")
 	var riv := data.river_at(p.x, p.z)
 	var coast := clampf(1.0 - absf(p.y) / 22.0, 0.0, 1.0) * (1.0 if _biome in [WorldData.Biome.COAST, WorldData.Biome.OCEAN] else 0.0)
+	ambience.open_sea = smoothstep(-3.0, -14.0, data.height_at(p.x, p.z))
+	ambience.hush = env.omen == &"still"
+	soundscape.update(delta, p, _biome, ambience.room == &"cave")
 	ambience.update(delta, env, Biomes.of(_biome).ambience, coast, smoothstep(55.0, 5.0, riv.x), p.y, player.underwater)
+	ambience.depth = env.water_over
 	hud.update_state(player, rig.yaw, env, _markers, _debug_text())
 	_autosave -= delta
 	if _autosave <= 0.0 and Settings.get_value("autosave"):
@@ -263,6 +278,10 @@ func _mark_compass(p: Vector3) -> void:
 	_markers.clear()
 	for poi in data.pois:
 		var v := Vector2(poi.x - p.x, poi.z - p.z)
+		if poi.type in WildPlaces.SECRET and not gameplay.chart.knows(poi.id):
+			continue
+		if poi.type != "lode" and v.length() < 350.0 and not gameplay.chart.knows(poi.id) and Gear.carried(gameplay, &"surveyors_compass"):
+			_markers.append({angle = atan2(v.x, -v.y), color = Color(0.45, 0.8, 0.75, 0.8), icon = "ruin"})
 		if poi.type in ["settlement", "arrival"] or (gameplay.chart.knows(poi.id) and (v.length() < 1200.0 or poi.id == "heart")):
 			_markers.append({angle = atan2(v.x, -v.y), color = UiKit.GOLD if poi.type in ["settlement", "arrival"] else (UiKit.BONE if places.found.has(poi.id) else Color(UiKit.BONE, 0.45)), icon = PlaceInfo.icon(poi.type) if v.length() > 45.0 or poi.type in ["settlement", "arrival"] else ""})
 	var goal := gameplay.chart.goal()
@@ -394,6 +413,7 @@ func snapshot() -> Dictionary:
 		d.home = here
 	else:
 		here.run = away.to_dict()
+		here.ocean = ocean.to_dict()
 		d.expedition = here
 	return d
 
@@ -432,6 +452,7 @@ func _restore(s: Dictionary) -> void:
 		gameplay.home_from_dict(here)
 	else:
 		away.from_dict(here.get("run", {}))
+		ocean.from_dict(here.get("ocean", {}))
 	gameplay.land_from_dict(here.get("land", {}))
 	var v: Dictionary = carried.get("vitals", {})
 	player.health = maxf(v.get("health", 100.0), 1.0)

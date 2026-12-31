@@ -25,5 +25,5 @@ func _init() -> void:
 		for p in w.pois:
 			var c := Color.RED if p.type == "arrival" else (Color.MAGENTA if p.has("heart") else (Color.CYAN if p.type == "lode" else Color.YELLOW))
 			img.fill_rect(Rect2i(Vector2i(int((p.x + 4096.0) / 4.0) - 4, int((p.z + 4096.0) / 4.0) - 4), Vector2i(9, 9)), c)
-		img.get_region(Rect2i(524, 524, 1000, 1000)).save_png("%s/%s_%d.png" % [a[0], kind, tier])
+		img.get_region(Rect2i(300, 300, 1448, 1448)).save_png("%s/%s_%d.png" % [a[0], kind, tier])
 	quit(bad)

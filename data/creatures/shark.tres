@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="SpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/creatures/species_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shark"
+title = "Tidewolf"
+models = Array[StringName]([&"shark"])
+temper = 2
+size_class = 2
+note = "A shark that hunts the edge of the shelf. It circles before it bites, and the circle gets smaller. Shallow water ends the matter."
+group = Vector2i(1, 1)
+swims = true
+sight = 30.0
+alarm = 22.0
+radius = 0.42
+height = 0.95
+health = 78.0
+turn_rate = 2.1
+damage = 19.0
+reach = 0.8
+strike_time = 0.45
+cooldown = 2.4
+flee_below = 0.3
+chase_time = 8.0
+prey = Array[StringName]([&"seal"])
+fears = Array[StringName]([&"megalodon"])
+voice = &"shark"
+drops = Dictionary[StringName, Vector3]({
+&"shark_meat": Vector3(2, 3, 1),
+&"shark_tooth": Vector3(1, 3, 1)
+})
