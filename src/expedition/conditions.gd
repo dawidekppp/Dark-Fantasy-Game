@@ -41,8 +41,8 @@ static func _pick(from: Dictionary, s: int, salt: String) -> Dictionary:
 static func shaped(place: Dictionary) -> Dictionary:
 	var def: Dictionary = Regions.of(place.kind).duplicate()
 	var l := land_of(place)
-	for k: String in ["relief", "scarp", "vale", "lift"]:
-		def[k] = float(def[k]) * float(l[k])
+	for k: String in ["relief", "scarp", "vale", "lift", "range", "gorge"]:
+		def[k] = float(def.get(k, 0.0)) * float(l.get(k, 1.0))
 	if float(def.lakes[1]) > 0:   # Marsh and dry land have none to begin with.
 		def.lakes = [maxi(int(def.lakes[0]) + int(l.lakes), 0), maxi(int(def.lakes[1]) + int(l.lakes), 0)]
 	return def

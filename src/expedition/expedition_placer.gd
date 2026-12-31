@@ -10,6 +10,7 @@ const CLIMB := 0.78                 ## Steepest average rise between two cells t
 const OWNERS := {cave_rock = &"bear", cave_ice = &"hoarback", nest = &"", castle = &"hollow", lab_ruin = &"hollow", lost_village = &"wolf", temple = &"hollow", mine = &"wolf", great_tree = &"wolf", ruin_tower = &"rat", graveyard = &"hollow", ruin_house = &"rat", ruin_cabin = &"rat", aqueduct = &"rat"}
 
 var _place: Dictionary
+var _types := WildPlaces.types()
 var _def: Dictionary
 var _event: Dictionary
 var _tier := 1
@@ -40,7 +41,7 @@ func place() -> void:
 	for type: String in _def.places:
 		var span: Array = _def.places[type]
 		var n := _rng.randi_range(int(span[0]), int(span[1])) + (1 if _tier > 1 and int(span[1]) > 1 else 0)
-		var names: Array = TYPES[type][4].duplicate()
+		var names: Array = _types[type][4].duplicate()
 		for i in n:
 			_try(type, "%s_%d" % [type, i], names)
 	_deposits()
@@ -132,7 +133,7 @@ func _heart() -> void:
 		far = maxi(far, v)
 	for t in kinds.size() * 2:
 		var type: String = kinds[(_rng.randi() + t) % kinds.size()]
-		var names: Array = TYPES[type][4].duplicate()
+		var names: Array = _types[type][4].duplicate()
 		var p := _try(type, "heart", names, int(far * (0.55 if t < kinds.size() else 0.3)))
 		if not p.is_empty():
 			p.heart = true
@@ -160,7 +161,7 @@ func _give_owner(p: Dictionary, always: bool) -> void:
 
 ## Places one site. `least` = walking steps from the camp. Returns the entry, or nothing when the land has no room.
 func _try(type: String, id: String, names: Array, least := 14) -> Dictionary:
-	var def: Array = TYPES[type]
+	var def: Array = _types[type]
 	for attempt in 1500:
 		var p := Vector2.from_angle(_rng.randf() * TAU) * _radius * 1.2 * sqrt(_rng.randf())
 		if type == "landing":
@@ -230,7 +231,7 @@ func _apart(p: Vector2, type: String, attempt: int) -> bool:
 			need = 200.0
 		elif q.type == "lode" or type == "lode":
 			need = 75.0 if q.type != type else 110.0
-		need += CLEARING.get(q.type, 9.0) * 0.5
+		need += WildPlaces.clearing(q.type) * 0.5
 		if attempt > 900:
 			need *= 0.8
 		if Vector2(q.x - p.x, q.z - p.y).length_squared() < need * need:
@@ -243,7 +244,7 @@ func _apart(p: Vector2, type: String, attempt: int) -> bool:
 ## Rich spots of one resource. Every kind the region has turns up at least once.
 func _deposits() -> void:
 	var list: Array = _def.deposits
-	var want := 9 + _tier * 3
+	var want := 15 + _tier * 4
 	for i in want:
 		var d: Array = list[i % list.size()] if i < list.size() else list[_rng.randi() % list.size()]
 		for attempt in 600:

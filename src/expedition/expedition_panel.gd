@@ -33,7 +33,7 @@ func choose(k: String) -> void:
 func refresh() -> void:
 	GamePanel.clear(_list)
 	GamePanel.clear(_page)
-	for k: String in Regions.all():
+	for k: String in Regions.kinds():
 		_list.add_child(_entry(k))
 	_describe()
 

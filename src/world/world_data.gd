@@ -37,6 +37,11 @@ var settlement := Vector3.ZERO
 var settlement_rot := 0.0
 var settlement_flat := 74.0       ## Levelled ground around the settlement or camp, then the width over which it blends into the land.
 var settlement_blend := 80.0
+## Only on expeditions: where the sea lies, metres from the middle to the shoreline that way, and the radius of the land.
+var sea_dir := Vector2.ZERO
+var shore_line := 0.0
+var land_radius := 0.0
+var glades: Array[Vector3] = []   ## x, z, radius of open ground in the woods. Grass and flowers grow there, trees do not.
 
 var _segs := PackedFloat32Array()
 var _pads := PackedFloat32Array()       ## x, z, level, flat radius, blend width, rotation, hill height per levelled building site.

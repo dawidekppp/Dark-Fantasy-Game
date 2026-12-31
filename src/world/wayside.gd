@@ -13,6 +13,9 @@ const WILD := {
 	dark = ["windfall", "windfall", "giants", "kill", "kill", "statue", "drowned", "ring"],
 	mountain = ["outcrop", "outcrop", "cairn", "cairn", "diggings", "diggings", "kill", "ring"],
 	frozen = ["ice", "ice", "ice", "cairn", "kill", "outcrop", "ring", "statue"],
+	plains = ["bloom", "bloom", "ring", "cairn", "columns", "kill", "outcrop", "thicket", "diggings"],
+	jungle = ["giants", "giants", "columns", "statue", "windfall", "bloom", "kill", "drowned"],
+	peaks = ["ice", "ice", "cairn", "cairn", "outcrop", "diggings", "kill", "statue"],
 	wasteland = ["hoodoos", "hoodoos", "hoodoos", "columns", "diggings", "kill", "outcrop", "cairn"],
 }
 
@@ -60,9 +63,9 @@ static func wild(w: WorldData, place: Dictionary, others: Array[Dictionary]) -> 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([w.world_seed, "wild"])
 	var out: Array[Dictionary] = []
-	var kinds: Array = WILD[place.kind]
+	var kinds: Array = WILD.get(place.kind, WILD.temperate)
 	var wrecks := float(Conditions.event_of(place).get("wrecks", 1.0))
-	var want := roundi(38 * (0.8 + 0.2 * wrecks))
+	var want := roundi(70 * (0.8 + 0.2 * wrecks))
 	var all: Array[Dictionary] = others.duplicate()
 	for attempt in want * 40:
 		if out.size() >= want:
