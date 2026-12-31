@@ -2,7 +2,7 @@
 
 Single-player dark fantasy game for Windows: one tiny shop on empty land that you build up yourself, and expeditions into dangerous country to pay for it. Built with Godot 4.7 and GDScript.
 
-**Current state:** version 0.7.0. You start with a hut, two shelves and a campfire. You fell trees, place and raise 40 kinds of buildings, add rooms to the shop, set up shelves and furniture where you want them, serve the few people who pass, hire workers and leave for generated expeditions at the WYRUSZ signpost. [docs/DEVLOG.md](docs/DEVLOG.md) lists what works and what does not, [docs/DESIGN.md](docs/DESIGN.md) the full plan.
+**Current state:** version 0.8.0. You start with a hut, two shelves and a campfire. You fell trees, place and raise more than 45 kinds of buildings, add rooms to the shop, set up shelves and furniture where you want them, serve the few people who pass, hire workers and leave for generated expeditions in twelve regions at the WYRUSZ signpost, where giants walk and the sea can be dived. [docs/DEVLOG.md](docs/DEVLOG.md) lists what works and what does not, [docs/DESIGN.md](docs/DESIGN.md) the full plan.
 
 ## Run from source
 
@@ -61,6 +61,8 @@ godot --headless res://tests/check_lands.tscn -- seeds=2          # bridges and 
 godot --headless --fixed-fps 60 res://tests/bench_frame.tscn      # cost of the scripts per frame in busy places
 godot --headless --fixed-fps 60 res://tests/test_places.tscn      # every door, stair, cave and some bridges
 godot --headless --fixed-fps 60 res://tests/bench_walk.tscn       # cost of the game logic per frame
+godot --headless --fixed-fps 60 res://tests/test_phase5.tscn -- part=together   # land, giant and sea in one trip; also part=rounds
+godot --headless --fixed-fps 60 res://tests/test_newgoods.tscn -- part=cook    # every dish; also part=brew, part=craft
 ```
 
 ## Rebuilding assets
