@@ -8,6 +8,7 @@ id = &"goat"
 title = "Crag goat"
 models = Array[StringName]([&"goat"])
 temper = 0
+size_class = 2
 biomes = Dictionary[int, float]({5: 3.00, 7: 0.50, 6: 0.50})
 group = Vector2i(2, 6)
 sight = 50.0
