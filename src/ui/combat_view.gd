@@ -46,7 +46,7 @@ func _ready() -> void:
 	_bar.add_theme_stylebox_override("fill", UiKit.box(UiKit.BLOOD, Color.TRANSPARENT, 0, 0))
 	_box.add_child(_bar)
 	add_child(_box)
-	for i in 5:
+	for i in 8:
 		var a := AudioStreamPlayer3D.new()
 		a.unit_size = 9.0
 		a.max_distance = 260.0
@@ -67,12 +67,14 @@ func setup(w: World) -> void:
 	w.creatures.heavy_step.connect(_on_heavy_step)
 
 
-func sound(file: String, at: Vector3, db := 0.0, pitch := 1.0) -> void:
+func sound(file: String, at: Vector3, db := 0.0, pitch := 1.0, carries := 9.0) -> void:
 	var p := _players[_next]
 	_next = (_next + 1) % _players.size()
 	p.stream = load(SOUNDS + file + ".wav")
 	p.global_position = at + Vector3.UP
 	p.volume_db = db
+	p.unit_size = carries
+	p.max_distance = 260.0 if carries < 10.0 else 800.0
 	p.pitch_scale = pitch * randf_range(0.93, 1.07)
 	p.play()
 
@@ -86,9 +88,13 @@ func _on_struck(amount: float, _from: Vector3) -> void:
 
 func _on_heavy_step(at: Vector3, strength: float) -> void:
 	var d := at.distance_to(world.player.global_position)
-	if d < 55.0:
-		world.rig.shake(strength * pow(1.0 - d / 55.0, 2.0) * 0.75)
-	if d < 150.0:
+	var reach := 55.0 * maxf(strength, 1.0)
+	if d < reach:
+		world.rig.shake(minf(strength, 1.6) * pow(1.0 - d / reach, 2.0) * 0.75)
+	if strength > 0.6:   # Giants are heard long before they are seen.
+		if d < 260.0 + 230.0 * strength:
+			sound("giant_step", at, 2.0 + 4.0 * strength, 1.18 - strength * 0.16, 46.0)
+	elif d < 150.0:
 		sound("heavy_step", at, 4.0 * strength, 1.1 - strength * 0.15)
 
 

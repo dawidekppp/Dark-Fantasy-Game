@@ -72,6 +72,7 @@ func setup(species: SpeciesDef, model: StringName, world: WorldData, ecosystem: 
 		mi.visibility_range_end = CreatureLod.draw_distance(def.height)
 		mi.extra_cull_margin = def.height
 		_meshes.append(mi)
+	_light_body()
 	_anim = _model.find_children("*", "AnimationPlayer", true, false)[0]
 	_anim.playback_default_blend_time = 0.22
 	CreatureLod.manual(_anim)
@@ -95,6 +96,19 @@ func setup(species: SpeciesDef, model: StringName, world: WorldData, ecosystem: 
 	_anim.seek(randf() * 3.0)
 
 
+## Models with a second mesh called Far show that one from a distance.
+func _light_body() -> void:
+	var far: Node = _model.find_child("Far*", true, false)
+	if far == null:
+		return
+	var change := clampf(def.height * 11.0, 40.0, 190.0)
+	for mi in _meshes:
+		if mi == far:
+			mi.visibility_range_begin = change
+		else:
+			mi.visibility_range_end = change
+
+
 func has_clip(clip: String) -> bool:
 	return _speeds.has(clip)
 
@@ -105,6 +119,19 @@ func natural_speed(clip: String) -> float:
 
 func radius() -> float:
 	return def.radius * size
+
+
+## Where and how wide a blow can touch it. Giants answer with their nearest foot.
+func hit_point(_from: Vector3) -> Vector3:
+	return global_position
+
+
+func hit_radius() -> float:
+	return radius()
+
+
+func can_be_hit() -> bool:
+	return true
 
 
 func forward() -> Vector3:

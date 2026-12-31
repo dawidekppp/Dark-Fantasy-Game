@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="SpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/creatures/species_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"elderhorn"
+title = "Elderhorn"
+models = Array[StringName]([&"elderhorn"])
+temper = 1
+size_class = 4
+note = "A deer older than the forest it feeds on, taller than most of the trees. It browses the crowns, sleeps lying down in its own clearing and minds nobody who keeps clear of its feet. Hurt it or crowd it and it stamps. Moss and shed tines lie along its paths for anybody patient enough to follow them."
+biomes = Dictionary[int, float]({0: 1.0, 1: 1.0, 2: 1.0})
+group = Vector2i(1, 1)
+sight = 90.0
+alarm = 17.0
+radius = 5.5
+height = 27.0
+health = 900.0
+model_scale = 8.0
+turn_rate = 0.34
+walk_factor = 0.9
+run_factor = 0.85
+footfall = 1.5
+damage = 52.0
+reach = 10.0
+strike_time = 0.6
+cooldown = 6.5
+flee_below = 0.35
+chase_time = 26.0
+drops = Dictionary[StringName, Vector3]({
+&"giant_haunch": Vector3(3, 5, 1),
+&"elder_moss": Vector3(4, 7, 1),
+&"shed_tine": Vector3(2, 3, 1),
+&"tallow": Vector3(4, 7, 1),
+&"hide": Vector3(4, 6, 1)
+})
+voice = &"elderhorn"
+voice_pitch = 1.0

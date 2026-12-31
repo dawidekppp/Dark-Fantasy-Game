@@ -680,5 +680,38 @@
 		"work": 26,
 		"text": "Nobody asked for it. Everybody will talk about it.",
 		"charm": 14
+	},
+	"titan_gate": {
+		"title": "Titan gate",
+		"cat": "Decoration",
+		"model": "titan_gate",
+		"coins": 260,
+		"goods": {
+			"shed_tine": 2,
+			"crag_plate": 1,
+			"log": 4
+		},
+		"rank": 0,
+		"max": 2,
+		"work": 8,
+		"text": "Two tines of an Elderhorn, crossed over the way in. Nobody rides past without stopping.",
+		"charm": 9
+	},
+	"wyrm_brazier": {
+		"title": "Wyrm brazier",
+		"cat": "Decoration",
+		"model": "wyrm_brazier",
+		"coins": 120,
+		"goods": {
+			"wyrm_scale": 3,
+			"iron_ingot": 1
+		},
+		"rank": 0,
+		"max": 4,
+		"work": 4,
+		"text": "A bowl of wyrm scales that never quite cools. People gather around it in winter.",
+		"charm": 5,
+		"small": 1,
+		"social": 1
 	}
 }

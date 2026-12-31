@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="SpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/creatures/species_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"thornhide"
+title = "Thornhide"
+models = Array[StringName]([&"thornhide"])
+temper = 1
+size_class = 3
+note = "A lizard as long as a wagon and team, with a hedge of thorns down its back. It suns itself in the open, hisses and spreads the thorns when you come near, and charges in a straight line. It is slow to turn."
+biomes = Dictionary[int, float]({4: 1.1, 0: 0.35})
+group = Vector2i(1, 2)
+chance = 0.6
+settlement_distance = 330.0
+prey = Array[StringName]([&"rabbit", &"rat"])
+sight = 45.0
+alarm = 19.0
+radius = 1.5
+height = 2.7
+health = 260.0
+model_scale = 2.2
+turn_rate = 1.7
+walk_factor = 1.0
+run_factor = 1.1
+footfall = 0.35
+damage = 34.0
+reach = 2.6
+strike_time = 0.5
+cooldown = 3.0
+flee_below = 0.18
+chase_time = 12.0
+drops = Dictionary[StringName, Vector3]({
+&"thorn_quill": Vector3(4, 8, 1),
+&"boar_meat": Vector3(3, 5, 1),
+&"claw": Vector3(2, 4, 0.8),
+&"hide": Vector3(1, 2, 1)
+})
+voice = &"thornhide"
+voice_pitch = 1.0

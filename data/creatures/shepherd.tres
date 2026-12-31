@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="SpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/creatures/species_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shepherd"
+title = "The Pale Shepherd"
+models = Array[StringName]([&"shepherd"])
+temper = 0
+size_class = 5
+note = "By day a dead tree among dead trees. By night it walks, and the deer walk behind it without fear. Nobody has been harmed who only watched. People who stood quietly until it had passed found a pale tine on the ground. Never touch its deer."
+biomes = Dictionary[int, float]({2: 1.0, 1: 0.4})
+hours = 2
+group = Vector2i(1, 1)
+sight = 120.0
+alarm = 16.0
+radius = 2.6
+height = 28.0
+health = 1000.0
+model_scale = 7.2
+turn_rate = 0.4
+walk_factor = 1.0
+run_factor = 0.95
+footfall = 0.7
+damage = 58.0
+reach = 13.0
+strike_time = 0.62
+cooldown = 6.0
+flee_below = 0.3
+chase_time = 24.0
+drops = Dictionary[StringName, Vector3]({
+&"pale_tine": Vector3(2, 3, 1),
+&"elder_moss": Vector3(3, 5, 1),
+&"moonpetal": Vector3(3, 5, 1)
+})
+voice = &"shepherd"
+voice_pitch = 1.0

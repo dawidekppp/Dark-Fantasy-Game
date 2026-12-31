@@ -173,6 +173,8 @@ class ItemCard extends VBoxContainer:
 			f.append("%s. %s" % [s.fresh_name(), d.storage_note()])
 		else:
 			f.append(d.storage_note())
+		if Gear.note(s.id) != "":
+			f.append(Gear.note(s.id))
 		f.append("Weight %s kg, space %s l each" % [String.num(d.weight, 2), String.num(d.bulk, 2)])
 		if d.sellable and s.prep == &"":
 			f.append("Worth about %d coins, your price %d" % [roundi(s.unit_value()), game.book.asking(s)])

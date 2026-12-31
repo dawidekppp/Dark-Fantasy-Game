@@ -47,6 +47,14 @@
 	"shell_shield": {"works": "tannery", "makes": 1, "work": 60, "in": {"crab_shell": 2, "leather": 1}, "level": 2, "hint": "Straps through the old leg holes."},
 	"bear_mantle": {"works": "weaver", "makes": 1, "work": 70, "in": {"bear_pelt": 1, "linen": 2}, "level": 2, "hint": "Leave the shoulders wide."},
 	"eye_lantern": {"works": "smithy", "makes": 1, "work": 80, "in": {"monster_eye": 1, "copper_ingot": 2, "lantern_oil": 1}, "level": 2, "hint": "Close the cage while it sleeps."},
-	"scale_amulet": {"works": "smithy", "makes": 1, "work": 90, "in": {"ancient_scale": 1, "silver_ingot": 1}, "level": 3, "hint": "No hammer near the scale. Fold the silver round it."},
+	"tine_candelabrum": {"works": "workshop", "makes": 1, "work": 85, "in": {"shed_tine": 1, "candle": 3, "iron_ingot": 1}, "level": 2, "hint": "Let it stand the way it grew."},
+	"spine_needles": {"works": "bench", "makes": 2, "work": 26, "in": {"strider_spine": 1}, "hint": "Split it lengthwise. It wants to be a needle already."},
+	"crag_buckler": {"works": "smithy", "makes": 1, "work": 95, "in": {"crag_plate": 1, "iron_ingot": 2, "leather": 1}, "level": 2, "hint": "Do not try to drill it. Clamp it."},
+	"rime_mantle": {"works": "weaver", "makes": 1, "work": 100, "in": {"rime_pelt": 1, "linen": 2, "spine_needles|thorn_quill": 1}, "level": 3, "hint": "No ordinary needle goes through."},
+	"rime_blade": {"works": "smithy", "makes": 1, "work": 115, "in": {"rime_sabre": 1, "silver_ingot": 1, "leather": 1}, "level": 3, "hint": "Grind it under running water, never near the fire."},
+	"wyrm_lamp": {"works": "smithy", "makes": 1, "work": 105, "in": {"wyrm_ember": 1, "copper_ingot": 2, "quartz": 1}, "level": 3, "hint": "Tongs. Longer tongs."},
+	"pale_circlet": {"works": "smithy", "makes": 1, "work": 110, "in": {"pale_tine": 1, "silver_ingot": 2}, "level": 3, "hint": "Work at night, by its own light."},
+	"thorn_comb": {"works": "bench", "makes": 1, "work": 24, "in": {"thorn_quill": 2}, "hint": "File the barbs, keep the curve."},
+	"scale_amulet": {"works": "smithy", "makes": 1, "work": 90, "in": {"ancient_scale|wyrm_scale": 1, "silver_ingot": 1}, "level": 3, "hint": "No hammer near the scale. Fold the silver round it."},
 	"heartstone": {"works": "smithy", "makes": 1, "work": 110, "in": {"troll_heart": 1, "silver_ingot": 2, "salt": 2}, "level": 3, "hint": "Salt it, wait, listen, then close the silver."}
 }

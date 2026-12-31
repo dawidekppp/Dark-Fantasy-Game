@@ -36,6 +36,8 @@ static func beasts(kind: String) -> Array[SpeciesDef]:
 	var out: Array[SpeciesDef] = []
 	var land: Dictionary = of(kind).biomes
 	for d: SpeciesDef in Species.all().values():
+		if d.is_giant():   # Nobody can promise one of those.
+			continue
 		var w := 0.0
 		for b: String in land:
 			w += float(d.biomes.get(int(b), 0.0)) * float(land[b])
