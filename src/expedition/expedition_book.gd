@@ -3,6 +3,15 @@ extends RefCounted
 ## What the player has seen of the world beyond the property: trips made, how deep into each region, best haul.
 ## Also decides which lands are open and which map waits next.
 
+## What can be paid for before leaving. The price grows with the danger of the land, see provision_cost().
+const PROVISIONS := {
+	guide = {title = "Local guide", rate = 18, text = "Knows three things that are on no map, and marks them on yours."},
+	wagon = {title = "Second wagon", rate = 14, text = "140 more litres for the way home."},
+	tracker = {title = "Tracker", rate = 22, text = "Reads the signs before you arrive: whether something huge lives there, and where."},
+	healer = {title = "Healer at the camp", rate = 26, text = "If you fall, you are carried back whole, and nothing you carry is lost."},
+}
+
+var provisions: Array[String] = []                ## What was ordered last time, offered again.
 var trips := 0                                    ## Expeditions the player walked home from.
 var falls := 0
 var regions: Dictionary[String, Dictionary] = {}  ## kind -> {visits, depth, best, last}
@@ -37,6 +46,10 @@ static func cost(kind: String, tier: int) -> int:
 	return int(Regions.of(kind).cost) * tier + (12 * (tier - 1))
 
 
+static func provision_cost(id: String, danger: int) -> int:
+	return int(PROVISIONS[id].rate) * danger * danger
+
+
 func left_for(place: Dictionary) -> void:
 	var r := record(place.kind)
 	r.visits = int(r.visits) + 1
@@ -56,12 +69,13 @@ func came_back(place: Dictionary, value: int, fell: bool) -> void:
 
 
 func to_dict() -> Dictionary:
-	return {trips = trips, falls = falls, regions = regions.duplicate(true)}
+	return {provisions = provisions, trips = trips, falls = falls, regions = regions.duplicate(true)}
 
 
 func from_dict(d: Dictionary) -> void:
 	trips = int(d.get("trips", 0))
 	falls = int(d.get("falls", 0))
+	provisions.assign(d.get("provisions", []).filter(func(k: Variant) -> bool: return PROVISIONS.has(k)))
 	for k: String in d.get("regions", {}):
 		if Regions.all().has(k):
 			var r: Dictionary = d.regions[k]

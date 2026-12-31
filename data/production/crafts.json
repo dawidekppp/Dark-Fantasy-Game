@@ -1,5 +1,5 @@
 {
-	"lantern_oil": {"works": "mill", "makes": 3, "work": 22, "in": {"whale_oil": 2}, "hint": "Settle it, then pour off the clear part."},
+	"lantern_oil": {"works": "mill", "makes": 4, "work": 22, "in": {"whale_oil": 2}, "hint": "Settle it, then pour off the clear part."},
 	"pearl_necklace": {"works": "bench", "makes": 1, "work": 48, "in": {"pearl": 3, "silver_ingot|copper_ingot": 1}, "hint": "Match them by lamplight. The sun lies about pearls."},
 	"coral_comb": {"works": "bench", "makes": 1, "work": 36, "in": {"red_coral": 2}, "hint": "Saw it wet and never force a tooth."},
 	"black_mirror": {"works": "smithy", "makes": 1, "work": 70, "in": {"brimglass": 3, "silver_ingot": 1}, "level": 2, "hint": "Polish until something looks back."},

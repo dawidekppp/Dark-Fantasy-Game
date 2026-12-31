@@ -124,6 +124,9 @@ func grow_text() -> String:
 		out.append("storage from %d to %d litres" % [gives("storage"), gives("storage", level + 1)])
 	if def.has("beds"):
 		out.append("beds from %d to %d" % [gives("beds"), gives("beds", level + 1)])
+	match def.get("effect", ""):
+		"stable": out.append("90 more litres on every wagon and faster horses")
+		"maps": out.append("one more hidden place on every map")
 	out.append("a prettier property")
 	var t := ", ".join(out)
 	return t.left(1).to_upper() + t.substr(1)

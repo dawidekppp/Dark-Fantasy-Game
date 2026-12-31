@@ -212,6 +212,22 @@ func _shoot(s: Dictionary, out: String) -> void:
 		g._anim.seek(g._anim.get_animation(clip).length * float(String(s.pose).get_slice(":", 1)), true)
 		if clip in ["rise", "attack"]:
 			g.puff(g.global_position + g.forward() * (0.0 if g.is_worm() else g.def.radius + 7.0), 3.0)
+	if s.has("dead"):   # The carcass of the giant, with its cuts.
+		var body := world.creatures.giants.list[0]
+		body.plan.cuts = body._portions()
+		world.creatures.giants.list[0].lie_dead()
+	if s.has("swarm"):   # swarm=butterfly: insects two metres in front of the player
+		for sw: Node in world.get_children().filter(func(n: Node) -> bool: return n is Swarms):
+			var m: MultiMeshInstance3D = (sw as Swarms)._make(s.swarm)
+			sw.add_child(m)
+			m.global_position = w.ground(world.player.global_position + Basis(Vector3.UP, world.rig.yaw) * Vector3(0.8, 0, -3.0))
+			m.set_meta("amount", 1.0)
+			m.set_instance_shader_parameter("amount", 1.0)
+			(sw as Swarms)._swarms.append(m)
+	if s.has("rich"):   # Late in a game: every region open, coins in the box.
+		world.gameplay.book.money = 9000
+		world.gameplay.journeys.trips = 30
+		world.gameplay.journeys.provisions.assign(["guide", "tracker"])
 	for i in int(s.get("wait", "30")):
 		if s.has("walk"):
 			Input.action_press("move_forward")

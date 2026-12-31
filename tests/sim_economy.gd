@@ -3,10 +3,13 @@ extends "res://tests/test_play.gd"
 ## Plays the business for many days in a few seconds: trips are counted from the tables of the regions, everything that is
 ## sold goes over the real shelves, prices and customers. Prints when the player can afford what.
 
-const GOALS: Array[String] = ["f:shelf", "u:storage_2", "b:room_north", "f:shelf", "b:alchemy", "b:sawmill", "u:handcart", "b:shop_house", "f:showcase", "f:shelf", "u:knives", "b:workshop", "f:stove", "b:smithy", "u:pack_2", "u:big_pot", "b:shop_tall", "f:shelf", "f:showcase", "b:tavern", "b:townhouse", "u:pack_3", "b:chapel"]
+const GOALS: Array[String] = ["f:shelf", "u:storage_2", "b:room_north", "f:shelf", "b:alchemy", "b:sawmill", "u:handcart", "b:shop_house", "f:showcase", "f:shelf", "u:knives", "b:workshop", "f:stove", "b:smithy", "u:pack_2", "u:big_pot", "b:shop_tall", "f:shelf", "f:showcase", "b:tavern", "b:townhouse", "u:pack_3", "b:carriage_house", "b:windmill", "g:carriage_house", "b:map_house", "b:founder", "b:chapel", "g:map_house", "g:carriage_house", "b:arcade", "g:map_house"]
 const FORAGE := {temperate = {yarrow = 7, sage = 5, thyme = 4, blackberry = 8, wild_garlic = 5, chanterelle = 4, greycap = 4, log = 4, branch = 6}, coast = {sea_fennel = 6, mussels = 8, driftwood = 4, seashell = 4, cod = 4},
 	ancient = {fenroot = 2, morel = 6, gravecurrant = 5, moonpetal = 1, log = 3}, swamp = {fenroot = 5, bogcap = 6, reed_bundle = 5, clay = 6}, dark = {gravecurrant = 6, greycap = 6, nightbell = 1, bone = 3, log = 3},
-	mountain = {iron_ore = 5, copper_ore = 3, sage = 4, quartz = 2}, frozen = {frostmint = 6, cloudberry = 6, bone = 3}, wasteland = {emberroot = 3, sulphur = 4, iron_ore = 3, bone = 3}}
+	mountain = {iron_ore = 5, copper_ore = 3, sage = 4, quartz = 2}, frozen = {frostmint = 6, cloudberry = 6, bone = 3}, wasteland = {emberroot = 3, sulphur = 4, iron_ore = 3, bone = 3},
+	plains = {sunthread = 3, grain = 6, flax = 4, yarrow = 4, honeycomb = 1}, jungle = {redpaw = 5, pepper = 5, ghost_orchid = 1, resin = 4}, peaks = {snow_lotus = 1, gold_nugget = 1, coal = 4, frost_crystal = 2, silver_ore = 2},
+	deep = {kelp = 8, seashell = 5, mussels = 6, red_coral = 2, sea_sponge = 2}}
+const DIVES := {coast = 2, deep = 4}        ## Places on the sea floor visited in one trip.
 
 var g: Gameplay
 var bag: Dictionary[StringName, int] = {}
@@ -15,6 +18,7 @@ var works: Array[String] = ["bench", "kitchen"]
 var skill := 0.6
 var spent_on := {}
 var bought := {}
+var grown := {}
 
 
 func _arg(k: String, d: float) -> float:
@@ -74,6 +78,7 @@ func _ready() -> void:
 		var c := String(Items.of(id).food if Items.of(id).food in [&"dish", &"drink"] else Items.of(id).category)
 		by[c] = int(by.get(c, 0)) + int(book.sold[id].income)
 	print("income by kind: ", by, "   turned: ", book.turned)
+	print("spent on provisions: ", spent_on)
 	print("next goal: ", GOALS[goal] if goal < GOALS.size() else "all done")
 	SaveManager.erase(96)
 	get_tree().quit()
@@ -116,6 +121,12 @@ func _trip() -> String:
 				tier = d
 	var place := j.offer(best, tier, 7)
 	g.book.spend(ExpeditionBook.cost(best, tier))
+	for id: String in ["wagon", "guide", "healer", "tracker"]:   # Bought when it does not hurt.
+		var price := ExpeditionBook.provision_cost(id, Regions.danger(best, tier))
+		if price * 12 < g.book.money:
+			g.book.spend(price)
+			spent_on[id] = int(spent_on.get(id, 0)) + price
+			place[id] = true
 	j.left_for(place)
 	var def := Regions.of(best)
 	var haul: Array = []
@@ -143,9 +154,36 @@ func _trip() -> String:
 		for i in int(t[0] * 0.7) + int(t[1]) * 3:
 			var s: ItemStack = loot._roll(t, rng, 0.22)
 			haul.append([s.id, s.count])
+	for i in int(DIVES.get(best, 0)):
+		var kinds := SeaPlaces.LOOT.keys()
+		var l: Array = SeaPlaces.LOOT[kinds[rng.randi() % kinds.size()]]
+		for k in int(int(l[1]) * 0.7) + int(l[2]) * 3:
+			var s: ItemStack = loot._roll([0, 0, l[3], l[4]], rng, 0.22)
+			haul.append([s.id, s.count])
+		if rng.randf() < 0.5:   # A pearl bed.
+			haul.append([&"pearl", rng.randi_range(1, 4)])
 	loot.free()
+	if DIVES.has(best):
+		for id: StringName in [&"redfin", &"shark", &"ray", &"eel", &"seal", &"whale"]:
+			if id != &"redfin" and rng.randf() < 0.25:
+				_drops(id, haul, 1.0)
+		if rng.randf() < [0.0, 0.06, 0.1][tier - 1] * 0.4:   # Met, and won.
+			_drops(&"kraken" if rng.randf() < 0.5 else &"megalodon", haul, 1.0)
+	else:
+		var gi := Giants.all()
+		if rng.randf() < float(gi.huge[tier - 1]):
+			var kind := Giants._draw(rng, best, false, "")
+			if kind != "":
+				for id: String in gi.kinds[kind].shed:   # Half of what lies on its round is found, one in four is brought down.
+					haul.append([StringName(id), ceili(int(gi.kinds[kind].shed[id]) * 0.5)])
+				if rng.randf() < 0.25 and g.book.rank() >= 2:
+					_drops(StringName(kind), haul, 1.0)
+		if rng.randf() < float(gi.legendary[tier - 1]) * 0.35:
+			var kind := Giants._draw(rng, best, true, "")
+			if kind != "":
+				_drops(StringName(kind), haul, 1.0)
 	haul.sort_custom(func(a: Array, b: Array) -> bool: return Items.of(a[0]).value / Items.of(a[0]).bulk > Items.of(b[0]).value / Items.of(b[0]).bulk)
-	var room := g.pack.max_bulk + ExpeditionRun.HOLD + (260.0 if g.book.has(&"handcart") else 0.0)
+	var room := g.pack.max_bulk + ExpeditionRun.HOLD + (140.0 if place.has("wagon") else 0.0) + 90.0 * int(grown.get("carriage_house", 0)) + (260.0 if g.book.has(&"handcart") else 0.0)
 	var v := 0.0
 	for e: Array in haul:
 		var n := mini(int(e[1]), int(room / Items.of(e[0]).bulk))
@@ -157,6 +195,13 @@ func _trip() -> String:
 		print("      haul: ", ", ".join(haul.slice(0, 12).map(func(e: Array) -> String: return "%s x%d" % [e[0], e[1]])))
 	j.came_back(place, int(v), false)
 	return "%s %d (%d)" % [best.left(6), tier, v]
+
+
+func _drops(kind: StringName, haul: Array, share: float) -> void:
+	var d := Species.of(kind).drops
+	for id: StringName in d:
+		if rng.randf() < d[id].z * share:
+			haul.append([id, rng.randi_range(int(d[id].x), int(d[id].y))])
 
 
 ## Works through the most rewarding recipes and crafts that the goods at home allow.
@@ -235,7 +280,7 @@ func _pull(id: StringName) -> float:
 	var w := 0.0
 	for k: String in CustomerTypes.all():
 		if CustomerTypes.all()[k].rank <= g.book.rank():
-			w += CustomerTypes.desire(k, d) * CustomerTypes.all()[k].share * clampf(CustomerTypes.all()[k].purse[1] / d.value, 0.0, 1.0)
+			w += CustomerTypes.desire(k, d) * CustomerTypes.all()[k].share * clampf(inverse_lerp(CustomerTypes.all()[k].purse[1] * 1.05, CustomerTypes.all()[k].purse[0] * 0.8, d.value), 0.0, 1.0)
 	return w * sqrt(d.value)
 
 
@@ -278,5 +323,14 @@ func _buy(what: String) -> bool:
 				g.shop.refurnish()
 			else:
 				works.append(kind)
+				if kind in ["carriage_house", "map_house"]:
+					grown[kind] = 1
+			return true
+		"g":   # One level more.
+			var cost := int(float(g.property.catalogue()[kind].coins) * (0.8 if grown[kind] == 1 else 1.9))
+			if book.money - 40 < cost or book.rank() < mini(int(g.property.catalogue()[kind].rank) + grown[kind] - 1, 4):
+				return false
+			book.spend(cost)
+			grown[kind] += 1
 			return true
 	return false

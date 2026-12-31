@@ -117,7 +117,7 @@ func _describe() -> void:
 	_page.add_child(facts)
 	var danger := Regions.danger(kind, tier)
 	_fact(facts, "Danger", Pips.new(danger, Regions.DANGER[danger]))
-	_fact(facts, "The way", UiKit.label("%s there and the same back" % hours_text(place.hours), 20))
+	_fact(facts, "The way", UiKit.label("%s there and the same back" % hours_text(place.hours * ExpeditionRun.haste(game)), 20))
 	var land := Conditions.land_of(place)
 	_fact(facts, "The land", UiKit.label("About %.1f km across%s" % [Regions.radius(tier) * 2.0 / 1000.0, ". %s: %s" % [land.title, land.text] if land.title != "" else ""], 20))
 	var event := Conditions.event_of(place)
@@ -143,7 +143,24 @@ func _describe() -> void:
 		goods.add_child(i)
 	_fact(facts, "Worth bringing", goods)
 	var room := game.pack.max_bulk - game.pack.bulk()
-	var hold := " plus %d l in the wagon" % int(ExpeditionRun.HOLD) + (" and %d l in the handcart" % int(game.cart.cargo.max_bulk - game.cart.cargo.bulk()) if game.cart else "")
+	var hold := " plus %d l in the wagon" % int(ExpeditionRun.wagon_room(game)) + (" and %d l in the handcart" % int(game.cart.cargo.max_bulk - game.cart.cargo.bulk()) if game.cart else "")
+	var road := HBoxContainer.new()
+	road.add_theme_constant_override("separation", 8)
+	for id: String in ExpeditionBook.PROVISIONS:
+		var p: Dictionary = ExpeditionBook.PROVISIONS[id]
+		var price := ExpeditionBook.provision_cost(id, danger)
+		var b := GamePanel.small_button("%s  %d" % [p.title, price], func() -> void:
+			if id in book.provisions:
+				book.provisions.erase(id)
+			else:
+				book.provisions.append(id)
+			refresh(), 172 if id != "healer" else 226)
+		b.tooltip_text = p.text
+		b.disabled = shut != ""
+		if id in book.provisions and not b.disabled:
+			b.add_theme_stylebox_override("normal", UiKit.box(Color(0.26, 0.20, 0.13, 1.0), UiKit.GOLD, 1, 8.0))
+		road.add_child(b)
+	_fact(facts, "Take along", road)
 	_fact(facts, "Room for goods", UiKit.label("%d l in the pack%s" % [int(room), hold], 20, UiKit.BONE if room > 25.0 else Color(0.88, 0.52, 0.3)))
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -152,8 +169,8 @@ func _describe() -> void:
 	foot.add_theme_constant_override("separation", 18)
 	foot.alignment = BoxContainer.ALIGNMENT_END
 	_page.add_child(foot)
-	var coins := ExpeditionBook.cost(kind, tier)
-	var note := UiKit.label("The driver knows the way and asks for nothing" if coins == 0 else "The driver asks %d coins. You have %d." % [coins, game.book.money], 20, UiKit.DIM)
+	var coins := _price()
+	var note := UiKit.label("The driver knows the way and asks for nothing" if coins == 0 else "This journey costs %d coins. You have %d." % [coins, game.book.money], 20, UiKit.DIM)
 	note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	foot.add_child(note)
 	var go := UiKit.button("WYRUSZ", _leave, 240)
@@ -176,12 +193,17 @@ static func hours_text(h: float) -> String:
 	return "%d hour%s" % [roundi(h), "" if roundi(h) == 1 else "s"]
 
 
+func _price() -> int:
+	return game.journeys.provisions.reduce(func(n: int, id: String) -> int: return n + ExpeditionBook.provision_cost(id, Regions.danger(kind, tier)), ExpeditionBook.cost(kind, tier))
+
+
 func _leave() -> void:
 	if _leaving:
 		return
 	_leaving = true
 	var place := game.journeys.offer(kind, tier, Session.world_seed)
-	var coins := ExpeditionBook.cost(kind, tier)
+	place.provisions = game.journeys.provisions.duplicate()
+	var coins := _price()
 	if coins > 0:
 		game.book.spend(coins)
 	ExpeditionRun.depart(game, place)

@@ -24,6 +24,12 @@ var _warned := false
 ## Called at home. Fades out, moves the clock and opens the land.
 static func depart(g: Gameplay, to: Dictionary) -> void:
 	g.ui.close()
+	to.hours = float(to.hours) * haste(g)
+	to.hold = wagon_room(g)
+	to.guided = 3 if "guide" in to.get("provisions", []) else 0
+	var maps := g.property.level_of("maps")
+	if maps > 0:
+		to.guided += 1 + maps
 	var w := g.world
 	w.player.controls_enabled = false
 	g.journeys.left_for(to)
@@ -33,6 +39,16 @@ static func depart(g: Gameplay, to: Dictionary) -> void:
 	await w.hud.fade(1.0, 0.9, to.name)
 	pass_time(w.env, to.hours)
 	Session.leave_home(to)
+
+
+## Litres on the wagon for a journey that starts now.
+static func wagon_room(g: Gameplay) -> float:
+	return HOLD + (140.0 if "wagon" in g.journeys.provisions else 0.0) + 90.0 * g.property.level_of("stable")
+
+
+## Fresh horses from the own stable shorten every way.
+static func haste(g: Gameplay) -> float:
+	return [1.0, 0.7, 0.55, 0.4][g.property.level_of("stable")]
 
 
 static func pass_time(env: EnvironmentController, hours: float) -> void:
@@ -72,11 +88,12 @@ func _summary(goods: Array[ItemStack], worth: int) -> String:
 func on_died() -> void:
 	_leaving = true
 	game.set_hands(null)
-	for inv: Inventory in ([game.pack] as Array[Inventory]) + ([game.cart.cargo] if game.cart and not _cart_at_camp() else [] as Array[Inventory]):
+	var kept: bool = "healer" in place.get("provisions", [])
+	for inv: Inventory in [] if kept else ([game.pack] as Array[Inventory]) + ([game.cart.cargo] if game.cart and not _cart_at_camp() else [] as Array[Inventory]):
 		for s: ItemStack in inv.stacks.duplicate():
 			inv.take(s, ceili(s.count * 0.5) if s.count > 1 else (1 if randf() < 0.5 else 0))
 	game.tonics.active.clear()
-	world.player.revive(60.0)
+	world.player.revive(100.0 if kept else 60.0)
 	pass_time(world.env, float(place.hours) + 5.0)
 	game.journeys.came_back(place, 0, true)
 	Session.return_home({haul = haul().map(func(s: ItemStack) -> Dictionary: return s.to_dict()), beaten = beaten, seen = _seen(), left = unseen(), hours = hours_out(), worth = value(haul()), tier = place.tier, fell = true, place = place.name, kind = place.kind, goods = hold.to_dict()})
@@ -139,6 +156,7 @@ func setup(w: World) -> void:
 	place = Session.place
 	place.tier = int(place.tier)
 	place.seed = int(place.seed)
+	hold.max_bulk = float(place.get("hold", HOLD))
 	var d := w.data
 	add_child(finds)
 	finds.setup(self)
@@ -212,6 +230,26 @@ func welcome() -> void:
 		var to := Vector2(heart.x, heart.z)
 		get_tree().create_timer(5.5, false).timeout.connect(func() -> void: world.hud.toast("\"%s lies to the %s. I wait here with the wagon.\"" % [heart.name, PlaceInfo.bearing(camp, to)]))
 
+	for i in int(place.get("guided", 0)):
+		if finds.reveal(camp) == "":
+			break
+	if int(place.get("guided", 0)) > 0:
+		get_tree().create_timer(9.5, false).timeout.connect(func() -> void: world.hud.toast("What the road does not show is marked on your map."))
+	if "tracker" in place.get("provisions", []):
+		get_tree().create_timer(13.5, false).timeout.connect(func() -> void: world.hud.toast(track()))
+
+
+## What a paid tracker has read in the ground.
+func track() -> String:
+	var camp := Vector2(world.data.settlement.x, world.data.settlement.z)
+	var out := PackedStringArray()
+	for p: Dictionary in world.creatures.giants.plans:
+		var at := Vector2(p.route[0][0], p.route[0][2])
+		out.append("%s keeps to the %s, %s from here." % [Species.of(StringName(p.id)).title, PlaceInfo.bearing(camp, at), PlaceInfo.distance_text(at.distance_to(camp))])
+	if world.ocean and world.ocean.legend != "":
+		out.append("The fishermen do not go out any more. Something is in the deep water.")
+	return "The tracker: \"%s\"" % (" ".join(out) if not out.is_empty() else "Nothing huge walks here. Deer, wolves, the usual.")
+
 
 func to_dict() -> Dictionary:
 	return {beaten = beaten, hold = hold.to_dict(), began = _began, finds = finds.to_dict(), happenings = happenings.to_dict(), generator = ExpeditionGenerator.VERSION}
@@ -219,7 +257,7 @@ func to_dict() -> Dictionary:
 
 func from_dict(d: Dictionary) -> void:
 	hold.from_dict(d.get("hold", {}))
-	hold.max_bulk = HOLD
+	hold.max_bulk = float(place.get("hold", HOLD))
 	beaten = d.get("beaten", {})
 	if int(d.get("generator", ExpeditionGenerator.VERSION)) != ExpeditionGenerator.VERSION:
 		Session.arriving = true   # The land was reshaped since: start from the camp again.

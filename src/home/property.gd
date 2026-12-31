@@ -128,6 +128,11 @@ func has(effect: String) -> bool:
 	return all.any(func(s: Structure) -> bool: return s.is_finished() and s.def.get("effect", "") == effect)
 
 
+## Level of the best building with an effect, 0 when there is none.
+func level_of(effect: String) -> int:
+	return all.reduce(func(n: int, s: Structure) -> int: return maxi(n, s.level) if s.is_finished() and s.def.get("effect", "") == effect else n, 0)
+
+
 func built_count() -> int:
 	return all.filter(func(s: Structure) -> bool: return s.is_finished() and s.def.cat != "Decoration").size() + (game.shop.furnishing.rooms.size() if game else 0)
 

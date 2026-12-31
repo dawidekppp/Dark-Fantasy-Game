@@ -143,7 +143,9 @@ func _life() -> void:
 	if brain.mood == GiantBrain.Mood.SLEEP:
 		g.lying = false
 		brain._mood(GiantBrain.Mood.ROAM)
-	await _put(_beside({elderhorn = 34.0, shepherd = 45.0, fenstrider = 55.0, rimefang = 88.0, cinderwyrm = 60.0}.get(_args.kind, 50.0)))
+	g.set_physics_process(false)   # It waits until the ground there is built, or it has walked off or into the player.
+	await _put(_beside({elderhorn = 34.0, shepherd = 45.0, fenstrider = 27.0, rimefang = 88.0, cinderwyrm = 60.0}.get(_args.kind, 50.0)))
+	g.set_physics_process(true)
 	if not g.is_worm():   # Whatever it was busy with, it starts fresh.
 		brain.target = null
 		brain.hunger = 0.8
