@@ -8,6 +8,7 @@ id = &"gull"
 title = "Marsh gull"
 models = Array[StringName]([&"gull"])
 temper = 4
+size_class = 1
 biomes = Dictionary[int, float]({8: 3.50, 4: 0.30})
 hours = 1
 group = Vector2i(3, 8)

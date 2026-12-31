@@ -8,6 +8,7 @@ id = &"ashback"
 title = "Ashback"
 models = Array[StringName]([&"ashback"])
 temper = 1
+size_class = 3
 biomes = Dictionary[int, float]({7: 2.40})
 group = Vector2i(1, 2)
 sight = 26.0

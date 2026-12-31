@@ -32,6 +32,7 @@ var creatures: Array[Creature] = []
 var active := true
 var guarded := 0.0                  ## Predators keep this much further away from the village (road watch).
 
+var hushed: Array[Vector3] = []     ## x, z, radius of places where the animals have left. Set by Giants.
 var boldness := 1.0                 ## Above 1 there are more dangerous animals and fewer empty places (deep expeditions).
 
 var _herds: Dictionary[String, Herd] = {}
@@ -131,7 +132,7 @@ func _spawn(key: String, cell: Vector2i, slot: int) -> bool:
 		return false
 	var h := data.height_at(x, z)
 	var def := _choose(rng, x, z, h, slot)
-	if def == null:
+	if def == null or is_hushed(x, z) and rng.randf() < 0.85:
 		return false
 	var home := Vector3(x, h, z)
 	if data.water_level_at(x, z, h) > h + 0.25 and not def.swims:
@@ -194,7 +195,7 @@ func _choose(rng: RandomNumberGenerator, x: float, z: float, h: float, slot: int
 	var total := 0.0
 	var fits: Array[Array] = []
 	for def: SpeciesDef in Species.all().values():
-		if (def.id in SMALL) != (slot == 1) or settle < def.settlement_distance + (guarded if def.damage > 0.0 else 0.0) or h < def.altitude.x or h > def.altitude.y:
+		if def.is_giant() or (def.id in SMALL) != (slot == 1) or settle < def.settlement_distance + (guarded if def.damage > 0.0 else 0.0) or h < def.altitude.x or h > def.altitude.y:
 			continue
 		if (def.hours == SpeciesDef.Hours.NIGHT and not night) or (def.hours == SpeciesDef.Hours.DAY and night) or rare > def.chance:
 			continue
@@ -215,6 +216,11 @@ func _choose(rng: RandomNumberGenerator, x: float, z: float, h: float, slot: int
 		if roll < 0.0:
 			return f[0]
 	return null
+
+
+## The hunting ground of something huge: hardly anything else lives there.
+func is_hushed(x: float, z: float) -> bool:
+	return hushed.any(func(c: Vector3) -> bool: return Vector2(c.x - x, c.y - z).length_squared() < c.z * c.z)
 
 
 func _on_died(c: Creature) -> void:

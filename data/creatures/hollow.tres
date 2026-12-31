@@ -8,6 +8,7 @@ id = &"hollow"
 title = "The Hollow"
 models = Array[StringName]([&"hollow"])
 temper = 3
+size_class = 2
 biomes = Dictionary[int, float]({3: 1.00, 2: 0.45})
 hours = 2
 group = Vector2i(1, 1)
