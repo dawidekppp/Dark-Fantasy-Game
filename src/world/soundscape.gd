@@ -19,7 +19,7 @@ const JUNGLE := {whoop = [2.6, "day", 30, 110, -3.0, 16], screech = [1.8, "", 35
 const CAVE := {drip = [5.0, "", 3, 14, -6.0, 2], rockfall = [0.5, "", 25, 60, -8.0, 0], groan = [0.25, "", 60, 90, -4.0, 0]}
 const FILES := {raven = "beasts/raven_call", howl = "beasts/wolf_howl", gull = "beasts/gull_call"}
 ## place -> [loop, volume dB, reach in metres, height]
-const PLACES := {steam_vents = ["steam", -5.0, 55.0, 1.0], moonwell = ["hum", -8.0, 45.0, 1.0], crater = ["hum", -9.0, 60.0, 1.0], bloom = ["hum", -13.0, 40.0, 1.0], cavern = ["hollow_wind", -5.0, 60.0, 2.0], cave = ["hollow_wind", -7.0, 45.0, 2.0], mine = ["hollow_wind", -7.0, 45.0, 2.0], barrow = ["hollow_wind", -10.0, 30.0, 1.0], ziggurat = ["hum", -14.0, 50.0, 6.0], star_stones = ["hum", -13.0, 40.0, 2.0]}
+const PLACES := {steam_vents = ["steam", -5.0, 55.0, 1.0], moonwell = ["hum", -8.0, 45.0, 1.0], crater = ["hum", -9.0, 60.0, 1.0], bloom = ["hum", -13.0, 40.0, 1.0], cavern = ["hollow_wind", -5.0, 60.0, 2.0], cave = ["hollow_wind", -7.0, 45.0, 2.0], mine = ["hollow_wind", -7.0, 45.0, 2.0], barrow = ["hollow_wind", -10.0, 30.0, 1.0], ziggurat = ["hum", -14.0, 50.0, 6.0]}
 
 var world: World
 var _river: AudioStreamPlayer3D

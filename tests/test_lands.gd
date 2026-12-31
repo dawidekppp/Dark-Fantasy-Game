@@ -91,7 +91,7 @@ func _places() -> void:
 				chests += 1 if n is Hotspot else 0
 				loose += 1 if n is Pickup else 0
 		var meshes := root.find_children("*", "MeshInstance3D", true, false).size() if root else 0
-		_expect(root != null and meshes > 0 and (chests + loose > 0 or t in ["star_stones", "hidden_glen"]), "%-16s %3d meshes, %d chests, %d loose finds, note: %s" % [t, meshes, chests, loose, world.away.finds.story_of(p).title if world.away.finds.all().has(t) else "-"])
+		_expect(root != null and meshes > 0 and (chests + loose > 0), "%-16s %3d meshes, %d chests, %d loose finds, note: %s" % [t, meshes, chests, loose, world.away.finds.story_of(p).title if world.away.finds.all().has(t) else "-"])
 		world.data.pois.erase(p)
 
 
@@ -176,3 +176,81 @@ func _finds() -> void:
 		world.env.set_weather(StringName(w), true)
 		await _frames(20)
 	_expect(world.env.weather == &"dust", "new weathers run")
+
+
+## Opens a save of an older version (slot=71), compares what it holds, travels to a new region with it and comes home.
+func _old() -> void:
+	var slot := int(_args.slot)
+	var d := SaveManager.read(slot)
+	_expect(not d.is_empty(), "there is an old save, written by %s" % d.get("game", "?"))
+	Session.load_slot(slot)
+	await _arrive()
+	var away := not world.at_home
+	print("      it opens %s" % ("in the land " + world.away.place.name if away else "at home"))
+	var pack := _count(g.pack)
+	var store := _count(g.shop.storage) + _count(g.shop.pantry) + _count(g.shop.delivery) + (_count(world.away.hold) if away else 0)
+	_expect(pack == _sum(d, "pack"), "the pack holds what the file says (%d)" % pack)
+	print("      money %d, %d buildings, stores %d" % [g.book.money, g.property.built_count(), store])
+	if away:
+		_expect(world.away.hold.count(&"silver_ring") == 2 and world.player.is_on_floor() or world.player.global_position.y > world.data.height_at(world.player.global_position.x, world.player.global_position.z) - 0.5, "the wagon is loaded and the player stands on the ground")
+		world.away.go_home()
+		await _arrive()
+		g.ui.close()
+	var built := g.property.built_count()
+	g.journeys.trips = 30
+	g.book.money += 5000
+	g.journeys.regions["plains"] = {visits = 0, depth = 1, best = 0, last = ""}
+	await _go("plains", 1)
+	_expect(world.away.place.kind == "plains", "a new region opens for the old game")
+	world.away.go_home()
+	await _arrive()
+	_expect(world.at_home and g.property.built_count() == built and _count(g.shop.storage) + _count(g.shop.pantry) + _count(g.shop.delivery) >= store, "home again, buildings and stores untouched")
+
+
+func _count(inv: Inventory) -> int:
+	return inv.stacks.reduce(func(n: int, s: ItemStack) -> int: return n + s.count, 0)
+
+
+## Items in the pack as the raw file tells it.
+func _sum(d: Variant, key: String) -> int:
+	if d is Dictionary:
+		for k: String in d:
+			if k == key:
+				var list: Variant = d[k].get("stacks", d[k].get("items", [])) if d[k] is Dictionary else d[k]
+				var n := 0
+				for s: Variant in list:
+					n += int(s.get("n", s.get("count", 1))) if s is Dictionary else (int(s[1]) if s is Array else 0)
+				return n
+			var deep := _sum(d[k], key)
+			if deep >= 0:
+				return deep
+	return -1
+
+
+## Walks into the places one can enter: [type, start z, end z, height at the end, x]
+func _walk() -> void:
+	g.journeys.trips = 30
+	g.book.money = 9999
+	for e: Array in [["jungle", "cavern", 17.0, 0.0, 0.0], ["jungle", "ziggurat", 24.0, 6.0, 3.0], ["plains", "barrow", 16.0, -3.0, 0.0]]:
+		if world.at_home or world.away.place.kind != e[0]:
+			if not world.at_home:
+				world.away.go_home()
+				await _arrive()
+				g.ui.close()
+			g.journeys.regions[e[0]] = {visits = 0, depth = 2, best = 0, last = ""}
+			await _go(e[0], 2)
+		var p: Dictionary = world.data.pois.filter(func(q: Dictionary) -> bool: return q.type == e[1])[0]
+		await _to(p)
+		world.creatures.clear()
+		world.creatures.active = false
+		var v := Vector2(p.x, p.z) + Vector2(0, e[2]).rotated(-p.rot)
+		world.player.teleport(Vector3(v.x, world.data.height_at(v.x, v.y) + 0.3, v.y), p.rot + PI)
+		world.rig.yaw = p.rot
+		world.rig.snap()
+		await _frames(20)
+		Input.action_press("move_forward")
+		await _frames(420 if e[1] != "ziggurat" else 900)
+		Input.action_release("move_forward")
+		var at := (Vector2(world.player.global_position.x, world.player.global_position.z) - Vector2(p.x, p.z)).rotated(p.rot)
+		var up := world.player.global_position.y - world.data.height_at(p.x, p.z)
+		_expect(at.y < e[3] and up >= e[4] - 0.5, "%s: walked from %.0f to %.1f m, %.1f m up" % [e[1], e[2], at.y, up])

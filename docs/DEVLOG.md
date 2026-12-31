@@ -2,6 +2,39 @@
 
 Newest session first.
 
+## Session 8, 2026-12-31: the living expedition lands (phase 5, land part)
+
+Runs next to the giant creatures and the ocean, which are built on their own branches. The version number is raised when the three come together.
+
+### Implemented
+
+| Area | What is there |
+|---|---|
+| Terrain | Larger maps, mountain ranges, gorges, a high natural boundary, coastlines, islands, a sea floor with shelf and deep |
+| Regions | Three new ones: open downs with burial mounds, a jungle, high peaks. Eleven in all |
+| Biomes | Own ground, plants, light, weather and sound for the new regions; drizzle, mist and dust storms; kapok, jungle tree, palm, tree fern, bigleaf |
+| Places | 16 new kinds: cavern with side halls, barrow, step temple, cloister, old fort, broken bridge, lost expedition, sunken ruin, overgrown shrine, hidden glen, steam vents, hidden caches, and the rare moonwell, crater, motherlode and glowing meadow. The hidden ones stay off the map until found |
+| Stories | 57 notes. Some teach a recipe or formula, some mark a hidden place |
+| Live events | Migrating herd, guiding lights, white hart, falling star, tremor, aurora, red moon, ember rain, stillness. Star and tremor leave a new place that is saved |
+| Finds | 34 new items. Raw finds go into 5 dishes, 3 potions, 10 crafts and 3 buildings; six pieces of equipment change fighting, stealth, light, walking or the compass |
+| Sound | 8 beds and 15 sounds with a direction; river and shore sound from where they are, echo underground |
+
+### Tested
+
+| Check | Result |
+|---|---|
+| `test_expedition` trip, fall, lands (jungle, plains, peaks, coast) | 0 failures |
+| `test_lands` places, events, finds, walk (into the cavern and barrow, up the temple stair) | 0 failures |
+| Two saves written by 0.7.0, one at home and one out in a land | open with everything in them; travel to a new region and back works. The one in a land wakes at the camp, because the land has a new shape |
+| `test_loop4` save, kitchen, craft | 0 failures; every craft can be reached |
+| `check_lands`, one or two lands of every region | 1 of 55 bridges has a bank that is too low (wasteland) |
+| `bench_frame`, game logic only | 1.0 to 1.4 ms a frame; a land loads in 8 to 9 s here, as before |
+
+### Not tested
+
+- Frame rate on a real graphics card, sound by ear, a Windows build of this branch.
+- Prices of the new finds over a long game (`sim_economy` was not run again).
+
 ## Session 7, 2026-12-31: the complete gameplay loop (version 0.7.0)
 
 ### Implemented
