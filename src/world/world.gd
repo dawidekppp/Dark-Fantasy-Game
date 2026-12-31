@@ -93,6 +93,10 @@ func _build(map_image: Image) -> void:
 	world_map.closed.connect(toggle_map)
 	creatures.setup(data, player, env)
 	player.combat.eco = creatures
+	if not at_home:
+		creatures.giants = Giants.new()
+		creatures.add_child(creatures.giants)
+		creatures.giants.setup(self)
 	if at_home:
 		townsfolk.setup(self)
 	combat_view.setup(self)
@@ -100,6 +104,9 @@ func _build(map_image: Image) -> void:
 		ocean = Ocean.new()
 		add_child(ocean)
 		ocean.setup(self)
+	var insects := Swarms.new()
+	add_child(insects)
+	insects.setup(self)
 	places.discovered.connect(_on_discovered)
 	player.died.connect(_on_died)
 	soundscape.setup(self)
@@ -126,6 +133,8 @@ func _build(map_image: Image) -> void:
 		gameplay.start_new()
 	else:
 		_restore(save)
+	if creatures.giants:
+		creatures.giants.begin()
 	rig.snap()
 	_focus_all()
 	print_verbose("[world] systems built at %d ms" % Time.get_ticks_msec())

@@ -24,6 +24,7 @@ func setup(world: WorldData) -> void:
 	_wayside = Wayside.plan(world)
 	if not Session.place.is_empty():
 		_wayside.append_array(Wayside.wild(world, Session.place, _wayside))
+	world.scenery = _wayside.filter(func(w: Dictionary) -> bool: return not w.kind in ["bloom", "stacks"])
 	add_child(DoorReach.new())
 
 

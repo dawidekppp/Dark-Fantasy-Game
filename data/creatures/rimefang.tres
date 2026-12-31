@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="SpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/creatures/species_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rimefang"
+title = "Rimefang"
+models = Array[StringName]([&"rimefang"])
+temper = 2
+size_class = 4
+note = "Where the birds stop singing, this is why. It hunts deer and wolves across the snow and will stalk a person when it is hungry. It shows itself and roars before it runs, it tires within seconds, and one missed leap is usually enough to make it lose interest. A lit lantern keeps it at a distance after dark."
+biomes = Dictionary[int, float]({6: 1.0, 5: 0.5})
+group = Vector2i(1, 1)
+prey = Array[StringName]([&"deer", &"goat", &"boar", &"wolf"])
+sight = 170.0
+alarm = 95.0
+radius = 3.6
+height = 12.5
+health = 850.0
+model_scale = 6.5
+turn_rate = 0.85
+walk_factor = 1.0
+run_factor = 0.74
+footfall = 0.8
+damage = 48.0
+reach = 8.0
+strike_time = 0.6
+cooldown = 6.0
+flee_below = 0.4
+chase_time = 13.0
+drops = Dictionary[StringName, Vector3]({
+&"giant_haunch": Vector3(3, 4, 1),
+&"rime_pelt": Vector3(2, 3, 1),
+&"rime_sabre": Vector3(2, 2, 1),
+&"bone": Vector3(3, 5, 1)
+})
+voice = &"rimefang"
+voice_pitch = 1.0

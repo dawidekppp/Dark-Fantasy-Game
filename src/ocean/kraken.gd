@@ -306,7 +306,7 @@ func _cut(t: Tentacle, amount: float) -> void:
 	SeaFx.ink(eco, at, 0.7)
 	eco.creature_hit.emit(self)
 	eco.player.combat.swung.emit(true)
-	if not t.hit(amount * eco.player.combat.edge):
+	if not t.hit(amount * eco.player.combat.strength):
 		if t == _held and randf() < 0.6:
 			_let_go()
 		return

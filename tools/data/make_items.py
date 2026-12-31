@@ -188,6 +188,26 @@ eye_lantern|Watcher's lantern|monster||360|1.6|3|3|3|0||The eye still turns towa
 scale_amulet|Scale amulet|monster||690|0.5|0.3|4|5|0||An old scale set in silver. It is always a little warm.
 heartstone|Heartstone|monster||860|2|1.2|4|3|0||What is left of a troll's heart after three days in salt and silver. It ticks.
 formula_page|Alchemist's formula|artifact||30|0.01|0.05|1|10|0||Cramped notes and a burn mark. Read it from your pack to learn a mixture.
+elder_moss|Elder moss|plant|herb|58|0.15|0.6|3|20|25|chop,grind|Grew for a century on the back of an Elderhorn. It smells of rain and heals almost anything.
+shed_tine|Shed tine|animal||150|8|6|3|3|0||One point of an Elderhorn's antlers, as long as an arm. It rings when struck.
+strider_spine|Strider spine|monster||95|2.5|3|3|6|0||A hollow spine from a Fenstrider's back, light as reed and hard as horn.
+crag_plate|Crag plate|monster||170|11|7|3|3|0||Half hide, half stone. Moss still grows on the outside.
+rime_pelt|Rime pelt|monster||290|5|8|4|3|0||White winter fur as deep as a hand. Snow does not melt on it.
+rime_sabre|Rime sabre-tooth|monster||360|3.5|2.5|4|2|0||Longer than a forearm and clear as ice at the tip.
+giant_haunch|Titan meat|ingredient|meat|120|7|7|3|3|4|chop|One slab feeds a wedding. The grain of it is as wide as a finger.
+wyrm_scale|Wyrm scale|monster||240|1.4|1.2|4|6|0||Black outside, dull red inside, and never quite cold.
+wyrm_ember|Wyrm ember|monster||620|0.8|0.6|5|3|0||From the furnace in a Cinderwyrm's throat. It has been burning longer than there have been maps.
+pale_tine|Pale tine|monster||900|3|4|5|2|0||The Shepherd leaves one for those who only watch. In the dark it gives its own light.
+thorn_quill|Thorn quill|monster||32|0.2|0.3|1|12|0||From the hedge on a Thornhide's back. Barbed all the way down.
+tine_candelabrum|Tine candelabrum|trade||420|9|10|3|2|0||Five candles on a single point of an Elderhorn's antlers. Halls are planned around such a thing.
+spine_needles|Strider needles|tool||64|0.05|0.1|2|10|0||Six needles that never bend. Leather workers pay for them without asking the price.
+crag_buckler|Crag buckler|tool||560|6|9|3|1|0||A plate of Cragback hide on an iron frame. Arrows chip, and so do swords.
+rime_mantle|Rime mantle|trade||840|5|11|4|1|0||Worn by people who intend to outlive the winter and be looked at while they do.
+rime_blade|Rime blade|monster||1050|1.6|3|4|1|0||A sabre-tooth ground to an edge. Wounds from it are cold.
+titan_roast|Titan roast|food|dish|230|1.4|2|3|6|5||Slow-roasted for a night, carved with a saw. People travel to say they ate it.
+wyrm_lamp|Everburning lamp|monster||1450|2.2|3|5|1|0||A wyrm's ember behind glass. No oil, no wick, no end.
+pale_circlet|Pale circlet|trade||1900|0.6|0.6|5|1|0||Bone-white and faintly bright. Those who wear it say that animals no longer mind them.
+thorn_comb|Thorn comb|trade||88|0.1|0.2|1|10|0||Carved from quills, one tooth from each.
 '''
 T=T.strip()+'\n'+open('tools/data/sea_items.txt').read()   # The sea has its own list.
 o={}

@@ -33,6 +33,7 @@ var river_prox := PackedByteArray()      ## 0..255 closeness to running water, f
 var pois: Array[Dictionary] = []         ## {id, type, name, x, z, rot, scale}
 var roads: Array[PackedVector2Array] = []   ## Smoothed centre lines.
 var bridges: Array[Dictionary] = []      ## {x, z, rot, length, level}
+var scenery: Array[Dictionary] = []      ## Solid things that are not places: {x, z}. Filled by PoiStreamer; giants walk round them.
 var road_field := PackedByteArray()      ## RG8: distance to the nearest road (0..255 = 0..ROAD_REACH), signed distance (128 = centre).
 var settlement := Vector3.ZERO
 var settlement_rot := 0.0

@@ -2,12 +2,10 @@
 
 Newest session first.
 
+@@S9@@
 ## Session 8, 2026-12-31: the ocean and its legends
 
 How it is built: [OCEAN.md](OCEAN.md).
-## Session 8, 2026-12-31: the living expedition lands (phase 5, land part)
-
-Runs next to the giant creatures and the ocean, which are built on their own branches. The version number is raised when the three come together.
 
 ### Implemented
 
@@ -21,14 +19,6 @@ Runs next to the giant creatures and the ocean, which are built on their own bra
 | Goods | 41: ingredients, 5 dishes, 3 brews, gear for divers, jewellery, trophies, artifacts, and a harbour beacon to build |
 | Region | "The Open Deep", opens after six safe returns |
 | Sound | Two beds for under water, voices for seven animals |
-| Terrain | Larger maps, mountain ranges, gorges, a high natural boundary, coastlines, islands, a sea floor with shelf and deep |
-| Regions | Three new ones: open downs with burial mounds, a jungle, high peaks. Eleven in all |
-| Biomes | Own ground, plants, light, weather and sound for the new regions; drizzle, mist and dust storms; kapok, jungle tree, palm, tree fern, bigleaf |
-| Places | 16 new kinds: cavern with side halls, barrow, step temple, cloister, old fort, broken bridge, lost expedition, sunken ruin, overgrown shrine, hidden glen, steam vents, hidden caches, and the rare moonwell, crater, motherlode and glowing meadow. The hidden ones stay off the map until found |
-| Stories | 57 notes. Some teach a recipe or formula, some mark a hidden place |
-| Live events | Migrating herd, guiding lights, white hart, falling star, tremor, aurora, red moon, ember rain, stillness. Star and tremor leave a new place that is saved |
-| Finds | 34 new items. Raw finds go into 5 dishes, 3 potions, 10 crafts and 3 buildings; six pieces of equipment change blows, protection, light, walking, the compass or what an animal yields |
-| Sound | 8 beds and 15 sounds with a direction; river and shore sound from where they are, echo underground |
 
 ### Tested
 
@@ -46,6 +36,28 @@ Runs next to the giant creatures and the ocean, which are built on their own bra
 - The body of the kraken is seen only by a diver. Its arms bend by code, they do not collide with each other.
 - Cooking and brewing the new recipes by hand was not tried in a test; the tables were checked.
 - The rower does not pull the oars with a body animation.
+
+## Session 8, 2026-12-31: the living expedition lands (phase 5, land part)
+
+Runs next to the giant creatures and the ocean, which are built on their own branches. The version number is raised when the three come together.
+
+### Implemented
+
+| Area | What is there |
+|---|---|
+| Terrain | Larger maps, mountain ranges, gorges, a high natural boundary, coastlines, islands, a sea floor with shelf and deep |
+| Regions | Three new ones: open downs with burial mounds, a jungle, high peaks. Eleven in all |
+| Biomes | Own ground, plants, light, weather and sound for the new regions; drizzle, mist and dust storms; kapok, jungle tree, palm, tree fern, bigleaf |
+| Places | 16 new kinds: cavern with side halls, barrow, step temple, cloister, old fort, broken bridge, lost expedition, sunken ruin, overgrown shrine, hidden glen, steam vents, hidden caches, and the rare moonwell, crater, motherlode and glowing meadow. The hidden ones stay off the map until found |
+| Stories | 57 notes. Some teach a recipe or formula, some mark a hidden place |
+| Live events | Migrating herd, guiding lights, white hart, falling star, tremor, aurora, red moon, ember rain, stillness. Star and tremor leave a new place that is saved |
+| Finds | 34 new items. Raw finds go into 5 dishes, 3 potions, 10 crafts and 3 buildings; six pieces of equipment change blows, protection, light, walking, the compass or what an animal yields |
+| Sound | 8 beds and 15 sounds with a direction; river and shore sound from where they are, echo underground |
+
+### Tested
+
+| Check | Result |
+|---|---|
 | `test_expedition` trip, fall, loop, lands (jungle, plains, peaks, coast, swamp, mountain, wasteland) | 0 failures |
 | `test_lands` places, finds, walk (into the cavern and barrow, up the temple stair) | 0 failures |
 | `test_lands part=events` in jungle, dark forest, swamp (two maps), wasteland, coast, peaks, frozen north, downs | 0 failures; the lights and the hart are followed to their goal |
@@ -72,6 +84,11 @@ Runs next to the giant creatures and the ocean, which are built on their own bra
 
 - Frame rate on a real graphics card, sound by ear, a Windows build of this branch.
 - Prices of the new finds over a long game (`sim_economy` was not run again).
+
+## 0.8.0-giants, giant land creatures (2026-12-31)
+
+Six giants, the Thornhide, insect swarms, size categories, warning signs, 20 new goods and gear that counts in a fight. See `docs/GIANTS.md`.
+Built on 0.7.0, to be merged with the new expedition lands and the ocean. Untested: a real graphics card, sound by ear, balance over many expeditions, play by a person.
 
 ## Session 7, 2026-12-31: the complete gameplay loop (version 0.7.0)
 

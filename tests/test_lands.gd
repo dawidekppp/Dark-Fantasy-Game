@@ -174,10 +174,11 @@ func _finds() -> void:
 	_expect(n >= 50, "%d written notes, all of them teach what exists" % n)
 	_expect(not f.nearest_secret(Vector2(world.player.global_position.x, world.player.global_position.z)).is_empty(), "the land hides something")
 	for id: String in ["surveyors_compass", "obsidian_knife", "star_blade", "star_lantern", "trail_boots", "ironwood_shield"]:
-		_expect(Gear.DOES.has(StringName(id)) or Gear.DOES.has(id), "%s does something" % id)
+		_expect(Gear.DOES.has(StringName(id)) or Gear.DOES.has(id) or Arms.note(id) != "", "%s does something" % id)
 		g.pack.add(ItemStack.make(StringName(id), 1, 0.6))
 	Gear.apply(g)
-	_expect(world.player.combat.edge > 1.0 and world.player.lamp > 1.0, "blade %.2f, lamp %.2f, tread %.2f" % [world.player.combat.edge, world.player.lamp, world.player.tread])
+	g._wear()
+	_expect(world.player.combat.strength > 1.0 and world.player.lamp > 1.0, "blade %.2f, lamp %.2f, tread %.2f" % [world.player.combat.strength, world.player.lamp, world.player.tread])
 	# Every new thing has a use: an ingredient, a reagent, a material, or something people buy.
 	for id: String in JSON.parse_string(FileAccess.get_file_as_string("res://data/items/items.lands.json")):
 		var d := Items.of(StringName(id))

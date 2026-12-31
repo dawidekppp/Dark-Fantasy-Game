@@ -108,7 +108,9 @@ func _show_creatures() -> void:
 		var mood: String = ["Runs from people.", "Attacks when you come too close.", "Hunts, in a pack when it can.", "Lies in wait.", "Harmless."][d.temper]
 		var hours: String = ["", " Out by day.", " Out at night."][d.hours]
 		var land := ", ".join(d.biomes.keys().map(func(k: int) -> String: return Biomes.of(k).title))
-		var facts := "%s%s Lives in: %s." % [mood, hours, land]
+		var facts := "%s. %s%s Lives in: %s." % [SpeciesDef.SIZE_NAMES[d.size_class], mood, hours, land]
+		if d.note != "":
+			facts = "%s. %s Lives in: %s." % [SpeciesDef.SIZE_NAMES[d.size_class], d.note, land]
 		if n > 0:
 			facts += "\nBrought down %d. Yields %s." % [n, ", ".join(d.drops.keys().map(func(k: StringName) -> String: return Items.of(k).title.to_lower()))]
 			if d.damage > 0.0:

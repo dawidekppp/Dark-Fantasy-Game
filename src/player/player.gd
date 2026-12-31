@@ -40,6 +40,7 @@ var seat: Node3D                 ## A Boat while the player sits in one.
 var lungs := 1.0                 ## Speed at which breath runs out. Set by Tonics: hoods and draughts.
 var fins := 1.0                  ## Swimming speed, set by Tonics.
 var sea_lamp := false            ## The lantern burns under water as well.
+var cover := 1.0                 ## The same for shields and armour in the pack, see Arms.
 var resist := 1.0                ## Share of a blow that comes through. Set by Tonics.
 
 var _rig: CameraRig
@@ -375,7 +376,7 @@ func look_direction() -> Vector3:
 func take_hit(amount: float, from: Vector3, reason: String) -> bool:
 	if combat.is_safe() or health <= 0.0:
 		return false
-	hurt(amount * resist, reason)
+	hurt(amount * resist * cover, reason)
 	var away := (global_position - from) * Vector3(1, 0, 1)
 	_push = away.normalized() * clampf(amount * 0.9, 4.0, 45.0)
 	if amount > 30.0 and is_on_floor():

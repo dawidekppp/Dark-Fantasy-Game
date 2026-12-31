@@ -34,6 +34,7 @@ var active := true
 var guarded := 0.0                  ## Predators keep this much further away from the village (road watch).
 
 var hushed: Array[Vector3] = []     ## x, z, radius of places where the animals have left. Set by Giants.
+var giants: Giants                  ## Only on expeditions.
 var boldness := 1.0                 ## Above 1 there are more dangerous animals and fewer empty places (deep expeditions).
 
 var _herds: Dictionary[String, Herd] = {}
@@ -233,12 +234,12 @@ func _on_died(c: Creature) -> void:
 
 
 ## True when a point is roughly in the middle of the player's view and nothing big hides it.
-func player_looks_at(p: Vector3) -> bool:
+func player_looks_at(p: Vector3, far := 60.0) -> bool:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return false
 	var to := p - cam.global_position
-	if to.length() > 60.0 or to.normalized().dot(-cam.global_basis.z) < 0.78:
+	if to.length() > far or to.normalized().dot(-cam.global_basis.z) < 0.78:
 		return false
 	var q := PhysicsRayQueryParameters3D.create(cam.global_position, p, 1)
 	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
@@ -248,13 +249,13 @@ func player_looks_at(p: Vector3) -> bool:
 func player_strike(from: Vector3, dir: Vector3, reach: float, damage: float) -> Array[Creature]:
 	var hits: Array[Creature] = []
 	for c in creatures:
-		if not is_instance_valid(c) or c.dead:
+		if not is_instance_valid(c) or c.dead or not c.can_be_hit():
 			continue
-		var to := c.global_position - from
+		var to := c.hit_point(from) - from
 		var flat := Vector3(to.x, 0, to.z)
-		if flat.length() - c.radius() > reach or absf(to.y) > c.def.height + 1.5 or (flat.length() > c.radius() + 0.3 and flat.normalized().dot(dir) < 0.35):
+		if flat.length() - c.hit_radius() > reach or absf(to.y) > c.def.height + 1.5 or (flat.length() > c.hit_radius() + 0.3 and flat.normalized().dot(dir) < 0.35):
 			continue
-		var back := flat.normalized().dot(c.forward()) > 0.5 and c.brain.target == null   # An unaware animal is hit harder.
+		var back := not c.def.is_giant() and flat.normalized().dot(c.forward()) > 0.5 and c.brain.target == null   # An unaware animal is hit harder.
 		hits.append(c)
 		c.take_hit(damage * (2.0 if back else 1.0), player)
 		creature_hit.emit(c)
@@ -265,7 +266,7 @@ func player_strike(from: Vector3, dir: Vector3, reach: float, damage: float) -> 
 func player_thrust(from: Vector3, dir: Vector3, reach: float, damage: float) -> Array[Creature]:
 	var hits: Array[Creature] = []
 	for c in creatures:
-		if not is_instance_valid(c) or c.dead:
+		if not is_instance_valid(c) or c.dead or not c.can_be_hit():
 			continue
 		var to := c.nearest_point(from) - from
 		var gap := to.length() - c.girth()
@@ -314,8 +315,13 @@ func clear() -> void:
 
 
 func to_dict() -> Dictionary:
-	return {losses = _losses}
+	var d := {losses = _losses}
+	if giants:
+		d.giants = giants.to_dict()
+	return d
 
 
 func from_dict(d: Dictionary) -> void:
 	_losses = d.get("losses", {})
+	if giants and d.has("giants"):
+		giants.from_dict(d.giants)

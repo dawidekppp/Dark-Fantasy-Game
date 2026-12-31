@@ -62,6 +62,15 @@ func girth() -> float:
 	return def.radius * size
 
 
+## A sword swung from the shore or the shallows finds the nearest part of the body too.
+func hit_point(from: Vector3) -> Vector3:
+	return nearest_point(from)
+
+
+func hit_radius() -> float:
+	return girth()
+
+
 func natural_speed(clip: String) -> float:
 	return _speeds.get(clip, 0.0) * size * def.model_scale
 

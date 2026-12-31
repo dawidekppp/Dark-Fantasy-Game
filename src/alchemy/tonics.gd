@@ -77,7 +77,7 @@ func _process(delta: float) -> void:
 		active[k] -= delta
 		if active[k] <= 0.0:
 			active.erase(k)
-	p.resist = (0.5 if has(&"stoneskin") or has(&"starlight") else 1.0) * (0.75 if Gear.carried(game, &"ironwood_shield") else 1.0)
+	p.resist = (0.5 if has(&"stoneskin") or has(&"starlight") else 1.0)
 	if p.health > 0.0:
 		if has(&"vigour"):
 			p.stamina = minf(p.stamina + delta * 14.0, 100.0)

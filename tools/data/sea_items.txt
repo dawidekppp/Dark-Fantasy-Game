@@ -34,6 +34,6 @@ coral_comb|Coral comb|trade||118|0.1|0.1|1|10|0||Carved from one branch. Slightl
 tide_lamp|Tide lamp|tool||215|1.4|2.0|2|2|0||A gland behind black glass. Carry it, and your lantern burns under water.
 divers_hood|Diver's hood|tool||195|1.2|2.4|2|2|0||Sealskin and oil, with a bladder of air. Carry it, and breath lasts twice as long.
 swim_fins|Tidewolf fins|tool||150|0.8|2.0|1|2|0||Hide stretched over bone. Carry them to swim a third faster.
-leviathan_blade|Leviathan blade|monster||2700|2.2|3.4|5|1|0||The Drowner's tooth in an iron grip. Carry it, and every blow lands twice as hard.
+leviathan_blade|Leviathan blade|monster||2700|2.2|3.4|5|1|0||The Drowner's tooth in an iron grip. No other edge bites as deep.
 black_mirror|Black mirror|trade||410|1.6|1.6|3|2|0||Brimglass in silver. It shows the room as it was a moment ago.
 beak_crown|Crown of the deep|artifact||4600|2.6|4.0|5|1|0||A beak, silver, and one black pearl. Whoever wears it is not argued with.

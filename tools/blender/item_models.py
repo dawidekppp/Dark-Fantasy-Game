@@ -582,6 +582,79 @@ def _hs(g):
     for i in range(5): a = i * 2 * pi / 5; g.tube([(math.cos(a) * .028, .028, math.sin(a) * .028), (math.cos(a) * .062, .08, math.sin(a) * .058), (math.cos(a) * .02, .145, math.sin(a) * .02)], .004, SILVER, 6)
     g.blob((0, .09, .044), (.014, .02, .01), 'glow_ember', 2)
 R['heartstone'] = _hs
+# ---- from giants
+TINE = c('b8a27c', 45); PALE = c('e6e2d4', 30)
+def tine(col, glow=None, s=1.0):
+    def f(g):
+        g.push(scale=s); g.tube([(-.3, .045, 0), (-.15, .06, .01), (0, .065, .05), (.15, .06, .12), (.27, .05, .23), (.32, .045, .34)], [.045, .04, .034, .026, .016, .002], col, 12); g.blob((-.3, .045, 0), (.03, .05, .05), c('6a5638', 85), 2, .25)
+        g.tube([(-.05, .064, .035), (.02, .075, -.06), (.05, .07, -.16)], [.026, .017, .002], col, 9); g.tube([(.14, .06, .11), (.24, .075, .06), (.33, .07, .05)], [.02, .012, .0015], col, 8)
+        if glow: [g.tube([(-.24 + i * .1, .095 - i * .004, .0 + i * i * .009), (-.18 + i * .1, .095 - i * .006, .012 + i * i * .012)], .004, glow, 5) for i in range(5)]
+        else: [g.blob((-.2 + i * .045, .1 - i * .002, .01 + i * i * .0016), (.02, .008, .014), c(('4a5a28', '5a6a34')[i % 2], 100), 2, .4, 6, i) for i in range(6)]
+        g.pop()
+    return f
+R['shed_tine'] = tine(TINE, None, 1.25); R['pale_tine'] = tine(PALE, 'glow_pale', 1.1)
+@item('elder_moss')
+def _(g):
+    for i in range(5): a = i * 1.3; g.blob((math.cos(a) * .05, .025, math.sin(a) * .04), (.06, .034, .05), c(('3e5226', '4e6430', '5a7038')[i % 3], 100), 3, .5, 6, i, flat_bottom=.9)
+    for i in range(110): a = i * 2.4; q = .085 * math.sqrt(i / 110); g.leaf((math.cos(a) * q, .045 - q * .2, math.sin(a) * q * .8), (math.cos(a) * .5, 1, math.sin(a) * .5), random.uniform(.02, .045), .006, c(('6c8440', '4e6430')[i % 2], 95), droop=.35, segs=2, shade=random.uniform(.7, 1.1))
+    for i in range(7): a = i * .9; g.blob((math.cos(a) * .05, .075, math.sin(a) * .035), .005, 'glow_moss', 1)
+@item('strider_spine')
+def _(g):
+    for a, y in ((.12, .025), (-.25, .06)): g.push((0, y, 0), rotm('Y', a)); g.tube([(-.36, 0, 0), (-.1, .012, 0), (.18, .008, 0), (.4, 0, 0)], [.022, .019, .012, .001], c('8a9a8c', 35), 9); [g.lathe([(.021 - i * .0025, -.003), (.024 - i * .0025, 0), (.021 - i * .0025, .003)], c('4a5a52', 50), 9, (0, 0, 0)) if False else g.blob((-.3 + i * .11, .004, 0), (.006, .023 - i * .003, .023 - i * .003), c('4a5a52', 50), 1) for i in range(5)]; g.pop()
+@item('crag_plate')
+def _(g):
+    g.blob((0, .05, 0), (.27, .06, .21), c('5c5a54', 95), 3, .3, 2.2, 4, flat_bottom=.9, cuts=12); g.blob((.02, .085, .01), (.18, .04, .13), c('6c6a62', 95), 3, .35, 3, 9, cuts=9)
+    for i in range(9): a = i * 2.2; g.blob((math.cos(a) * .15, .09, math.sin(a) * .1), (.045, .012, .035), c(('4c5a2a', '66703a')[i % 2], 100), 2, .5, 7, i)
+R['rime_pelt'] = pelt('d6dde2', '8fa0ac', 1.7)
+@item('rime_sabre')
+def _(g): g.tube([(-.24, .035, -.07), (-.12, .04, .0), (.02, .042, .035), (.16, .036, .02), (.27, .024, -.045), (.3, .02, -.075)], [.034, .036, .031, .022, .009, .001], c('dfe4dc', 18), 14, flat=.7); g.blob((-.24, .035, -.07), (.02, .036, .034), c('9a7a5a', 60), 2, .3); g.tube([(.15, .05, .022), (.22, .042, -.008), (.275, .03, -.05)], [.004, .005, .001], 'glow_frost', 5)
+R['giant_haunch'] = lambda g: (g.blob((0, .11, 0), (.23, .105, .16), c('7a241c', 35), 3, .18, 1.6, 6, flat_bottom=.9), g.blob((0, .185, 0), (.19, .035, .13), c('d8c0a0', 40), 3, .25, 2.4, 3), g.beam((.12, .11, 0), (.31, .12, 0), .05, c('d8ccb0', 60)), g.blob((.31, .12, 0), (.03, .045, .045), c('e0d4b8', 60), 2, .2), [g.tube([(-.2, .06 + i * .032, .12 - i * .012), (0, .07 + i * .036, .158 - i * .016), (.17, .06 + i * .032, .11 - i * .01)], .004, c('d8b8a0', 45), 4) for i in range(3)])
+@item('wyrm_scale')
+def _(g):
+    g.lathe([(.15, 0, .4), (.155, .008, .6), (.12, .035), (.06, .055), (0, .06)], c('1c1a1a', 22), 7, squash=(1, 1.3), jitter=.1)
+    for i in range(7): a = i * .9; g.tube([(math.cos(a) * .135, .024, math.sin(a) * .17), (math.cos(a + .1) * .08, .052, math.sin(a + .1) * .1)], .0035, 'glow_ember', 4)
+@item('wyrm_ember')
+def _(g):
+    g.blob((0, .07, 0), (.075, .07, .065), c('1a1412', 90), 3, .35, 2, 5, flat_bottom=.9, cuts=12); g.blob((0, .072, 0), (.071, .066, .061), 'glow_ember', 3, .3, 3.1, 8, cuts=7)
+def quill_(g, a, y, L): g.push((0, y, 0), rotm('Y', a)); g.tube([(-L, 0, 0), (0, .004, 0), (L, 0, 0)], [.011, .008, .0008], c('4a3a26', 45), 7); [g.tube([(-L + .03 + i * L * .24, .003, 0), (-L + .015 + i * L * .24, .004, s * .018)], [.004, .0006], c('b89a5a', 45), 4) for i in range(7) for s in (-1, 1)]; g.pop()
+R['thorn_quill'] = lambda g: [quill_(g, a, .012 + i * .012, .15) for i, a in enumerate((.1, -.35, .5))]
+@item('tine_candelabrum')
+def _(g):
+    g.lathe([(.13, 0), (.135, .012), (.06, .03), (.03, .05), (.028, .08)], IRON, 20, close=False); g.tube([(0, .06, 0), (.01, .16, 0), (-.01, .27, 0), (0, .37, 0)], [.03, .027, .02, .012], TINE, 11); tips = [(0, .37, 0)]
+    for i in range(4): s = 1 if i % 2 else -1; h = .15 + i * .04; w = .2 - i * .025; e = (s * w, h + .15, (i - 1.5) * .02); g.tube([(0, h, 0), (s * w * .6, h + .02, e[2] * .5), (s * w * .95, h + .07, e[2]), e], [.02, .016, .012, .009], TINE, 9); tips.append(e)
+    for x, y, z in tips: g.lathe([(.012, -.006), (.03, .004), (.03, .01), (0, .01)], IRON, 12, (x, y, z)); g.lathe([(.013, .01), (.013, .085), (0, .09)], c('d8cba6', 45), 9, (x, y, z)); g.blob((x, y + .104, z), (.006, .014, .006), 'glow_ember', 1)
+@item('spine_needles')
+def _(g): g.box((0, .012, 0), (.13, .02, .085), c('5a3a28', 80), bevel=.007); [g.tube([(-.05, .026, -.03 + i * .012), (.058, .026, -.03 + i * .012)], [.0024, .0004], c('c4d0c4', 25), 5) for i in range(6)]
+@item('crag_buckler')
+def _(g):
+    g.push((0, .2, 0), rotm('X', 1.3)); g.blob((0, 0, 0), (.21, .05, .21), c('5c5a54', 95), 3, .25, 2.4, 7, cuts=14); g.lathe([(.205, -.015), (.225, -.012), (.225, .016), (.205, .02)], IRON, 26, close=False); [g.beam((math.cos(a) * .215, .035, math.sin(a) * .215), (0, .062, 0), .026, IRON) for a in (.5, .5 + 2 * pi / 3, .5 + 4 * pi / 3)]; g.lathe([(.05, .05), (.045, .075), (0, .095)], IRON, 16); g.pop(); g.lathe([(.07, 0), (.06, .02), (0, .03)], IRON, 14, (0, 0, .05))
+def _rm(g):
+    for k in range(3): g.blob((0, .035 + k * .055, 0), (.25 - k * .02, .04, .18 - k * .012), c(('b8c4cc', 'd0d8de', 'c4ced6')[k], 95), 3, .2, 5, k + 2, flat_bottom=.7)
+    for i in range(170): a = i * 2.4; r = math.sqrt(i / 170); g.leaf((math.cos(a) * r * .21, .18 - r * .04, math.sin(a) * r * .15), (math.cos(a) * .6, .35, math.sin(a) * .6), .06, .012, c(('e4eaee', 'a8b8c4')[i % 3 == 0], 95), droop=.5, shade=random.uniform(.8, 1.1))
+    g.lathe([(.024, 0), (.028, .008), (0, .016)], c('b8bcc4', 25, True), 12, (.06, .185, .11)); g.blob((.06, .203, .11), .01, 'glow_frost', 2)
+R['rime_mantle'] = _rm
+@item('rime_blade')
+def _(g):
+    g.tube([(0, .02, 0), (.14, .022, .012), (.3, .022, .02), (.44, .021, .008), (.55, .02, -.035)], [.03, .031, .026, .017, .001], c('dfe6e2', 14), 12, flat=.35); g.tube([(.04, .034, .003), (.3, .033, .022), (.5, .026, -.012)], [.003, .004, .001], 'glow_frost', 5)
+    g.box((-.006, .02, 0), (.024, .028, .13), c('b8bcc4', 25, True), bevel=.006); g.push((0, .02, 0), rotm('Z', pi / 2)); g.lathe([(.014, .008), (.016, .06), (.013, .115)], 'leather', 10, uvs=3); g.lathe([(.01, .115), (.022, .126), (.02, .14), (0, .15)], c('b8bcc4', 25, True), 12); g.pop()
+@item('titan_roast')
+def _(g):
+    g.lathe([(.12, 0, .6), (.14, .006), (.22, .02), (.226, .027), (.21, .026), (.13, .012)], c('4a3a2a', 60), 26, squash=(1, .74)); g.blob((-.01, .085, 0), (.15, .075, .1), c('5a2210', 25), 3, .16, 1.6, 4, flat_bottom=.9); g.blob((-.02, .12, 0), (.115, .05, .075), c('9a4e18', 14), 3, .2, 2, 7)
+    [g.box((.1 + i * .022, .07, .01), (.012, .1, .13), c(('b0603a', 'c07a50')[i % 2], 35), rotm('Z', -.35 - i * .12), bevel=.004) for i in range(3)]
+    for i in range(12): a = i * 2 * pi / 12; g.blob((math.cos(a) * .18, .036, math.sin(a) * .13), (.02, .015, .015), c(('d07a2a', 'e0d0a0', '5a7a3a')[i % 3], 45), 2, .2, 3, i)
+    for x, z in ((-.15, .07), (.12, .09), (-.1, -.1)): garnish(g, x, z)
+@item('wyrm_lamp')
+def _(g):
+    m = c('8a5a34', 35, True); g.lathe([(.08, 0), (.085, .012), (.06, .03), (.04, .04)], m, 18); g.blob((0, .12, 0), (.05, .055, .05), 'glow_ember', 3, .25, 2.2, 5)
+    for i in range(6): a = i * pi / 3; g.tube([(math.cos(a) * .055, .035, math.sin(a) * .055), (math.cos(a) * .082, .12, math.sin(a) * .082), (math.cos(a) * .045, .205, math.sin(a) * .045)], .0045, m, 6)
+    g.lathe([(.06, .2), (.064, .21), (.025, .24), (.01, .255), (0, .257)], m, 18, close=False); g.tube([(math.cos(a / 14 * 2 * pi) * .035, .285 + math.sin(a / 14 * 2 * pi) * .035, 0) for a in range(15)], .004, IRON, 6)
+@item('pale_circlet')
+def _(g):
+    n = 34; g.tube([(math.cos(i / n * 2 * pi) * .085, .03 + .008 * math.cos(i / n * 2 * pi), math.sin(i / n * 2 * pi) * .1) for i in range(n + 1)], .0065, PALE, 8)
+    for i in range(9): a = -pi / 2 + (i - 4) * .3 + pi; h = .075 - abs(i - 4) * .011; g.tube([(math.cos(a + pi / 2) * .085, .032, math.sin(a + pi / 2) * .1), (math.cos(a + pi / 2) * .094, .03 + h * .6, math.sin(a + pi / 2) * .108), (math.cos(a + pi / 2) * .088, .03 + h, math.sin(a + pi / 2) * .102)], [.0055, .004, .0006], PALE, 6)
+    g.blob((0, .05, .103), (.009, .013, .007), 'glow_pale', 2)
+@item('thorn_comb')
+def _(g): g.tube([(-.06, .012, 0), (0, .014, -.012), (.06, .012, 0)], [.008, .011, .008], c('b89a5a', 35), 9); [g.tube([(-.052 + i * .0115, .012, -.004), (-.05 + i * .011, .006, .075)], [.0045, .0008], c('4a3a26', 40), 6) for i in range(10)]
 def main():
     import zlib
     for n, f in R.items():

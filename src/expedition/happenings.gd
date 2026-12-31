@@ -282,6 +282,8 @@ func _is_free(v: Vector2) -> bool:
 	var low := 0.4 if run.place.kind == "swamp" else 1.5   # A swamp has hardly any higher ground.
 	if h < low or data.rim_at(v.x, v.y) > -55.0 or data.water_level_at(v.x, v.y, h) > h - low * 0.2 or data.normal_at(v.x, v.y, 7.0).y < 0.92:
 		return false
+	if world.creatures.giants and world.creatures.giants.crosses(v):
+		return false
 	return not data.pois.any(func(o: Dictionary) -> bool: return Vector2(o.x, o.z).distance_to(v) < 34.0)
 
 

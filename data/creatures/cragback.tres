@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="SpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/creatures/species_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cragback"
+title = "Cragback"
+models = Array[StringName]([&"cragback"])
+temper = 1
+size_class = 4
+note = "Asleep it is an outcrop, with grass and small trees on its back. Awake it owns the whole valley. It always rears and roars before it charges: that is your time to leave. It does not run as fast as you can sprint, and it does not follow far."
+biomes = Dictionary[int, float]({5: 1.0, 4: 0.6})
+group = Vector2i(1, 1)
+sight = 120.0
+alarm = 74.0
+radius = 7.0
+height = 17.0
+health = 1300.0
+model_scale = 7.5
+turn_rate = 0.4
+walk_factor = 0.85
+run_factor = 0.82
+footfall = 1.8
+damage = 60.0
+reach = 11.0
+strike_time = 0.6
+cooldown = 6.0
+flee_below = 0.3
+chase_time = 22.0
+drops = Dictionary[StringName, Vector3]({
+&"giant_haunch": Vector3(4, 6, 1),
+&"crag_plate": Vector3(3, 5, 1),
+&"iron_ore": Vector3(3, 6, 1),
+&"tallow": Vector3(4, 8, 1)
+})
+voice = &"cragback"
+voice_pitch = 1.0

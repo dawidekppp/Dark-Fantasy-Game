@@ -6,7 +6,7 @@ const TEX := "res://assets/textures/"
 ## Building, prop and nature materials: tex = texture set, color = tint, rough, metal, glow = emission strength, cull = both sides.
 const WORLD_MATERIALS := {
 	mushroom_pale = {color = Color(0.66, 0.60, 0.50), rough = 0.6}, mushroom_red = {color = Color(0.36, 0.07, 0.05), rough = 0.42}, mushroom_giant = {color = Color(0.40, 0.30, 0.24), rough = 0.6}, mushroom_shelf = {color = Color(0.52, 0.36, 0.2)},
-	mushroom_glow = {color = Color(0.28, 0.42, 0.42), glow = 0.55, glow_color = Color(0.25, 0.75, 0.72), rough = 0.5}, succulent = {color = Color(0.36, 0.42, 0.33), rough = 0.6}, mud_clod = {color = Color(0.13, 0.10, 0.07)},
+	mushroom_glow = {color = Color(0.28, 0.42, 0.42), glow = 0.55, glow_color = Color(0.25, 0.75, 0.72), rough = 0.5}, succulent = {color = Color(0.36, 0.42, 0.33), rough = 0.6}, mud_clod = {color = Color(0.30, 0.225, 0.155)},
 	ice_block = {color = Color(0.56, 0.70, 0.80), rough = 0.12, glow = 0.05, glow_color = Color(0.4, 0.7, 0.9)}, driftwood = {tex = "planks", color = Color(1.35, 1.3, 1.22)}, bone = {tex = "bone"}, rope = {color = Color(0.36, 0.29, 0.19)},
 	tracks_paw = {card = "paw"}, tracks_hoof = {card = "hoof"}, tracks_claw = {card = "claw"},
 	thatch = {tex = "thatch"}, slate = {tex = "slate", rough = 0.7}, logs = {tex = "logs"}, cobble = {tex = "cobble"}, limewash = {tex = "limewash"}, limewash_in = {tex = "limewash", color = Color(0.92, 0.88, 0.8)}, ancientstone = {tex = "ancientstone"}, ancient_dark = {tex = "ancientstone", color = Color(0.55, 0.55, 0.58)},
