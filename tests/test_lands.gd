@@ -1,5 +1,5 @@
 extends Node
-## godot --headless --fixed-fps 60 res://tests/test_lands.tscn -- part=places|events|finds|gear [kind=jungle]
+## godot --headless --fixed-fps 60 res://tests/test_lands.tscn -- part=places|events|finds|gear|walk|old [kind=jungle] [slot=71]
 ## What phase 5 added to the expedition lands: every kind of place is built and pays off, every event runs, saves hold.
 
 const SLOT := 93
@@ -178,6 +178,29 @@ func _finds() -> void:
 	_expect(world.env.weather == &"dust", "new weathers run")
 
 
+## What the moonwell at home and the knife from the workshop really do.
+func _gear() -> void:
+	g.book.money = 9999
+	var well := g.property._add("moonwell", g.property._next, Vector2(16.0, 4.0), 0.0, 1.0)
+	g.property._next += 1
+	g.property._take_up(well)
+	_expect(g.property.has("moonwell"), "a moonwell stands at home")
+	world.player.health = 40.0
+	await _go("temperate", 1)
+	_expect(world.player.health > 99.0 and float(g.tonics.active.get(&"moon", 0.0)) > 60.0, "whoever leaves from it arrives healthy and blessed (health %.0f, %.0f s)" % [world.player.health, g.tonics.active.get(&"moon", 0.0)])
+	var rng := RandomNumberGenerator.new()
+	var at := world.player.global_position + Vector3(6, 0, 0)
+	var deer: Creature = world.creatures.spawn_group(Species.of(&"deer"), at, 1, "test", rng).members[0]
+	var yields := [0, 0]
+	for turn in 2:
+		if turn == 1:
+			g.pack.add(ItemStack.make(&"obsidian_knife", 1, 0.6))
+		for i in 40:
+			for o in world.creatures.butcher(deer):
+				yields[turn] += int(o.count) if o.id == &"venison" else 0
+	_expect(yields[1] >= yields[0] + 30, "the obsidian knife gets more off an animal (%d instead of %d venison from 40)" % [yields[1], yields[0]])
+
+
 ## Opens a save of an older version (slot=71), compares what it holds, travels to a new region with it and comes home.
 func _old() -> void:
 	var slot := int(_args.slot)
@@ -192,7 +215,12 @@ func _old() -> void:
 	_expect(pack == _sum(d, "pack"), "the pack holds what the file says (%d)" % pack)
 	print("      money %d, %d buildings, stores %d" % [g.book.money, g.property.built_count(), store])
 	if away:
-		_expect(world.away.hold.count(&"silver_ring") == 2 and world.player.is_on_floor() or world.player.global_position.y > world.data.height_at(world.player.global_position.x, world.player.global_position.z) - 0.5, "the wagon is loaded and the player stands on the ground")
+		var camp: Dictionary = world.data.pois.filter(func(q: Dictionary) -> bool: return q.type == "arrival")[0]
+		var gap := Vector2(camp.x - world.player.global_position.x, camp.z - world.player.global_position.z).length()
+		await _frames(90)
+		_expect(world.away.hold.count(&"silver_ring") == 2, "the wagon still holds its 2 silver rings (%d)" % world.away.hold.count(&"silver_ring"))
+		_expect(world.player.is_on_floor(), "the player stands on the ground")
+		_expect(gap < 30.0, "and wakes at the camp of the reshaped land (%.0f m from it)" % gap)
 		world.away.go_home()
 		await _arrive()
 		g.ui.close()
