@@ -36,3 +36,11 @@ Depth raises the size of the map, the number of dangerous animals (`Ecosystem.bo
 - `tests/capture.tscn` with `region=swamp:2` takes pictures of an expedition (`at=arrival`, `at=heart`, `toward=heart`).
 
 Changing what the generator produces moves things in a saved expedition: bump `ExpeditionGenerator.VERSION`.
+
+## What makes two trips different (0.7.0)
+
+- `data/expeditions/conditions.json`: `lands` change relief, cliffs, valleys and lakes of a region, `events` change weather, animals, rich spots and finds. `Conditions` picks both from the seed, the expedition window shows them before leaving.
+- `Wayside.WILD` lists the scenery spots of each region, `Wayside.build` puts them together from existing models.
+- `Loot.wealth_of(danger)` decides how often rare things turn up.
+- `HomecomingPanel` reads the report that `ExpeditionRun.go_home` and `on_died` write.
+- `tests/check_lands.tscn -- seeds=3` generates many lands without drawing and measures bridges and places.

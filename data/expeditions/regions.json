@@ -71,7 +71,7 @@
 				0,
 				1
 			]
-		},
+		, "merchant_camp": [0, 2]},
 		"heart": [
 			"ruin_tower",
 			"graveyard",
@@ -240,7 +240,7 @@
 				0,
 				1
 			]
-		},
+		, "merchant_camp": [0, 1]},
 		"heart": [
 			"lighthouse",
 			"shipwreck"
@@ -404,7 +404,7 @@
 				0,
 				1
 			]
-		},
+		, "merchant_camp": [0, 1]},
 		"heart": [
 			"great_tree",
 			"temple"
@@ -853,7 +853,7 @@
 				1,
 				1
 			]
-		},
+		, "merchant_camp": [0, 1]},
 		"heart": [
 			"mine",
 			"castle",
@@ -1159,7 +1159,7 @@
 				0,
 				1
 			]
-		},
+		, "merchant_camp": [0, 1], "aqueduct": [0, 1]},
 		"heart": [
 			"temple",
 			"castle",

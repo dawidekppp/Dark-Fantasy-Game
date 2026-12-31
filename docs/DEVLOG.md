@@ -2,6 +2,53 @@
 
 Newest session first.
 
+## Session 7, 2026-12-31: the complete gameplay loop (version 0.7.0)
+
+### Implemented
+
+| Area | What is there |
+|---|---|
+| Inventory | Drag and drop between pack, stores, shelves and the ground; category filters, search, split, sort, put away. Small chest, ingredient cabinet, pantry and cold chest with rules for what goes in |
+| Shop | Price advice from the real customers, refill from the stores, glass showcase, sales history, customer page, regulars who return |
+| Customers | Seven personalities on top of ten trades (`data/shop/tempers.json`), wishes that were not met are written down |
+| Cooking | Preparation table, fire grate, iron stove, strength of the fire counts, tasting for clues, 9 new recipes |
+| Crafting | Workbench in the shop and 19 new crafts; every recipe can be reached (test) |
+| Property | Three levels for stores and homes with visible additions |
+| Economy | `tests/sim_economy` plays 60 days over the real shelves and customers. Loot, reputation, demand and prices tuned with it |
+| Expeditions | Five shapes of land, seven conditions, 16 kinds of scenery spots, stands of trees and carpets of undergrowth, traders in more regions, homecoming window |
+| Creatures | Red fox, barrow rat, gloomspinner (venom) |
+
+### Tested
+
+| Check | Result |
+|---|---|
+| `test_loop4`, `test_shop`, `test_home`, `test_works`, `test_beings`, `test_places`, `test_explore`, `test_play`, `test_expedition`, `test_world` (seed 1), all parts except `test_beings part=town` | 0 failures in the last run of each |
+| `test_oldsave`: a save written by the code of 0.6.0 | opens, plays, saves and opens again |
+| `sim_economy`, 3 seeds, 60 days | house on day 10 to 12, upper floor on day 18 to 26, highest rank on day 36, day 44 or not at all |
+| `check_lands`, two lands of every region | 2 of 96 bridges have one bank that is too low |
+| `bench_frame` | game logic 1.1 ms a frame at home with five customers, 0.5 ms in the deepest forest |
+| Windows `.exe` | Wine 10 without graphics: `SMOKE TEST PASSED` |
+
+### Bugs found and fixed
+
+- Slanted bridges were stretched along the wrong axis and stood beside their crossing (also in 0.6.0). They now span the middle of the river.
+- Carriers stood idle without a reason when the storeroom was full. They say so now.
+
+### Not tested
+
+- Frame rate on a real graphics card, mouse feel, sound by ear, a whole game played by a person.
+
+### Known problems
+
+- After about day 25 money has little left to buy. The simulation ends with 40,000 to 58,000 unspent coins on day 60.
+- About 2 of 100 bridges end on a low bank.
+- Cooking and chopping have no body animation. Only the shop can have extra rooms.
+
+### Next
+
+1. Late game: goals that cost real money, such as staff houses, a second shop floor for guests, rare commissions.
+2. Rooms and furniture for the other buildings, body animations at the stations.
+
 ## Session 6, 2026-12-30: your own shop floor and rooms (version 0.6.0)
 
 ### Implemented

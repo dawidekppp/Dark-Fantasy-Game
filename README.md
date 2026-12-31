@@ -2,7 +2,7 @@
 
 Single-player dark fantasy game for Windows: one tiny shop on empty land that you build up yourself, and expeditions into dangerous country to pay for it. Built with Godot 4.7 and GDScript.
 
-**Current state:** version 0.6.0. You start with a hut, two shelves and a campfire. You fell trees, place and raise 40 kinds of buildings, add rooms to the shop, set up shelves and furniture where you want them, serve the few people who pass, hire workers and leave for generated expeditions at the WYRUSZ signpost. [docs/DEVLOG.md](docs/DEVLOG.md) lists what works and what does not, [docs/DESIGN.md](docs/DESIGN.md) the full plan.
+**Current state:** version 0.7.0. You start with a hut, two shelves and a campfire. You fell trees, place and raise 40 kinds of buildings, add rooms to the shop, set up shelves and furniture where you want them, serve the few people who pass, hire workers and leave for generated expeditions at the WYRUSZ signpost. [docs/DEVLOG.md](docs/DEVLOG.md) lists what works and what does not, [docs/DESIGN.md](docs/DESIGN.md) the full plan.
 
 ## Run from source
 
@@ -55,6 +55,9 @@ godot --headless --fixed-fps 60 res://tests/test_works.tscn -- part=staff   # al
 godot --headless --fixed-fps 60 res://tests/test_explore.tscn -- part=places   # also part=boat, part=trade, part=contracts
 godot --headless --fixed-fps 60 res://tests/test_home.tscn -- part=build   # also part=land, part=inside, part=people, part=save
 godot --headless --fixed-fps 60 res://tests/test_expedition.tscn  # out, gathering, back; part=fall, part=loop (gather, cook, sell, build, save)
+godot --headless --fixed-fps 60 res://tests/test_loop4.tscn -- part=stores   # also trade, kitchen, craft, upgrades, save
+godot --headless res://tests/sim_economy.tscn -- days=60 seed=1   # plays the economy, prints one line per day
+godot --headless res://tests/check_lands.tscn -- seeds=2          # bridges and places of many lands
 godot --headless --fixed-fps 60 res://tests/bench_frame.tscn      # cost of the scripts per frame in busy places
 godot --headless --fixed-fps 60 res://tests/test_places.tscn      # every door, stair, cave and some bridges
 godot --headless --fixed-fps 60 res://tests/bench_walk.tscn       # cost of the game logic per frame

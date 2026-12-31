@@ -176,6 +176,29 @@ func _smoke_test() -> void:
 	g.shop.refurnish()
 	arranged = arranged and g.shop.fixtures.size() == 2 and g.shop.layout.reaches(Vector3(0, ShopLayout.F, -4.0))
 	note.call("shelf moved and back room open: %s" % arranged)
+	# What 0.7 added: own stores, dishes without a food group, building levels, land conditions, the way home.
+	g.shop.storage.add(ItemStack.make(&"plank", 10, 0.5))
+	g.book.money = 900
+	var chest := false
+	for i in 200:
+		if not chest:
+			chest = g.shop.furnishing.add("chest_small", Vector2(-2.6 + (i % 20) * 0.25, -2.6 + (i / 20) * 0.5), i % 4, 0) == ""
+	g.shop.refurnish()
+	for id: String in Structure.NEEDS[2]:
+		g.property.yard.add(ItemStack.make(StringName(id), 20, 0.5))
+	g.book.reputation = 60.0
+	var shed := g.property.place("shed", Vector2(-17, 3), 0.0)
+	if shed:
+		shed.hammer(99.0)
+	var better: bool = shed != null and shed.grow() and shed.level == 2
+	var known := Species.of(&"rat") != null and Species.of(&"spider") != null and Items.icon(&"silk_shawl") != null and not Conditions.event_of({kind = "temperate", tier = 1, seed = 5}).is_empty()
+	g.ui.open_prep()
+	await get_tree().process_frame
+	g.ui.open_ledger("Customers")
+	await get_tree().process_frame
+	g.ui.close()
+	var newer: bool = chest and g.shop.stores.size() == 1 and better and known
+	note.call("chest placed %s, shed improved %s, new creatures and goods %s" % [chest, better, known])
 	Input.action_press("move_forward")
 	var from := world.player.global_position
 	var t := Time.get_ticks_msec()
@@ -193,6 +216,6 @@ func _smoke_test() -> void:
 	var readable := int(SaveManager.read(SLOT).get("seed", -1)) == 1
 	note.call("save readable: %s" % readable)
 	SaveManager.erase(SLOT)
-	var passed := readable and trade and wider and arranged and walked > 4.0
+	var passed := readable and trade and wider and arranged and newer and walked > 4.0
 	note.call("SMOKE TEST PASSED" if passed else "SMOKE TEST FAILED")
 	get_tree().quit(0 if passed else 1)

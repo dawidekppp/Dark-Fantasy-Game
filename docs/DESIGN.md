@@ -122,6 +122,10 @@ The current water already has waves that grow with storms, depth colouring, foam
 - Demand per product falls with each sale and recovers daily, so one product cannot carry the shop. One group of goods is in fashion each day.
 - Far from the shop, visits are worked out on paper with the same rules.
 - **Furniture (0.6.0):** `data/shop/furniture.json` lists what can stand in the shop, `Furnishing` holds where it stands, `FurnishView` moves it. A place is refused if it leaves the room, covers a door, or cuts the counter, a shelf or a store off from the door.
+- **Stores (0.7.0):** furniture with `own` litres gets its own inventory in `Shop.stores`; `keeps` limits it to food or ingredients. `Shop.put_away` sorts goods into them.
+- **Personalities (0.7.0):** `data/shop/tempers.json` sits on top of `customers.json` and changes purse, tolerance, taste and what somebody loves. `ShopBook.guests` remembers people who liked the shop.
+- **Balance (0.7.0):** change numbers, then run `tests/sim_economy.tscn -- days=60 seed=1`. It uses the real price, demand and reputation code.
+- **Building levels (0.7.0):** `Structure.grow`, costs in `grow_cost` and `NEEDS`, extra models in `_show_level`.
 - **Rooms (0.6.0):** `room_north` and `room_west` in `buildings.json` are raised like buildings and then join the shop. `ShopLayout.rooms_of`, `ways_of` and `annex_place` have to agree with `tools/blender/shop_models.py` (wall panels `*_shut` / `*_open`, model `annex`).
 - Paths and the queue come from a small grid that `ShopLayout.build()` makes from the rooms and the furniture. Nothing about the layout is fixed.
 
